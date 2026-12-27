@@ -262,19 +262,19 @@ function QuickViewModal({ item, onClose, onAdd }) {
           <div className="modal-title" style={{ fontSize: 18, marginBottom: 0 }}>{item.name}</div>
           <button
             onClick={onClose}
-            style={{ background: "rgba(255,255,255,0.06)", border: "none", borderRadius: 8, color: "#7a8fa6", cursor: "pointer", width: 30, height: 30, display: "flex", alignItems: "center", justifyContent: "center" }}
+            style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 8, color: "#64748b", cursor: "pointer", width: 30, height: 30, display: "flex", alignItems: "center", justifyContent: "center" }}
           ><X size={16} /></button>
         </div>
 
-        <div style={{ fontSize: 13, color: "#7a8fa6", marginBottom: 10 }}>by {item.brand}</div>
+        <div style={{ fontSize: 13, color: "#64748b", marginBottom: 10 }}>by {item.brand}</div>
         <Stars rating={item.rating} />
 
         <div style={{ margin: "12px 0", display: "flex", gap: 8, alignItems: "center" }}>
           <StockBadge stock={item.stock} />
-          <span style={{ fontSize: 12, color: "#7a8fa6" }}>/ {item.unit}</span>
+          <span style={{ fontSize: 12, color: "#64748b" }}>/ {item.unit}</span>
         </div>
 
-        <div style={{ fontSize: 13, color: "#b0c4d8", lineHeight: 1.6, marginBottom: 16 }}>{item.desc}</div>
+        <div style={{ fontSize: 13, color: "#475569", lineHeight: 1.6, marginBottom: 16 }}>{item.desc}</div>
 
         <div style={{ fontSize: 24, fontWeight: 800, color: "#0f172a", fontFamily: "'Space Grotesk',sans-serif", marginBottom: 16 }}>
           ₹{item.price.toLocaleString("en-IN")}
@@ -540,9 +540,10 @@ export default function BuyInputs() {
           padding:20px; backdrop-filter:blur(6px);
         }
         .modal-box {
-          background:#ffffff; border:1px solid rgba(255,255,255,0.10);
+          background:#ffffff; border:1px solid #e2e8f0;
           border-radius:24px; padding:28px; width:100%; max-width:460px;
           max-height:90vh; overflow-y:auto; animation:fadeIn 0.2s ease;
+          box-shadow:0 20px 40px rgba(0,0,0,0.12);
         }
         @keyframes fadeIn { from{opacity:0;transform:scale(0.96)} to{opacity:1;transform:scale(1)} }
         .modal-title { font-family:'Space Grotesk',sans-serif; font-size:20px; font-weight:800; color:#0f172a; margin-bottom:4px; }

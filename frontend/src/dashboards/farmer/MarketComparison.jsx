@@ -114,7 +114,7 @@ export default function MarketComparison() {
         .mc-search:focus { border-color:rgba(34,197,94,0.4); }
         .mc-select { width:100%; appearance:none; padding:11px 16px; border-radius:12px; border:1px solid var(--border2); background:var(--surface); color:var(--text); font-size:13px; outline:none; font-family:'Inter',sans-serif; transition:border-color .2s; }
         .mc-select:focus { border-color:rgba(34,197,94,.4); box-shadow:0 0 0 3px rgba(34,197,94,.07); }
-        .mc-select option { background:#0d1f2d; color:#f0f6ff; }
+        .mc-select option { background:#ffffff; color:#0f172a; }
       `}</style>
 
       <div className="pg-head">

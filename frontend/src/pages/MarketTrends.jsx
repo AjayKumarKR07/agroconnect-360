@@ -85,7 +85,7 @@ export default function MarketTrends() {
         .mt-filter-label { font-size:12px; color:#475569; font-weight:600; letter-spacing:0.04em; white-space:nowrap; }
         .mt-filter-select { flex:1; min-width:160px; max-width:260px; background:var(--surface); border:1px solid var(--border); color:var(--text); border-radius:10px; padding:10px 14px; font-family:'Inter',sans-serif; font-size:13px; cursor:pointer; outline:none; transition:border-color 0.2s; }
         .mt-filter-select:focus { border-color:#15803d; }
-        .mt-filter-select option { background:#1a2332; }
+        .mt-filter-select option { background:#ffffff; color:#0f172a; }
         .filter-chip { display:inline-flex; align-items:center; gap:6px; padding:4px 10px 4px 12px; background:rgba(74,222,128,0.08); border:1px solid rgba(74,222,128,0.2); border-radius:20px; font-size:12px; font-weight:600; color:#15803d; }
         .chip-x { cursor:pointer; opacity:.7; font-size:14px; }
         .chip-x:hover { opacity:1; }
@@ -95,13 +95,13 @@ export default function MarketTrends() {
         .mt-table { width:100%; border-collapse:collapse; }
         .mt-table th { text-align:left; font-size:11px; font-weight:700; color:#475569; text-transform:uppercase; letter-spacing:0.06em; padding:11px 16px; border-bottom:1px solid var(--border); }
         .mt-table th:last-child { text-align:right; }
-        .mt-table td { padding:13px 16px; font-size:14px; color:var(--text); border-bottom:1px solid rgba(255,255,255,0.04); }
+        .mt-table td { padding:13px 16px; font-size:14px; color:var(--text); border-bottom:1px solid #f1f5f9; }
         .mt-table td:last-child { text-align:right; }
         .mt-table tbody tr:last-child td { border-bottom:none; }
-        .mt-table tbody tr:hover { background:rgba(255,255,255,0.025); }
+        .mt-table tbody tr:hover { background:#f8fafc; }
         .mt-rank { display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:6px; font-size:11px; font-weight:800; margin-right:8px; }
         .bar-wrap { display:flex; align-items:center; gap:10px; }
-        .bar-track { flex:1; height:6px; background:rgba(255,255,255,0.07); border-radius:3px; overflow:hidden; min-width:60px; }
+        .bar-track { flex:1; height:6px; background:#e2e8f0; border-radius:3px; overflow:hidden; min-width:60px; }
         .bar-fill { height:100%; border-radius:3px; }
       `}</style>
 

@@ -58,7 +58,7 @@ export default function CompleteProfile() {
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
         .cp-page {
-          min-height: 100vh; background: #050a0e;
+          min-height: 100vh; background: #f8fafc;
           display: flex; align-items: center; justify-content: center;
           font-family: 'Inter', sans-serif; padding: 32px 20px;
           position: relative; overflow: hidden;
@@ -66,21 +66,22 @@ export default function CompleteProfile() {
         .cp-bg-canvas {
           position: absolute; inset: 0; pointer-events: none;
           background:
-            radial-gradient(ellipse 70% 50% at 20% 20%, rgba(34,197,94,0.08) 0%, transparent 60%),
-            radial-gradient(ellipse 50% 60% at 80% 80%, rgba(56,189,248,0.05) 0%, transparent 60%);
+            radial-gradient(ellipse 70% 50% at 20% 20%, rgba(22,163,74,0.06) 0%, transparent 60%),
+            radial-gradient(ellipse 50% 60% at 80% 80%, rgba(2,132,199,0.05) 0%, transparent 60%);
         }
         .cp-bg-grid {
           position: absolute; inset: 0; pointer-events: none;
-          background-image: linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px), linear-gradient(90deg,rgba(255,255,255,0.02) 1px, transparent 1px);
+          background-image: linear-gradient(rgba(15,23,42,0.03) 1px, transparent 1px), linear-gradient(90deg,rgba(15,23,42,0.03) 1px, transparent 1px);
           background-size: 50px 50px;
         }
 
         .cp-card {
           position: relative; z-index: 1;
           width: 100%; max-width: 580px;
-          background: #080c10; border: 1px solid rgba(255,255,255,0.07);
+          background: #ffffff; border: 1px solid #e2e8f0;
           border-radius: 24px; padding: 48px 44px;
-          color: #f0f6ff;
+          color: #0f172a;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.05);
         }
 
         .cp-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 36px; }
@@ -122,7 +123,7 @@ export default function CompleteProfile() {
 
         .cp-submit {
           width: 100%; padding: 16px; border-radius: 14px; border: none; cursor: pointer;
-          background: linear-gradient(135deg, #16a34a, #059669); color: #0f172a;
+          background: linear-gradient(135deg, #16a34a, #059669); color: #ffffff;
           font-size: 16px; font-weight: 700; font-family: 'Inter',sans-serif;
           box-shadow: 0 8px 28px rgba(34,197,94,0.25);
           transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
@@ -130,8 +131,8 @@ export default function CompleteProfile() {
         .cp-submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 14px 40px rgba(34,197,94,0.35); }
         .cp-submit:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 
-        .cp-back { display: inline-flex; align-items: center; gap: 6px; margin-top: 20px; font-size: 13px; color: rgba(255,255,255,0.35); text-decoration: none; transition: color 0.2s; }
-        .cp-back:hover { color: rgba(255,255,255,0.7); }
+        .cp-back { display: inline-flex; align-items: center; gap: 6px; margin-top: 20px; font-size: 13px; color: #64748b; text-decoration: none; transition: color 0.2s; font-weight: 500; }
+        .cp-back:hover { color: #0f172a; }
       `}</style>
 
       <div className="cp-page">

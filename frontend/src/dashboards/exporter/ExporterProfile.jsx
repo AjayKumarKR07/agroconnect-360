@@ -59,7 +59,7 @@ const EXTRA_STYLES = `
     border-color: rgba(245,158,11,0.5);
     box-shadow: 0 0 0 4px rgba(245,158,11,0.08);
   }
-  .pf-select option { background: #0d1f2d; color: #f0f6ff; }
+  .pf-select option { background: #ffffff; color: #0f172a; }
 
   /* amber-themed text inputs override */
   .ep-input {
@@ -80,7 +80,7 @@ const EXTRA_STYLES = `
     box-shadow: 0 0 0 4px rgba(245,158,11,0.08);
   }
   .ep-input:disabled { opacity: 0.45; cursor: not-allowed; }
-  .ep-input::placeholder { color: rgba(255,255,255,0.22); }
+  .ep-input::placeholder { color: #94a3b8; }
 
   /* amber save button */
   .btn-amber {

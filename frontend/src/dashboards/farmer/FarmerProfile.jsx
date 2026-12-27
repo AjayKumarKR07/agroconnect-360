@@ -100,7 +100,7 @@ export default function FarmerProfile() {
         .pf-group.full { grid-column:1/-1; }
         .pf-select { width:100%; background:var(--surface); border:1px solid var(--border2); border-radius:12px; padding:12px 16px; color:var(--text); font-size:14px; font-family:'Inter',sans-serif; outline:none; appearance:none; transition:border-color .2s,box-shadow .2s; }
         .pf-select:focus { border-color:rgba(34,197,94,.4); box-shadow:0 0 0 4px rgba(34,197,94,.07); }
-        .pf-select option { background:#0d1f2d; color:#f0f6ff; }
+        .pf-select option { background:#ffffff; color:#0f172a; }
         @media(max-width:600px){ .pf-grid{grid-template-columns:1fr;} .pf-group.full{grid-column:1;} }
       `}</style>
 

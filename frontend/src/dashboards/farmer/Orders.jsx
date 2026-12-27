@@ -119,7 +119,7 @@ function OrderDetailsModal({ order, onClose, updatingId, onUpdateStatus }) {
       onClick={handleBackdrop}
       style={{
         position: "fixed", inset: 0, zIndex: 9999,
-        background: "rgba(0,0,0,0.80)", backdropFilter: "blur(6px)",
+        background: "rgba(15,23,42,0.45)", backdropFilter: "blur(6px)",
         display: "flex", alignItems: "center", justifyContent: "center",
         padding: "16px",
         overflowY: "auto",
@@ -129,12 +129,12 @@ function OrderDetailsModal({ order, onClose, updatingId, onUpdateStatus }) {
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
-          background: "#0d1117",
-          border: "1px solid rgba(255,255,255,0.10)",
+          background: "#ffffff",
+          border: "1px solid #e2e8f0",
           borderRadius: 20,
           width: "100%", maxWidth: 640,
           maxHeight: "90vh", overflowY: "auto",
-          boxShadow: "0 32px 80px rgba(0,0,0,0.80)",
+          boxShadow: "0 20px 50px rgba(15,23,42,0.18)",
           animation: "od-slideUp 0.22s ease",
           fontFamily: "'Inter', sans-serif",
         }}
@@ -142,8 +142,8 @@ function OrderDetailsModal({ order, onClose, updatingId, onUpdateStatus }) {
         {/* ── Header ─────────────────────────────────────────────── */}
         <div style={{
           display: "flex", alignItems: "center", justifyContent: "space-between",
-          padding: "20px 24px", borderBottom: "1px solid rgba(255,255,255,0.08)",
-          position: "sticky", top: 0, background: "#0d1117", zIndex: 2,
+          padding: "20px 24px", borderBottom: "1px solid #e2e8f0",
+          position: "sticky", top: 0, background: "#ffffff", zIndex: 2,
           borderRadius: "20px 20px 0 0",
         }}>
           <div>
@@ -159,7 +159,7 @@ function OrderDetailsModal({ order, onClose, updatingId, onUpdateStatus }) {
             }}>
               {na(order.cropName)}
             </div>
-            <div style={{ fontSize: 12, color: "#7a8fa6", marginTop: 3 }}>
+            <div style={{ fontSize: 12, color: "#64748b", marginTop: 3 }}>
               #{String(order._id).slice(-8).toUpperCase()}
             </div>
           </div>
@@ -167,14 +167,14 @@ function OrderDetailsModal({ order, onClose, updatingId, onUpdateStatus }) {
             onClick={onClose}
             title="Close (Esc)"
             style={{
-              background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.10)",
-              color: "#7a8fa6", borderRadius: 10, width: 36, height: 36,
+              background: "#f8fafc", border: "1px solid #e2e8f0",
+              color: "#64748b", borderRadius: 10, width: 36, height: 36,
               cursor: "pointer", fontSize: 20,
               display: "flex", alignItems: "center", justifyContent: "center",
               transition: "background 0.2s, color 0.2s", flexShrink: 0,
             }}
-            onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.12)"; e.currentTarget.style.color = "#fff"; }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.06)"; e.currentTarget.style.color = "#7a8fa6"; }}
+            onMouseEnter={(e) => { e.currentTarget.style.background = "#f1f5f9"; e.currentTarget.style.color = "#0f172a"; }}
+            onMouseLeave={(e) => { e.currentTarget.style.background = "#f8fafc"; e.currentTarget.style.color = "#64748b"; }}
           >×</button>
         </div>
 
@@ -230,7 +230,7 @@ function OrderDetailsModal({ order, onClose, updatingId, onUpdateStatus }) {
                   <OdRow label="Subtotal"     value={inr(item.subtotal ?? (item.quantity * item.price))} highlight />
                 </div>
               ))}
-              <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid rgba(255,255,255,0.06)" }}>
+              <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid #e2e8f0" }}>
                 <OdRow label="Order Total" value={inr(order.totalAmount)} highlight />
               </div>
             </OdSection>
@@ -271,10 +271,10 @@ function OrderDetailsModal({ order, onClose, updatingId, onUpdateStatus }) {
                 }
                 const isLast = i === timelineSteps.length - 1;
                 const dotColor =
-                  state === "done"     ? { bg: "rgba(34,197,94,0.18)",   border: "rgba(34,197,94,0.5)",   text: "#16a34a" } :
-                  state === "active"   ? { bg: "rgba(34,197,94,0.30)",   border: "#22c55e",               text: "#fff"    } :
-                  state === "negative" ? { bg: "rgba(239,68,68,0.18)",   border: "rgba(239,68,68,0.5)",   text: "#f87171" } :
-                                         { bg: "rgba(255,255,255,0.04)", border: "rgba(255,255,255,0.10)", text: "#7a8fa6" };
+                  state === "done"     ? { bg: "#ecfdf5", border: "#16a34a", text: "#15803d" } :
+                  state === "active"   ? { bg: "#16a34a", border: "#16a34a", text: "#ffffff" } :
+                  state === "negative" ? { bg: "#fef2f2", border: "#ef4444", text: "#dc2626" } :
+                                         { bg: "#f1f5f9", border: "#cbd5e1", text: "#64748b" };
                 return (
                   <div key={step} style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
                     {/* Dot + connector */}
@@ -286,7 +286,7 @@ function OrderDetailsModal({ order, onClose, updatingId, onUpdateStatus }) {
                         background: dotColor.bg,
                         border: `2px solid ${dotColor.border}`,
                         color: dotColor.text,
-                        boxShadow: state === "active" ? "0 0 16px rgba(34,197,94,0.4)" : "none",
+                        boxShadow: state === "active" ? "0 0 12px rgba(22,163,74,0.28)" : "none",
                         transition: "all 0.2s",
                       }}>
                         {state === "done" ? <CheckCircle2 size={13} strokeWidth={2.5} /> : state === "negative" ? <XCircle size={13} strokeWidth={2.5} /> : (sm.Icon ? <sm.Icon size={13} strokeWidth={2} /> : null)}
@@ -294,7 +294,7 @@ function OrderDetailsModal({ order, onClose, updatingId, onUpdateStatus }) {
                       {!isLast && (
                         <div style={{
                           width: 2, height: 28, marginTop: 2,
-                          background: state === "done" ? "rgba(34,197,94,0.3)" : "rgba(255,255,255,0.06)",
+                          background: state === "done" ? "#86efac" : "#e2e8f0",
                         }} />
                       )}
                     </div>
@@ -303,11 +303,11 @@ function OrderDetailsModal({ order, onClose, updatingId, onUpdateStatus }) {
                       <div style={{
                         fontSize: 14,
                         fontWeight: (state === "active" || state === "negative") ? 700 : 500,
-                        color: state === "done" ? "#16a34a" : state === "active" ? "#fff" : state === "negative" ? "#f87171" : "#7a8fa6",
+                        color: state === "done" ? "#15803d" : state === "active" ? "#0f172a" : state === "negative" ? "#dc2626" : "#64748b",
                       }}>
                         {sm.Icon && <sm.Icon size={13} strokeWidth={2} style={{ verticalAlign: "middle", marginRight: 4 }} />}{sm.label}
                         {(state === "active" || state === "negative") && (
-                          <span style={{ fontSize: 11, marginLeft: 8, opacity: 0.55 }}>← current</span>
+                          <span style={{ fontSize: 11, marginLeft: 8, color: "#64748b", fontWeight: 500 }}>← current</span>
                         )}
                       </div>
                     </div>
@@ -321,7 +321,7 @@ function OrderDetailsModal({ order, onClose, updatingId, onUpdateStatus }) {
           {(order.status === "pending" || order.status === "accepted" ||
             order.status === "processing" || order.status === "shipped") && (
             <div style={{
-              borderTop: "1px solid rgba(255,255,255,0.07)",
+              borderTop: "1px solid #e2e8f0",
               paddingTop: 20, marginTop: 4,
               display: "flex", gap: 10, flexWrap: "wrap",
             }}>
@@ -378,57 +378,57 @@ function OrderDetailsModal({ order, onClose, updatingId, onUpdateStatus }) {
           font-family: 'Inter', sans-serif;
         }
         .od-section-title::after {
-          content: ''; flex: 1; height: 1px; background: rgba(255,255,255,0.06);
+          content: ''; flex: 1; height: 1px; background: #e2e8f0;
         }
         .od-row {
           display: flex; justify-content: space-between; align-items: flex-start;
           gap: 12px; padding: 8px 0;
-          border-bottom: 1px solid rgba(255,255,255,0.04);
+          border-bottom: 1px solid #f1f5f9;
           font-family: 'Inter', sans-serif;
         }
         .od-row:last-child { border-bottom: none; }
-        .od-label  { font-size: 12px; color: #7a8fa6; font-weight: 500; white-space: nowrap; flex-shrink: 0; }
-        .od-value  { font-size: 13px; color: #f0f6ff; font-weight: 500; text-align: right; word-break: break-all; max-width: 65%; }
+        .od-label  { font-size: 12px; color: #64748b; font-weight: 500; white-space: nowrap; flex-shrink: 0; }
+        .od-value  { font-size: 13px; color: #0f172a; font-weight: 500; text-align: right; word-break: break-all; max-width: 65%; }
         .od-value-hl { font-size: 15px; color: #15803d; font-weight: 800; text-align: right; }
-        .od-mono   { font-family: 'Courier New', monospace; font-size: 11px; color: #7a8fa6 !important; word-break: break-all; }
+        .od-mono   { font-family: 'Courier New', monospace; font-size: 11px; color: #64748b !important; word-break: break-all; }
         /* Scoped badges (prefixed od- to avoid conflict) */
         .od-badge { display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:6px; font-size:12px; font-weight:600; font-family:'Inter',sans-serif; }
-        .od-badge-green  { background:rgba(34,197,94,0.12);  color:#15803d; border:1px solid rgba(34,197,94,0.2);  }
-        .od-badge-amber  { background:rgba(251,191,36,0.12); color:#fde68a; border:1px solid rgba(251,191,36,0.2); }
-        .od-badge-red    { background:rgba(239,68,68,0.12);  color:#dc2626; border:1px solid rgba(239,68,68,0.2);  }
-        .od-badge-blue   { background:rgba(56,189,248,0.12); color:#0284c7; border:1px solid rgba(56,189,248,0.2); }
-        .od-badge-purple { background:rgba(167,139,250,0.12);color:#7c3aed; border:1px solid rgba(167,139,250,0.2);}
+        .od-badge-green  { background:#dcfce7; color:#15803d; border:1px solid #bbf7d0; }
+        .od-badge-amber  { background:#fef3c7; color:#b45309; border:1px solid #fde68a; }
+        .od-badge-red    { background:#fee2e2; color:#dc2626; border:1px solid #fecaca; }
+        .od-badge-blue   { background:#e0f2fe; color:#0284c7; border:1px solid #bae6fd; }
+        .od-badge-purple { background:#f3e8ff; color:#7c3aed; border:1px solid #e9d5ff; }
         /* Scoped action buttons inside modal */
         .od-btn-green {
           display:inline-flex; align-items:center; justify-content:center; gap:8px;
           background:linear-gradient(135deg,#16a34a,#059669);
-          color:#0f172a; font-weight:700; font-size:14px;
+          color:#ffffff; font-weight:700; font-size:14px;
           padding:11px 20px; border-radius:12px; border:none; cursor:pointer;
-          box-shadow:0 6px 18px rgba(34,197,94,0.25);
+          box-shadow:0 4px 14px rgba(22,163,74,0.22);
           transition:transform 0.15s, box-shadow 0.15s;
           font-family:'Inter',sans-serif;
         }
-        .od-btn-green:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 10px 28px rgba(34,197,94,0.35); }
+        .od-btn-green:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 8px 20px rgba(22,163,74,0.30); }
         .od-btn-green:disabled { opacity:0.5; cursor:not-allowed; }
         .od-btn-ghost {
           display:inline-flex; align-items:center; justify-content:center; gap:8px;
-          background:#f8fafc; border:1px solid rgba(255,255,255,0.12);
-          color:#f0f6ff; font-weight:600; font-size:14px;
+          background:#ffffff; border:1px solid #cbd5e1;
+          color:#334155; font-weight:600; font-size:14px;
           padding:10px 18px; border-radius:12px;
           cursor:pointer; transition:background 0.15s;
           font-family:'Inter',sans-serif;
         }
-        .od-btn-ghost:hover:not(:disabled) { background:rgba(255,255,255,0.08); }
+        .od-btn-ghost:hover:not(:disabled) { background:#f1f5f9; }
         .od-btn-ghost:disabled { opacity:0.5; cursor:not-allowed; }
         .od-btn-danger {
           display:inline-flex; align-items:center; justify-content:center; gap:8px;
-          background:rgba(239,68,68,0.10); border:1px solid rgba(239,68,68,0.20);
+          background:#fef2f2; border:1px solid #fecaca;
           color:#dc2626; font-weight:600; font-size:14px;
           padding:10px 18px; border-radius:12px;
           cursor:pointer; transition:background 0.15s;
           font-family:'Inter',sans-serif;
         }
-        .od-btn-danger:hover:not(:disabled) { background:rgba(239,68,68,0.18); }
+        .od-btn-danger:hover:not(:disabled) { background:#fee2e2; }
         .od-btn-danger:disabled { opacity:0.5; cursor:not-allowed; }
       `}</style>
     </div>,
@@ -555,7 +555,7 @@ export default function Orders() {
         .tab-btn.active{background:var(--green-dim);border-color:rgba(34,197,94,0.25);color:#15803d;}
         .tab-count{
           display:inline-block;margin-left:6px;
-          background:rgba(255,255,255,0.10);padding:1px 7px;border-radius:10px;font-size:11px;
+          background:#f1f5f9;color:#475569;padding:1px 7px;border-radius:10px;font-size:11px;
         }
 
         /* ── Order card ── */
@@ -569,9 +569,9 @@ export default function Orders() {
         }
         .order-card:hover{
           transform:translateY(-2px);
-          border-color:rgba(34,197,94,0.25);
-          box-shadow:0 12px 40px rgba(0,0,0,0.50);
-          background:rgba(255,255,255,0.055);
+          border-color:#86efac;
+          box-shadow:0 8px 24px rgba(15,23,42,0.08);
+          background:#f8fafc;
         }
         .order-card:focus-visible{
           border-color:rgba(34,197,94,0.55);
@@ -583,31 +583,31 @@ export default function Orders() {
         .order-card-chevron{
           position:absolute;top:50%;right:22px;
           transform:translateY(-50%);
-          font-size:22px;color:rgba(255,255,255,0.12);
+          font-size:22px;color:#cbd5e1;
           transition:color 0.2s,transform 0.2s;
           pointer-events:none;line-height:1;
         }
         .order-card:hover .order-card-chevron{
-          color:rgba(34,197,94,0.60);
+          color:#16a34a;
           transform:translateY(-50%) translateX(4px);
         }
 
         /* Scoped card badges */
         .badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:600;}
-        .badge-green{background:rgba(34,197,94,0.12);color:#15803d;border:1px solid rgba(34,197,94,0.2);}
-        .badge-amber{background:rgba(251,191,36,0.12);color:#fde68a;border:1px solid rgba(251,191,36,0.2);}
-        .badge-red{background:rgba(239,68,68,0.12);color:#dc2626;border:1px solid rgba(239,68,68,0.2);}
-        .badge-blue{background:rgba(56,189,248,0.12);color:#0284c7;border:1px solid rgba(56,189,248,0.2);}
-        .badge-purple{background:rgba(167,139,250,0.12);color:#7c3aed;border:1px solid rgba(167,139,250,0.2);}
+        .badge-green{background:#dcfce7;color:#15803d;border:1px solid #bbf7d0;}
+        .badge-amber{background:#fef3c7;color:#b45309;border:1px solid #fde68a;}
+        .badge-red{background:#fee2e2;color:#dc2626;border:1px solid #fecaca;}
+        .badge-blue{background:#e0f2fe;color:#0284c7;border:1px solid #bae6fd;}
+        .badge-purple{background:#f3e8ff;color:#7c3aed;border:1px solid #e9d5ff;}
 
         /* Card action buttons */
         .card-btn-green{
           display:inline-flex;align-items:center;gap:7px;
           background:linear-gradient(135deg,#16a34a,#059669);
-          color:#0f172a;font-weight:700;font-size:13px;
+          color:#ffffff;font-weight:700;font-size:13px;
           padding:9px 18px;border-radius:10px;border:none;cursor:pointer;
           transition:transform 0.15s,box-shadow 0.15s;font-family:'Inter',sans-serif;
-          box-shadow:0 4px 14px rgba(34,197,94,0.22);
+          box-shadow:0 4px 14px rgba(22,163,74,0.22);
         }
         .card-btn-green:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 24px rgba(34,197,94,0.30);}
         .card-btn-green:disabled{opacity:0.5;cursor:not-allowed;}

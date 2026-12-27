@@ -338,7 +338,7 @@ export default function UserLayout() {
               <Link to="/user/cart" style={{ position: "relative", textDecoration: "none", width: 36, height: 36, borderRadius: 8, background: "#f8fafc", border: "1px solid #e2e8f0", display: "flex", alignItems: "center", justifyContent: "center" }}>
                 <ShoppingCart size={16} strokeWidth={1.75} color="#0284c7" />
                 {cartCount > 0 && (
-                  <span style={{ position: "absolute", top: -5, right: -5, width: 18, height: 18, borderRadius: "50%", background: "#0284c7", color: "#0f172a", fontSize: 10, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{cartCount}</span>
+                  <span style={{ position: "absolute", top: -5, right: -5, width: 18, height: 18, borderRadius: "50%", background: "#0284c7", color: "#ffffff", fontSize: 10, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{cartCount}</span>
                 )}
               </Link>
               <div className="ul-topbar-avatar" title={user.name} onClick={() => navigate("/user/profile")} style={{ cursor: "pointer" }}>{initials}</div>

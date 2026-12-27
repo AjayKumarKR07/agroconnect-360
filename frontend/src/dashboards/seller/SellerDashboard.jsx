@@ -162,9 +162,9 @@ function OrderDetailsModal({ order, onClose }) {
     <div
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       style={{
-        position: "fixed", inset: 0, background: "rgba(0,0,0,0.8)",
+        position: "fixed", inset: 0, background: "rgba(15,23,42,0.5)",
         zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center",
-        padding: 20, backdropFilter: "blur(10px)",
+        padding: 20, backdropFilter: "blur(6px)",
       }}
     >
       <div style={{
@@ -214,7 +214,7 @@ function OrderDetailsModal({ order, onClose }) {
                       : "var(--surface)",
                     border: idx <= curStep ? "none" : "2px solid rgba(167,139,250,0.15)",
                     display: "flex", alignItems: "center", justifyContent: "center",
-                    fontSize: 10, color: "#0f172a", fontWeight: 700,
+                    fontSize: 10, color: idx < curStep ? "#ffffff" : "#0f172a", fontWeight: 700,
                     boxShadow: idx === curStep ? "0 0 10px rgba(167,139,250,0.5)" : "none",
                   }}>
                     {idx < curStep ? "✓" : ""}
@@ -300,7 +300,7 @@ const EXTRA = `
   .sd-grid2  { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:24px; }
   .sd-grid3  { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; margin-bottom:24px; }
   .sd-kpi    { padding:20px 22px; border-radius:16px; background:var(--surface); border:1px solid var(--border); cursor:pointer; transition:transform 0.2s, border-color 0.2s, box-shadow 0.2s; animation:fadeIn 0.4s ease; }
-  .sd-kpi:hover { transform:translateY(-3px); box-shadow:0 12px 28px rgba(0,0,0,0.35); }
+  .sd-kpi:hover { transform:translateY(-3px); box-shadow:0 8px 20px rgba(15,23,42,0.08); }
   .sd-kpi-val { font-family:'Space Grotesk',sans-serif; font-size:26px; font-weight:800; margin-top:8px; }
   .sd-kpi-lbl { font-size:11px; color:#475569; text-transform:uppercase; letter-spacing:0.05em; }
   .sd-kpi-sub { font-size:11px; color:#475569; margin-top:4px; }

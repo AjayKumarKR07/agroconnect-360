@@ -230,7 +230,7 @@ export default function ExportColdChain() {
                   { label: "CO₂ Gas Level",     Icon: Cloud,       val: selectedSensors.co2,      sub: "Controlled Atmosphere",                 color: "#a78bfa" },
                   { label: "IoT Battery",        Icon: Battery,     val: selectedSensors.battery,  sub: "Solar + Battery Backup",                color: "#16a34a" },
                 ].map(({ label, Icon, val, sub, color }) => (
-                  <div key={label} style={{ background: "rgba(0,0,0,0.25)", padding: "14px 16px", borderRadius: 14, border: "1px solid rgba(245,158,11,0.1)" }}>
+                  <div key={label} style={{ background: "#f8fafc", padding: "14px 16px", borderRadius: 14, border: "1px solid #e2e8f0" }}>
                     <div style={{ fontSize: 10, color: "#0f172a", textTransform: "uppercase", display: "flex", alignItems: "center", gap: 5 }}>
                       <Icon size={12} color={color} /> {label}
                     </div>

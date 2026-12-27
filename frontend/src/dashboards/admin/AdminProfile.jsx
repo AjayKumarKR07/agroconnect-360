@@ -267,15 +267,15 @@ export default function AdminProfile() {
                     <label className="field-label">State / Union Territory</label>
                     <select
                       className="field-input"
-                      style={{ cursor: "pointer", background: "rgba(99,102,241,0.06)" }}
+                      style={{ cursor: "pointer", background: "#ffffff" }}
                       value={formData.state}
                       onChange={(e) => handleChange("state", e.target.value)}
                     >
-                      <option value="" style={{ background: "#0c0f24", color: "#a5b4fc" }}>
+                      <option value="" style={{ background: "#ffffff", color: "#64748b" }}>
                         -- Select State --
                       </option>
                       {ALL_INDIA_STATES.map((st) => (
-                        <option key={st} value={st} style={{ background: "#0c0f24", color: "#0f172a" }}>
+                        <option key={st} value={st} style={{ background: "#ffffff", color: "#0f172a" }}>
                           {st}
                         </option>
                       ))}
@@ -286,16 +286,16 @@ export default function AdminProfile() {
                     <label className="field-label">District / Region</label>
                     <select
                       className="field-input"
-                      style={{ cursor: "pointer", background: "rgba(99,102,241,0.06)" }}
+                      style={{ cursor: "pointer", background: "#ffffff" }}
                       value={formData.district}
                       onChange={(e) => handleChange("district", e.target.value)}
                       disabled={!formData.state}
                     >
-                      <option value="" style={{ background: "#0c0f24", color: "#a5b4fc" }}>
+                      <option value="" style={{ background: "#ffffff", color: "#64748b" }}>
                         {formData.state ? "-- Select District --" : "-- Select State first --"}
                       </option>
                       {availableDistricts.map((dst) => (
-                        <option key={dst} value={dst} style={{ background: "#0c0f24", color: "#0f172a" }}>
+                        <option key={dst} value={dst} style={{ background: "#ffffff", color: "#0f172a" }}>
                           {dst}
                         </option>
                       ))}

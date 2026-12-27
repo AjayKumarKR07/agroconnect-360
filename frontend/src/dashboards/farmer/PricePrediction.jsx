@@ -303,11 +303,11 @@ export default function PricePrediction() {
                       <stop offset="95%" stopColor="#22c55e" stopOpacity={0.0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                   <XAxis dataKey="date" stroke="var(--text2)" fontSize={12} tickLine={false} />
                   <YAxis stroke="var(--text2)" fontSize={12} tickLine={false} unit=" ₹" />
                   <Tooltip
-                    contentStyle={{ background: "#0b131b", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 10, color: "#0f172a" }}
+                    contentStyle={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 10, color: "#0f172a", boxShadow: "0 4px 12px rgba(15,23,42,0.08)" }}
                     formatter={(val) => [`₹${Number(val).toLocaleString("en-IN")}`, "Predicted Price"]}
                   />
                   <Area type="monotone" dataKey="predictedPrice" stroke="#22c55e" strokeWidth={3} fillOpacity={1} fill="url(#priceGradient)" />

@@ -306,7 +306,7 @@ export default function SellerProcurement() {
           style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.45)", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, backdropFilter: "blur(8px)" }}
           onClick={e => { if (!ordering && e.target === e.currentTarget) setOrderModal(null); }}
         >
-          <div style={{ background: "#0b0a1f", border: "1px solid rgba(167,139,250,0.2)", borderRadius: 24, padding: 28, width: "100%", maxWidth: 440 }}>
+          <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 24, padding: 28, width: "100%", maxWidth: 440, boxShadow: "0 20px 50px rgba(15,23,42,0.18)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "'Space Grotesk',sans-serif", fontSize: 20, fontWeight: 800, color: "#0f172a" }}>
@@ -321,7 +321,7 @@ export default function SellerProcurement() {
               </div>
               <button
                 onClick={() => { if (!ordering) { setOrderModal(null); setOrderError(""); }}}
-                style={{ background: "var(--surface)", border: "none", borderRadius: 8, padding: "6px 10px", color: "var(--text2)", cursor: ordering ? "not-allowed" : "pointer", fontSize: 14, display: "inline-flex", alignItems: "center" }}
+                style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 8, padding: "6px 10px", color: "#64748b", cursor: ordering ? "not-allowed" : "pointer", fontSize: 14, display: "inline-flex", alignItems: "center" }}
               ><X size={16} /></button>
             </div>
 

@@ -207,7 +207,7 @@ function InterestModal({ interest, onClose, onUpdated }) {
             <div className="modal-title" style={{ fontSize: 17, display: "flex", alignItems: "center", gap: 6 }}><Mail size={17} /> Export Interest</div>
             <SBadge status={interest.status} />
           </div>
-          <button onClick={onClose} style={{ background: "rgba(255,255,255,0.06)", border: "none", borderRadius: 8, color: "#7a8fa6", cursor: "pointer", width: 30, height: 30, fontSize: 18 }}>×</button>
+          <button onClick={onClose} style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 8, color: "#64748b", cursor: "pointer", width: 30, height: 30, fontSize: 18 }}>×</button>
         </div>
 
         {/* Info rows */}
@@ -447,7 +447,7 @@ export default function ExportPage() {
         .badge-blue   { background:rgba(56,189,248,0.12); color:#0369a1; border:1px solid rgba(56,189,248,0.2); }
 
         .modal-overlay { position:fixed; inset:0; background:rgba(15,23,42,0.45); z-index:9999; display:flex; align-items:center; justify-content:center; padding:20px; backdrop-filter:blur(6px); }
-        .modal-box { background:#ffffff; border:1px solid rgba(255,255,255,0.10); border-radius:24px; padding:28px; width:100%; max-height:90vh; overflow-y:auto; animation:fadeIn 0.2s ease; }
+        .modal-box { background:#ffffff; border:1px solid #e2e8f0; border-radius:24px; padding:28px; width:100%; max-height:90vh; overflow-y:auto; animation:fadeIn 0.2s ease; box-shadow:0 20px 40px rgba(0,0,0,0.12); }
         @keyframes fadeIn { from{opacity:0;transform:scale(0.96)} to{opacity:1;transform:scale(1)} }
         .modal-title { font-family:'Space Grotesk',sans-serif; font-size:20px; font-weight:800; color:#0f172a; margin-bottom:4px; }
         .modal-sub { font-size:13px; color:#475569; margin-bottom:20px; }

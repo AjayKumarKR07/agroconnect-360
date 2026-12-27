@@ -45,7 +45,7 @@ const EXTRA = `
   .sp-group.full { grid-column:1/-1; }
   .sp-select   { width:100%; background:var(--surface); border:1px solid var(--border2); border-radius:12px; padding:12px 16px; color:var(--text); font-size:14px; font-family:'Inter',sans-serif; outline:none; appearance:none; transition:border-color .2s,box-shadow .2s; cursor:pointer; }
   .sp-select:focus { border-color:rgba(167,139,250,.4); box-shadow:0 0 0 4px rgba(167,139,250,.07); }
-  .sp-select option { background:#0d1020; color:#f0eeff; }
+  .sp-select option { background:#ffffff; color:#0f172a; }
   .sp-stat     { background:rgba(167,139,250,0.04); border:1px solid var(--border); border-radius:14px; padding:14px 16px; text-align:center; }
   .sp-stat-val { font-family:'Space Grotesk',sans-serif; font-size:22px; font-weight:800; margin-top:6px; }
   .sp-stat-lbl { font-size:10px; color:#475569; text-transform:uppercase; letter-spacing:0.06em; }
