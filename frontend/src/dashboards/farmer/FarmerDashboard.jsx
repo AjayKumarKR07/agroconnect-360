@@ -942,17 +942,17 @@ export default function FarmerDashboard() {
           <div className="card-title" style={{ marginBottom: 16 }}><Rocket size={15} strokeWidth={1.75} style={{ marginRight: 6, color: "#7c3aed", verticalAlign: "middle" }} />Get Started Tips</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {[
-              [<Leaf      size={15} strokeWidth={1.75} />, "Add your first crop listing",         "/farmer/crops/add"],
-              [<Camera    size={15} strokeWidth={1.75} />, "Upload crop photos for better sales", "/farmer/crops"],
-              [<Microscope size={15} strokeWidth={1.75} />, "Scan any diseased crop leaf",        "/farmer/disease-detection"],
-              [<Lightbulb size={15} strokeWidth={1.75} />, "Check today's best market prices",   "/farmer/price-prediction"],
-            ].map(([icon, text, to]) => (
+              { Icon: Leaf,       text: "Add your first crop listing",         to: "/farmer/crops/add" },
+              { Icon: Camera,     text: "Upload crop photos for better sales", to: "/farmer/crops" },
+              { Icon: Microscope, text: "Scan any diseased crop leaf",         to: "/farmer/disease-detection" },
+              { Icon: Lightbulb,  text: "Check today's best market prices",    to: "/farmer/price-prediction" },
+            ].map(({ Icon, text, to }) => (
               <Link key={to} to={to}
                 style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", borderRadius: 10, background: "var(--surface)", textDecoration: "none", color: "var(--text)", fontSize: 13, transition: "background 0.2s" }}
                 onMouseEnter={e => e.currentTarget.style.background = "var(--surface2)"}
                 onMouseLeave={e => e.currentTarget.style.background = "var(--surface)"}
               >
-                <span style={{ fontSize: 18 }}>{icon}</span>
+                <span style={{ fontSize: 18, display: "flex", alignItems: "center" }}><Icon size={15} strokeWidth={1.75} /></span>
                 <span>{text}</span>
                 <span style={{ marginLeft: "auto", color: "var(--text2)", fontSize: 16 }}>→</span>
               </Link>

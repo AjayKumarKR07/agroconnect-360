@@ -165,7 +165,7 @@ export default function PricePrediction() {
         .trend-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;font-size:13px;font-weight:700;}
         .trend-rising{background:rgba(34,197,94,0.15);color:#15803d;border:1px solid rgba(34,197,94,0.3);}
         .trend-falling{background:rgba(239,68,68,0.15);color:#dc2626;border:1px solid rgba(239,68,68,0.3);}
-        .trend-stable{background:rgba(148,163,184,0.15);color:#cbd5e1;border:1px solid rgba(148,163,184,0.3);}
+        .trend-stable{background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;}
       `}</style>
 
       <div className="pg-head">

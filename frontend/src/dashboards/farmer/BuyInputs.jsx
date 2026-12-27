@@ -520,7 +520,7 @@ export default function BuyInputs() {
         /* ── Badge ── */
         .badge { display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:5px; font-size:11px; font-weight:600; }
         .badge-green  { background:rgba(34,197,94,0.12);  color:#15803d; border:1px solid rgba(34,197,94,0.2);  }
-        .badge-amber  { background:rgba(251,191,36,0.12); color:#fde68a; border:1px solid rgba(251,191,36,0.2); }
+        .badge-amber  { background:#fef3c7; color:#b45309; border:1px solid #fde68a; }
         .badge-red    { background:rgba(239,68,68,0.12);  color:#dc2626; border:1px solid rgba(239,68,68,0.2);  }
 
         /* ── Toast ── */

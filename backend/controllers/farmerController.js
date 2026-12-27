@@ -162,8 +162,10 @@ const getNotifications = async (req, res) => {
       }
     }
 
-    // Fetch all notifications
-    const notifications = await Notification.find({ farmer: farmerId })
+    // Fetch all notifications (both farmer-scoped and recipient-scoped broadcasts/alerts)
+    const notifications = await Notification.find({
+      $or: [{ farmer: farmerId }, { recipient: farmerId }],
+    })
       .sort({ createdAt: -1 })
       .limit(60);
 
@@ -183,7 +185,10 @@ const getNotifications = async (req, res) => {
 const markNotificationRead = async (req, res) => {
   try {
     const notif = await Notification.findOneAndUpdate(
-      { _id: req.params.id, farmer: req.user._id },
+      {
+        _id: req.params.id,
+        $or: [{ farmer: req.user._id }, { recipient: req.user._id }],
+      },
       { isRead: true },
       { new: true }
     );
@@ -200,7 +205,13 @@ const markNotificationRead = async (req, res) => {
 // ============================================================
 const markAllNotificationsRead = async (req, res) => {
   try {
-    await Notification.updateMany({ farmer: req.user._id, isRead: false }, { isRead: true });
+    await Notification.updateMany(
+      {
+        $or: [{ farmer: req.user._id }, { recipient: req.user._id }],
+        isRead: false,
+      },
+      { isRead: true }
+    );
     return res.status(200).json({ success: true, message: "All notifications marked as read" });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Unable to update notifications" });

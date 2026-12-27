@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { API_URL } from "../../config/api";
+import { formatAiMarkdown } from "../../utils/formatMarkdown";
 import {
   Globe,
   Package,
@@ -223,9 +224,10 @@ const STYLES = `
 
   /* Markdown-like code blocks inside bubble */
   .bubble code {
-    background: #f8fafc;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
     padding: 2px 6px; border-radius: 5px;
-    font-family: monospace; font-size: 12.5px; color: #fde68a;
+    font-family: monospace; font-size: 12.5px; color: #92400e;
   }
 `;
 
@@ -277,13 +279,7 @@ export default function ExporterAIAssistant() {
     setInput("");
   };
 
-  // Render markdown-lite: **bold**, `code`
-  const renderText = (text) => {
-    return text
-      .replace(/\*\*(.*?)\*\*/g, '<strong style="color:#fde68a">$1</strong>')
-      .replace(/`([^`]+)`/g, '<code>$1</code>')
-      .replace(/\n/g, "<br/>");
-  };
+  const renderText = (text) => formatAiMarkdown(text, "#92400e");
 
   return (
     <>

@@ -104,6 +104,12 @@ const fetchCatalogPage = async (url) => {
       return await response.json();
 
     } catch (error) {
+      const isGatewayErr = /502|503|504/.test(error.message);
+      if (isGatewayErr) {
+        console.warn("Mandi catalog gateway unavailable:", error.message);
+        throw new Error("Government mandi catalog is temporarily unavailable");
+      }
+
       console.error(
         `Mandi catalog attempt ${attempt} failed:`,
         error.message

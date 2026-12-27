@@ -9,6 +9,7 @@ const ExportContract = require("../models/ExportContract");
 const Dispute = require("../models/Dispute");
 const AuditLog = require("../models/AuditLog");
 const Notification = require("../models/Notification");
+const escapeRegex = require("../utils/escapeRegex");
 
 // ==========================================
 // INTERNAL HELPER — Write Audit Log
@@ -499,10 +500,11 @@ const getAdminUsers = async (req, res) => {
     if (status === "suspended") filter.isActive = false;
     else if (status === "active") filter.isActive = true;
     if (search) {
+      const safeSearch = escapeRegex(search);
       filter.$or = [
-        { name: { $regex: search, $options: "i" } },
-        { email: { $regex: search, $options: "i" } },
-        { phone: { $regex: search, $options: "i" } },
+        { name: { $regex: safeSearch, $options: "i" } },
+        { email: { $regex: safeSearch, $options: "i" } },
+        { phone: { $regex: safeSearch, $options: "i" } },
       ];
     }
 
@@ -616,10 +618,11 @@ const getAdminOrders = async (req, res) => {
       if (mongoose.Types.ObjectId.isValid(search)) {
         filter._id = search;
       } else {
+        const safeSearch = escapeRegex(search);
         filter.$or = [
-          { "items.cropName":       { $regex: search, $options: "i" } },
-          { "deliveryAddress.name": { $regex: search, $options: "i" } },
-          { "deliveryAddress.city": { $regex: search, $options: "i" } },
+          { "items.cropName":       { $regex: safeSearch, $options: "i" } },
+          { "deliveryAddress.name": { $regex: safeSearch, $options: "i" } },
+          { "deliveryAddress.city": { $regex: safeSearch, $options: "i" } },
         ];
       }
     }
@@ -716,10 +719,11 @@ const getAdminCrops = async (req, res) => {
     const filter = {};
     if (status && status !== "all") filter.status = status;
     if (search) {
+      const safeSearch = escapeRegex(search);
       filter.$or = [
-        { name: { $regex: search, $options: "i" } },
-        { category: { $regex: search, $options: "i" } },
-        { location: { $regex: search, $options: "i" } },
+        { name: { $regex: safeSearch, $options: "i" } },
+        { category: { $regex: safeSearch, $options: "i" } },
+        { location: { $regex: safeSearch, $options: "i" } },
       ];
     }
 
@@ -1166,7 +1170,7 @@ const getAdminAuditLogs = async (req, res) => {
     const skip = (page - 1) * limit;
 
     const filter = {};
-    if (action) filter.action = { $regex: action, $options: "i" };
+    if (action) filter.action = { $regex: escapeRegex(action), $options: "i" };
     if (entityType && entityType !== "all") filter.entityType = entityType;
 
     const total = await AuditLog.countDocuments(filter);
@@ -1659,7 +1663,7 @@ const getAdminSearch = async (req, res) => {
     if (q.length < 2) {
       return res.status(400).json({ success: false, message: "Search query must be at least 2 characters" });
     }
-    const regex = { $regex: q, $options: "i" };
+    const regex = { $regex: escapeRegex(q), $options: "i" };
     const LIMIT = 5;
     const isValidOid = mongoose.Types.ObjectId.isValid(q);
 

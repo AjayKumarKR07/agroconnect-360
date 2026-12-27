@@ -235,15 +235,15 @@ export default function BuyerProfile() {
           <div className="bp-side-card">
             <div className="bp-card-title"><ClipboardList size={15} strokeWidth={1.75} style={{ marginRight: 6, color: "#0369a1", verticalAlign: "middle" }} />Account Info</div>
             {[
-              [<IdCard size={14} color="#0ea5e9" />, "User ID",  user.id || user._id || "—"],
-              [<Mail size={14} color="#0ea5e9" />, "Email",    user.email    || "—"],
-              [<MapPin size={14} color="#0ea5e9" />, "District", user.district || "—"],
-              [<Globe size={14} color="#0ea5e9" />, "State",    user.state    || "—"],
-              [<Shield size={14} color="#0ea5e9" />, "Role",     user.role     || "user"],
-              [<CheckCircle2 size={14} color="#22c55e" />, "Profile",  user.profileCompleted ? "Complete" : "Incomplete"],
-            ].map(([icon, label, val]) => (
-              <div key={label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: "1px solid rgba(255,255,255,0.06)", fontSize: 13 }}>
-                <span style={{ color: "#64748b", display: "inline-flex", alignItems: "center", gap: 8 }}>{icon} {label}</span>
+              { Icon: IdCard,       color: "#0ea5e9", label: "User ID",  val: user.id || user._id || "—" },
+              { Icon: Mail,         color: "#0ea5e9", label: "Email",    val: user.email    || "—" },
+              { Icon: MapPin,       color: "#0ea5e9", label: "District", val: user.district || "—" },
+              { Icon: Globe,        color: "#0ea5e9", label: "State",    val: user.state    || "—" },
+              { Icon: Shield,       color: "#0ea5e9", label: "Role",     val: user.role     || "user" },
+              { Icon: CheckCircle2, color: "#22c55e", label: "Profile",  val: user.profileCompleted ? "Complete" : "Incomplete" },
+            ].map(({ Icon, color, label, val }) => (
+              <div key={label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: "1px solid #f1f5f9", fontSize: 13 }}>
+                <span style={{ color: "#64748b", display: "inline-flex", alignItems: "center", gap: 8 }}><Icon size={14} color={color} /> {label}</span>
                 <span style={{ fontWeight: 600, color: "#0f172a", maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", textAlign: "right" }}>{val}</span>
               </div>
             ))}
@@ -252,7 +252,7 @@ export default function BuyerProfile() {
           {/* Switch Role Card */}
           <div className="bp-side-card" style={{ borderColor: "rgba(56,189,248,0.18)" }}>
             <div className="bp-card-title" style={{ color: "#0369a1" }}><RefreshCw size={15} strokeWidth={1.75} style={{ marginRight: 6, color: "#0369a1", verticalAlign: "middle" }} />Switch Role</div>
-            <p style={{ fontSize: 13, color: "rgba(255,255,255,0.45)", marginBottom: 14, lineHeight: 1.6 }}>
+            <p style={{ fontSize: 13, color: "#64748b", marginBottom: 14, lineHeight: 1.6 }}>
               Want to use AgroConnect as a farmer, seller, or exporter? Switch your role here.
             </p>
             <button className="btn-switch" onClick={() => navigate("/select-role", { state: { isNewUser: false } })} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>

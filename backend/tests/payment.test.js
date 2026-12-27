@@ -274,3 +274,47 @@ describe("Export revenue calculation (unit tests)", () => {
     expect(result).toBe(600);
   });
 });
+
+// ════════════════════════════════════════════════════════════════════════════
+// RAZORPAY WEBHOOK — Raw Buffer preserved past JSON middleware
+// ════════════════════════════════════════════════════════════════════════════
+describe("POST /api/payment/webhook — raw Buffer HMAC signature", () => {
+  test("200 — receives untouched raw Buffer and updates order on payment.captured", async () => {
+    const webhookSecret = "webhook_test_secret";
+    process.env.RAZORPAY_WEBHOOK_SECRET = webhookSecret;
+
+    const Notification = require("../models/Notification");
+    Notification.create = jest.fn().mockResolvedValue({});
+    Order.findOne = jest.fn().mockResolvedValue(
+      mockOrder({ razorpayOrderId: RZP_ORDER, paymentStatus: "pending" })
+    );
+    Order.findByIdAndUpdate = jest.fn().mockResolvedValue(true);
+
+    const rawPayload = JSON.stringify({
+      event: "payment.captured",
+      payload: {
+        payment: {
+          entity: { id: RZP_PAY_ID, order_id: RZP_ORDER },
+        },
+      },
+    });
+    const sig = crypto
+      .createHmac("sha256", webhookSecret)
+      .update(rawPayload)
+      .digest("hex");
+
+    const res = await request(app)
+      .post("/api/payment/webhook")
+      .set("Content-Type", "application/json")
+      .set("x-razorpay-signature", sig)
+      .send(rawPayload);
+
+    expect(res.status).toBe(200);
+    expect(Order.findByIdAndUpdate).toHaveBeenCalledWith(
+      ORDER_ID,
+      expect.objectContaining({ paymentStatus: "paid", razorpayPaymentId: RZP_PAY_ID })
+    );
+
+    delete process.env.RAZORPAY_WEBHOOK_SECRET;
+  });
+});

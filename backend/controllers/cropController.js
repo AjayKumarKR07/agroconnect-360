@@ -1,5 +1,6 @@
 const Crop = require("../models/Crop");
 const cloudinary = require("../config/cloudinary");
+const escapeRegex = require("../utils/escapeRegex");
 
 
 const uploadToCloudinary = (fileBuffer) => {
@@ -361,8 +362,8 @@ const getListedCrops = async (req, res) => {
       filter.status = status;
     }
 
-    if (category)  filter.category = { $regex: `^${category}$`, $options: "i" }; // case-insensitive
-    if (search)    filter.name     = { $regex: search, $options: "i" };
+    if (category)  filter.category = { $regex: `^${escapeRegex(category)}$`, $options: "i" }; // case-insensitive
+    if (search)    filter.name     = { $regex: escapeRegex(search), $options: "i" };
 
     const crops = await Crop.find(filter)
       .populate("farmer", "name location")

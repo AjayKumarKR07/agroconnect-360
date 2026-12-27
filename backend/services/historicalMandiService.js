@@ -114,6 +114,12 @@ const fetchPage = async (url) => {
       return await response.json();
 
     } catch (error) {
+      const isGatewayErr = /502|503|504/.test(error.message);
+      if (isGatewayErr) {
+        console.warn("Historical API gateway unavailable:", error.message);
+        throw new Error("Government mandi service is temporarily unavailable");
+      }
+
       console.error(
         `Historical API attempt ${attempt} failed:`,
         error.message

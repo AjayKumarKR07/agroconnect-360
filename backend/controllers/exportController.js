@@ -15,6 +15,7 @@
 const Crop           = require("../models/Crop");
 const ExportInterest = require("../models/ExportInterest");
 const Notification   = require("../models/Notification");
+const escapeRegex    = require("../utils/escapeRegex");
 
 /* ─── helpers ──────────────────────────────────────────────────────────── */
 
@@ -292,10 +293,10 @@ const getAllExportListings = async (req, res) => {
     const { crop, location, grade, destination, minQty, maxQty, sort } = req.query;
 
     const filter = { isExportListing: true, exportStatus: "available" };
-    if (crop)        filter.name     = { $regex: crop, $options: "i" };
-    if (location)    filter.location = { $regex: location, $options: "i" };
-    if (grade)       filter.exportGrade = { $regex: grade, $options: "i" };
-    if (destination) filter.preferredDestination = { $regex: destination, $options: "i" };
+    if (crop)        filter.name     = { $regex: escapeRegex(crop), $options: "i" };
+    if (location)    filter.location = { $regex: escapeRegex(location), $options: "i" };
+    if (grade)       filter.exportGrade = { $regex: escapeRegex(grade), $options: "i" };
+    if (destination) filter.preferredDestination = { $regex: escapeRegex(destination), $options: "i" };
     if (minQty)      filter.exportQuantity = { ...filter.exportQuantity, $gte: Number(minQty) };
     if (maxQty)      filter.exportQuantity = { ...filter.exportQuantity, $lte: Number(maxQty) };
 

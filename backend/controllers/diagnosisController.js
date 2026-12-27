@@ -258,8 +258,9 @@ const deleteDiagnosis = async (req, res) => {
     if (!diagnosis) {
       return res.status(404).json({ success: false, message: "Diagnosis not found" });
     }
-    if (diagnosis.imagePublicId) {
-      try { await cloudinary.uploader.destroy(diagnosis.imagePublicId); }
+    const publicId = diagnosis.image?.publicId || diagnosis.imagePublicId;
+    if (publicId) {
+      try { await cloudinary.uploader.destroy(publicId); }
       catch (e) { console.warn("Cloudinary delete failed:", e.message); }
     }
     await diagnosis.deleteOne();

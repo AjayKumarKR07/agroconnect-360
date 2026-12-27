@@ -20,6 +20,7 @@ const {
 } = require("../utils/indiaData");
 
 const KAGGLE_CATALOG = require("../utils/kaggleCatalog.json");
+const escapeRegex = require("../utils/escapeRegex");
 
 // Helper: lookup in kaggle catalog case-insensitively
 const kLookup = (obj, key) => {
@@ -1292,8 +1293,8 @@ const getMarketTrends = async (req, res) => {
 
     // Build a base match stage for filtering
     const baseMatch = {};
-    if (state) baseMatch.state = { $regex: new RegExp(`^${state}$`, "i") };
-    if (district) baseMatch.district = { $regex: new RegExp(`^${district}$`, "i") };
+    if (state) baseMatch.state = { $regex: new RegExp(`^${escapeRegex(state)}$`, "i") };
+    if (district) baseMatch.district = { $regex: new RegExp(`^${escapeRegex(district)}$`, "i") };
     const matchStage = Object.keys(baseMatch).length > 0 ? [{ $match: baseMatch }] : [];
 
     // Top Highest Price Crops

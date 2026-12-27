@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { API_URL } from "../../config/api";
+import { formatAiMarkdown } from "../../utils/formatMarkdown";
 import { Bot, User, Trash2, Sprout, Leaf, Wheat, Clock, Bug, DollarSign, Send, RefreshCw } from "lucide-react";
 
 const QUICK_PROMPTS = [
@@ -196,12 +197,7 @@ export default function AIAssistant() {
     setInput("");
   };
 
-  const renderText = (text) => {
-    return text
-      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-      .replace(/`([^`]+)`/g, '<code>$1</code>')
-      .replace(/\n/g, "<br/>");
-  };
+  const renderText = (text) => formatAiMarkdown(text);
 
   return (
     <>

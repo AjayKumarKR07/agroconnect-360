@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { API_URL } from "../../config/api";
+import { formatAiMarkdown } from "../../utils/formatMarkdown";
 import { 
   Package, 
   ShoppingCart, 
@@ -361,11 +362,7 @@ export default function SellerAIAssistant() {
   };
 
   // Markdown-lite renderer
-  const renderText = (text) =>
-    text
-      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-      .replace(/`([^`]+)`/g, '<code>$1</code>')
-      .replace(/\n/g, "<br/>");
+  const renderText = (text) => formatAiMarkdown(text);
 
   return (
     <>
@@ -537,7 +534,7 @@ export default function SellerAIAssistant() {
               </button>
             </form>
 
-            <div style={{ fontSize: 10, color: "rgba(255,255,255,0.16)", marginTop: 7, textAlign: "center", fontFamily: "'Inter',sans-serif" }}>
+            <div style={{ fontSize: 10, color: "#64748b", marginTop: 7, textAlign: "center", fontFamily: "'Inter',sans-serif" }}>
               Enter to send · Shift+Enter for new line · Verify prices at your local APMC mandi
             </div>
           </div>

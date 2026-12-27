@@ -61,9 +61,17 @@ app.use(
   })
 );
 
-// express.json() must run BEFORE payment routes so req.body is available
-// The webhook route handles raw body itself via express.raw() at route level
-app.use(express.json());
+// Skip JSON parsing on Razorpay webhook endpoints so express.raw() receives
+// the untouched raw Buffer needed for HMAC signature verification.
+app.use((req, res, next) => {
+  if (
+    req.originalUrl === "/api/payment/webhook" ||
+    req.originalUrl === "/api/inputs/payment/webhook"
+  ) {
+    return next();
+  }
+  return express.json()(req, res, next);
+});
 
 app.use("/api/payment", paymentRoutes);
 

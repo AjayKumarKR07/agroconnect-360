@@ -77,14 +77,14 @@ const app = express();
 const DEV_ORIGINS =
   process.env.NODE_ENV !== "production"
     ? [
-        "http://localhost:5173",
-        "http://localhost:5174",
-        "http://localhost:5175",
-        "http://localhost:5176",
-        "http://localhost:5177",
-        "http://localhost:5178",
-        "http://localhost:5179",
-      ]
+      "http://localhost:5173",
+      "http://localhost:5174",
+      "http://localhost:5175",
+      "http://localhost:5176",
+      "http://localhost:5177",
+      "http://localhost:5178",
+      "http://localhost:5179",
+    ]
     : [];
 
 // CORS_ORIGIN can be a comma-separated list for production
@@ -107,7 +107,17 @@ app.use(
   })
 );
 
-app.use(express.json());
+// Skip JSON parsing on Razorpay webhook endpoints so express.raw() receives
+// the untouched raw Buffer needed for HMAC signature verification.
+app.use((req, res, next) => {
+  if (
+    req.originalUrl === "/api/payment/webhook" ||
+    req.originalUrl === "/api/inputs/payment/webhook"
+  ) {
+    return next();
+  }
+  return express.json()(req, res, next);
+});
 
 // Payment routes (webhook uses route-level express.raw() to receive raw buffer)
 app.use("/api/payment", paymentRoutes);
@@ -266,4 +276,4 @@ const shutdown = (signal) => {
 };
 
 process.on("SIGTERM", () => shutdown("SIGTERM"));
-process.on("SIGINT",  () => shutdown("SIGINT"));
+process.on("SIGINT", () => shutdown("SIGINT"));

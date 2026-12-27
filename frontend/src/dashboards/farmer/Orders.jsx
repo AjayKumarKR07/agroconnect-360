@@ -104,7 +104,8 @@ function OrderDetailsModal({ order, onClose, updatingId, onUpdateStatus }) {
   // We show the flat root fields as the "primary item" and also render
   // the full items[] if it has more than one entry.
 
-  const primaryTotal = order.totalAmount ?? (order.pricePerUnit * order.quantity) ?? 0;
+  const computedPrimary = Number(order.pricePerUnit || 0) * Number(order.quantity || 0);
+  const primaryTotal = order.totalAmount ?? (Number.isFinite(computedPrimary) ? computedPrimary : 0);
 
   // items[] from the API — may contain multiple crops from the same order
   const items = Array.isArray(order.items) ? order.items : [];
@@ -706,7 +707,8 @@ export default function Orders() {
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {filtered.map((order) => {
             const meta  = STATUS_META[order.status] || STATUS_META.pending;
-            const total = order.totalAmount ?? (order.pricePerUnit * order.quantity) ?? 0;
+            const computedTotal = Number(order.pricePerUnit || 0) * Number(order.quantity || 0);
+            const total = order.totalAmount ?? (Number.isFinite(computedTotal) ? computedTotal : 0);
             return (
               <div
                 key={`${order._id}-${order.cropName}`}
