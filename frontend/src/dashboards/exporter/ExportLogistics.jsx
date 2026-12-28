@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { API_URL } from "../../config/api";
+import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../../utils/formValidation";
 import {
   Ship,
   Package,
@@ -83,6 +84,7 @@ const DEST_PORTS = [
 
 /* ─── Add Shipment Modal ──────────────────────────────────────────────── */
 function AddShipmentModal({ onClose, onSaved }) {
+  const formRef = useRef(null);
   const [form, setForm] = useState({
     containerNo: "", vessel: "", cargo: "", quantityTons: "",
     portOfOrigin: "", destPort: "", destinationCountry: "",
@@ -90,16 +92,37 @@ function AddShipmentModal({ onClose, onSaved }) {
   });
   const [saving, setSaving] = useState(false);
   const [err,    setErr]    = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
 
-  const set = (k, v) => setForm(p => ({ ...p, [k]: v }));
+  const set = (k, v) => {
+    setForm(p => ({ ...p, [k]: v }));
+    if (fieldErrors[k]) setFieldErrors(p => ({ ...p, [k]: "" }));
+    if (err) setErr("");
+  };
 
   const submit = async (e) => {
     e.preventDefault();
     setErr("");
-    if (!form.containerNo || !form.vessel || !form.cargo || !form.portOfOrigin || !form.destPort || !form.destinationCountry) {
-      setErr("All fields marked * are required.");
+    const { valid, errors, firstInvalidKey } = validateFields(form, {
+      containerNo: { required: "Please fill in the container number" },
+      vessel: { required: "Please fill in the vessel name" },
+      cargo: { required: "Please fill in the cargo / crop" },
+      quantityTons: { nonNegativeNumber: "Quantity cannot be negative" },
+      portOfOrigin: { required: "Please select the port of origin" },
+      destPort: { required: "Please select the destination port" },
+      destinationCountry: { required: "Please fill in the destination country" },
+      eta: {
+        custom: (val, vals) => (vals.etd && val && val < vals.etd ? "ETA must be on or after ETD" : ""),
+      },
+      pricePerTon: { nonNegativeNumber: "Price cannot be negative" },
+    });
+    if (!valid) {
+      setFieldErrors(errors);
+      setErr(errors[firstInvalidKey] || "All fields marked * are required.");
+      focusFirstInvalidField(formRef.current, firstInvalidKey);
       return;
     }
+    setFieldErrors({});
     setSaving(true);
     try {
       const r = await fetch(`${API_URL}/api/exporter/shipments`, {
@@ -107,6 +130,10 @@ function AddShipmentModal({ onClose, onSaved }) {
         headers: authH(),
         body: JSON.stringify({
           ...form,
+          containerNo: form.containerNo.trim(),
+          vessel: form.vessel.trim(),
+          cargo: form.cargo.trim(),
+          destinationCountry: form.destinationCountry.trim(),
           quantityTons: Number(form.quantityTons) || 0,
           pricePerTon:  Number(form.pricePerTon)  || 0,
         }),
@@ -131,66 +158,81 @@ function AddShipmentModal({ onClose, onSaved }) {
           <button onClick={onClose} style={{ background: "none", border: "none", color: "#7a8fa6", cursor: "pointer", fontSize: 20 }}>✕</button>
         </div>
 
-        <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <form
+          ref={formRef}
+          onSubmit={submit}
+          onKeyDown={(e) => handleEnterNextField(e, ["containerNo", "vessel", "cargo", "quantityTons", "portOfOrigin", "destPort", "destinationCountry", "etd", "eta", "pricePerTon"])}
+          noValidate
+          style={{ display: "flex", flexDirection: "column", gap: 14 }}
+        >
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <div>
               <label className="field-label">Container No. *</label>
-              <input className="field-input" placeholder="e.g. MSKU-948201" value={form.containerNo} onChange={e => set("containerNo", e.target.value.toUpperCase())} />
+              <input name="containerNo" className={`field-input${fieldErrors.containerNo ? " field-input-error" : ""}`} placeholder="e.g. MSKU-948201" value={form.containerNo} onChange={e => set("containerNo", e.target.value.toUpperCase())} />
+              {fieldErrors.containerNo && <div className="field-error-text">{fieldErrors.containerNo}</div>}
             </div>
             <div>
               <label className="field-label">Vessel Name *</label>
-              <input className="field-input" placeholder="e.g. Maersk Sentosa" value={form.vessel} onChange={e => set("vessel", e.target.value)} />
+              <input name="vessel" className={`field-input${fieldErrors.vessel ? " field-input-error" : ""}`} placeholder="e.g. Maersk Sentosa" value={form.vessel} onChange={e => set("vessel", e.target.value)} />
+              {fieldErrors.vessel && <div className="field-error-text">{fieldErrors.vessel}</div>}
             </div>
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <div>
               <label className="field-label">Cargo / Crop *</label>
-              <input className="field-input" placeholder="e.g. Alphonso Mangoes" value={form.cargo} onChange={e => set("cargo", e.target.value)} />
+              <input name="cargo" className={`field-input${fieldErrors.cargo ? " field-input-error" : ""}`} placeholder="e.g. Alphonso Mangoes" value={form.cargo} onChange={e => set("cargo", e.target.value)} />
+              {fieldErrors.cargo && <div className="field-error-text">{fieldErrors.cargo}</div>}
             </div>
             <div>
               <label className="field-label">Quantity (Tons)</label>
-              <input className="field-input" type="number" min="0" placeholder="e.g. 20" value={form.quantityTons} onChange={e => set("quantityTons", e.target.value)} />
+              <input name="quantityTons" className={`field-input${fieldErrors.quantityTons ? " field-input-error" : ""}`} type="number" min="0" placeholder="e.g. 20" value={form.quantityTons} onChange={e => set("quantityTons", e.target.value)} />
+              {fieldErrors.quantityTons && <div className="field-error-text">{fieldErrors.quantityTons}</div>}
             </div>
           </div>
 
           <div>
             <label className="field-label">Port of Origin (POL) *</label>
-            <select className="field-input" value={form.portOfOrigin} onChange={e => set("portOfOrigin", e.target.value)} style={{ appearance: "none" }}>
+            <select name="portOfOrigin" className={`field-input${fieldErrors.portOfOrigin ? " field-input-error" : ""}`} value={form.portOfOrigin} onChange={e => set("portOfOrigin", e.target.value)} style={{ appearance: "none" }}>
               <option value="">Select Indian Port…</option>
               {INDIAN_PORTS.map(p => <option key={p} value={p}>{p}</option>)}
             </select>
+            {fieldErrors.portOfOrigin && <div className="field-error-text">{fieldErrors.portOfOrigin}</div>}
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <div>
               <label className="field-label">Destination Port (POD) *</label>
-              <select className="field-input" value={form.destPort} onChange={e => set("destPort", e.target.value)} style={{ appearance: "none" }}>
+              <select name="destPort" className={`field-input${fieldErrors.destPort ? " field-input-error" : ""}`} value={form.destPort} onChange={e => set("destPort", e.target.value)} style={{ appearance: "none" }}>
                 <option value="">Select Dest. Port…</option>
                 {DEST_PORTS.map(p => <option key={p} value={p}>{p}</option>)}
               </select>
+              {fieldErrors.destPort && <div className="field-error-text">{fieldErrors.destPort}</div>}
             </div>
             <div>
               <label className="field-label">Destination Country *</label>
-              <input className="field-input" placeholder="e.g. UAE" value={form.destinationCountry} onChange={e => set("destinationCountry", e.target.value)} />
+              <input name="destinationCountry" className={`field-input${fieldErrors.destinationCountry ? " field-input-error" : ""}`} placeholder="e.g. UAE" value={form.destinationCountry} onChange={e => set("destinationCountry", e.target.value)} />
+              {fieldErrors.destinationCountry && <div className="field-error-text">{fieldErrors.destinationCountry}</div>}
             </div>
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <div>
               <label className="field-label">ETD (Departure Date)</label>
-              <input className="field-input" type="date" value={form.etd} onChange={e => set("etd", e.target.value)} />
+              <input name="etd" className="field-input" type="date" value={form.etd} onChange={e => set("etd", e.target.value)} />
             </div>
             <div>
               <label className="field-label">ETA (Arrival Date)</label>
-              <input className="field-input" type="date" value={form.eta} onChange={e => set("eta", e.target.value)} />
+              <input name="eta" className={`field-input${fieldErrors.eta ? " field-input-error" : ""}`} type="date" value={form.eta} onChange={e => set("eta", e.target.value)} />
+              {fieldErrors.eta && <div className="field-error-text">{fieldErrors.eta}</div>}
             </div>
           </div>
 
           <div>
             <label className="field-label">Price per Ton (USD) <span style={{ color: "#94a3b8", fontWeight: 400 }}>— for revenue tracking</span></label>
             <input
-              className="field-input"
+              name="pricePerTon"
+              className={`field-input${fieldErrors.pricePerTon ? " field-input-error" : ""}`}
               type="number"
               min="0"
               step="0.01"
@@ -198,6 +240,7 @@ function AddShipmentModal({ onClose, onSaved }) {
               value={form.pricePerTon}
               onChange={e => set("pricePerTon", e.target.value)}
             />
+            {fieldErrors.pricePerTon && <div className="field-error-text">{fieldErrors.pricePerTon}</div>}
           </div>
 
 

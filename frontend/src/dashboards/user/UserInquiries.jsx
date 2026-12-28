@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { MessageSquare, Plus, Send, Mail, MapPin, User, Wheat, Lightbulb, X } from "lucide-react";
+import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../../utils/formValidation";
 
 const DS_USER = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700;800&display=swap');
@@ -128,6 +129,8 @@ export default function UserInquiries() {
   const [showModal, setShowModal]   = useState(false);
   const [isTyping, setIsTyping]     = useState(false);   // farmer "typing…"
   const chatEndRef                  = useRef(null);
+  const modalFormRef                = useRef(null);
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const [newForm, setNewForm] = useState({
     farmerName: "Suresh Singh",
@@ -177,19 +180,31 @@ export default function UserInquiries() {
   };
 
   /* ── Create new inquiry + trigger immediate auto-reply ─────────── */
-  const createInquiry = () => {
-    if (!newForm.message.trim()) return;
+  const createInquiry = (e) => {
+    if (e) e.preventDefault();
+    const { valid, errors, firstInvalidKey } = validateFields(newForm, {
+      farmerName: { required: "Please fill in the farmer name" },
+      crop: { required: "Please fill in the crop or product" },
+      qty: { required: "Please enter a target quantity" },
+      message: { required: "Please enter your opening message" },
+    });
+    if (!valid) {
+      setFieldErrors(errors);
+      focusFirstInvalidField(modalFormRef.current, firstInvalidKey);
+      return;
+    }
+    setFieldErrors({});
     const item = {
       id: "inq-" + Date.now(),
-      farmerName: newForm.farmerName,
+      farmerName: newForm.farmerName.trim(),
       location: "Verified Farmer",
-      crop: newForm.crop,
-      qty: newForm.qty,
+      crop: newForm.crop.trim(),
+      qty: newForm.qty.trim(),
       status: "Sent",
       statusColor: "#38bdf8",
-      lastMsg: `You: ${newForm.message}`,
+      lastMsg: `You: ${newForm.message.trim()}`,
       date: "Just now",
-      history: [{ sender: "Buyer", text: newForm.message }],
+      history: [{ sender: "Buyer", text: newForm.message.trim() }],
     };
     const newList = [item, ...inquiries];
     setInquiries(newList);
@@ -361,27 +376,71 @@ export default function UserInquiries() {
               <div style={{ fontFamily: "'Space Grotesk',sans-serif", fontSize: 18, fontWeight: 800, color: "#0f172a", display: "flex", alignItems: "center", gap: 8 }}>
                 <Mail size={18} color="#0ea5e9" /> Start New Farmer Inquiry
               </div>
-              <button onClick={() => setShowModal(false)} style={{ background: "none", border: "none", color: "var(--text2)", cursor: "pointer", display: "flex", alignItems: "center" }}><X size={18} /></button>
+              <button type="button" onClick={() => { setFieldErrors({}); setShowModal(false); }} style={{ background: "none", border: "none", color: "var(--text2)", cursor: "pointer", display: "flex", alignItems: "center" }}><X size={18} /></button>
             </div>
 
+            <form
+              ref={modalFormRef}
+              onSubmit={createInquiry}
+              onKeyDown={(e) => handleEnterNextField(e, ["farmerName", "crop", "qty", "message"])}
+              noValidate
+            >
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               <div>
-                <label className="field-label">Farmer Name</label>
-                <input className="field-input" value={newForm.farmerName} onChange={e => setNewForm({ ...newForm, farmerName: e.target.value })} />
+                <label className="field-label">Farmer Name *</label>
+                <input
+                  name="farmerName"
+                  className={`field-input${fieldErrors.farmerName ? " field-input-error" : ""}`}
+                  value={newForm.farmerName}
+                  onChange={e => {
+                    setNewForm({ ...newForm, farmerName: e.target.value });
+                    if (fieldErrors.farmerName) setFieldErrors(p => ({ ...p, farmerName: "" }));
+                  }}
+                />
+                {fieldErrors.farmerName && <div className="field-error-text">{fieldErrors.farmerName}</div>}
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                 <div>
-                  <label className="field-label">Crop / Product</label>
-                  <input className="field-input" value={newForm.crop} onChange={e => setNewForm({ ...newForm, crop: e.target.value })} />
+                  <label className="field-label">Crop / Product *</label>
+                  <input
+                    name="crop"
+                    className={`field-input${fieldErrors.crop ? " field-input-error" : ""}`}
+                    value={newForm.crop}
+                    onChange={e => {
+                      setNewForm({ ...newForm, crop: e.target.value });
+                      if (fieldErrors.crop) setFieldErrors(p => ({ ...p, crop: "" }));
+                    }}
+                  />
+                  {fieldErrors.crop && <div className="field-error-text">{fieldErrors.crop}</div>}
                 </div>
                 <div>
-                  <label className="field-label">Target Quantity</label>
-                  <input className="field-input" value={newForm.qty} onChange={e => setNewForm({ ...newForm, qty: e.target.value })} />
+                  <label className="field-label">Target Quantity *</label>
+                  <input
+                    name="qty"
+                    className={`field-input${fieldErrors.qty ? " field-input-error" : ""}`}
+                    value={newForm.qty}
+                    onChange={e => {
+                      setNewForm({ ...newForm, qty: e.target.value });
+                      if (fieldErrors.qty) setFieldErrors(p => ({ ...p, qty: "" }));
+                    }}
+                  />
+                  {fieldErrors.qty && <div className="field-error-text">{fieldErrors.qty}</div>}
                 </div>
               </div>
               <div>
-                <label className="field-label">Your Opening Message</label>
-                <textarea className="field-input" rows={3} style={{ resize: "none" }} value={newForm.message} onChange={e => setNewForm({ ...newForm, message: e.target.value })} />
+                <label className="field-label">Your Opening Message *</label>
+                <textarea
+                  name="message"
+                  className={`field-input${fieldErrors.message ? " field-input-error" : ""}`}
+                  rows={3}
+                  style={{ resize: "none" }}
+                  value={newForm.message}
+                  onChange={e => {
+                    setNewForm({ ...newForm, message: e.target.value });
+                    if (fieldErrors.message) setFieldErrors(p => ({ ...p, message: "" }));
+                  }}
+                />
+                {fieldErrors.message && <div className="field-error-text">{fieldErrors.message}</div>}
               </div>
               <div style={{ fontSize: 12, color: "var(--text2)", background: "rgba(14,165,233,0.06)", padding: "8px 12px", borderRadius: 10, border: "1px solid #e2e8f0", display: "flex", alignItems: "center", gap: 6 }}>
                 <Lightbulb size={14} color="#0ea5e9" style={{ flexShrink: 0 }} /> The farmer will be notified and typically responds within a few minutes.
@@ -389,9 +448,10 @@ export default function UserInquiries() {
             </div>
 
             <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
-              <button className="btn-ghost" style={{ flex: 1 }} onClick={() => setShowModal(false)}>Cancel</button>
-              <button className="btn-cyan" style={{ flex: 2, justifyContent: "center" }} onClick={createInquiry}>Send Inquiry →</button>
+              <button type="button" className="btn-ghost" style={{ flex: 1 }} onClick={() => { setFieldErrors({}); setShowModal(false); }}>Cancel</button>
+              <button type="submit" className="btn-cyan" style={{ flex: 2, justifyContent: "center" }}>Send Inquiry →</button>
             </div>
+            </form>
           </div>
         </div>
       )}

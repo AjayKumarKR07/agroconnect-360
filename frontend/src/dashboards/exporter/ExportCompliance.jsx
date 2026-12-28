@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { API_URL } from "../../config/api";
+import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../../utils/formValidation";
 import {
   FileText,
   Sprout,
@@ -104,24 +105,49 @@ function AddDocModal({ onClose, onSaved }) {
     status: "ACTIVE", validFrom: "", validTill: "",
     isLifetime: false, refNumber: "", notes: "",
   });
+  const formRef = useRef(null);
   const [saving, setSaving] = useState(false);
   const [err,    setErr]    = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
 
-  const set = (k, v) => setForm(p => ({ ...p, [k]: v }));
+  const set = (k, v) => {
+    setForm(p => ({ ...p, [k]: v }));
+    if (fieldErrors[k]) setFieldErrors(p => ({ ...p, [k]: "" }));
+    if (err) setErr("");
+  };
 
   // Auto-fill title from docType
   const handleDocType = (v) => {
     setForm(p => ({ ...p, docType: v, title: v === "Other" ? p.title : v }));
+    setFieldErrors(p => ({ ...p, title: "" }));
+    if (err) setErr("");
   };
 
   const submit = async (e) => {
     e.preventDefault(); setErr("");
-    if (!form.title.trim()) return setErr("Document title is required.");
+    const { valid, errors, firstInvalidKey } = validateFields(form, {
+      title: { required: "Please fill in the document title" },
+      validTill: {
+        custom: (val, vals) => {
+          if (!vals.isLifetime && vals.validFrom && val && val < vals.validFrom) {
+            return "Valid Till date must be after Valid From date";
+          }
+          return "";
+        },
+      },
+    });
+    if (!valid) {
+      setFieldErrors(errors);
+      setErr(errors[firstInvalidKey] || "Please fill in all required fields.");
+      focusFirstInvalidField(formRef.current, firstInvalidKey);
+      return;
+    }
+    setFieldErrors({});
     setSaving(true);
     try {
       const r = await fetch(`${API_URL}/api/compliance`, {
         method: "POST", headers: authH(),
-        body: JSON.stringify({ ...form, isLifetime: form.isLifetime }),
+        body: JSON.stringify({ ...form, title: form.title.trim(), isLifetime: form.isLifetime }),
       });
       const d = await r.json();
       if (!d.success) throw new Error(d.message);
@@ -143,32 +169,39 @@ function AddDocModal({ onClose, onSaved }) {
           <button onClick={onClose} style={{ background: "none", border: "none", color: "#7a8fa6", cursor: "pointer", fontSize: 20 }}>✕</button>
         </div>
 
-        <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <form
+          ref={formRef}
+          onSubmit={submit}
+          onKeyDown={(e) => handleEnterNextField(e, ["title", "authority", "refNumber", "validFrom", "validTill"])}
+          noValidate
+          style={{ display: "flex", flexDirection: "column", gap: 14 }}
+        >
           <div>
             <label className="field-label">Document Type</label>
-            <select className="field-input" value={form.docType} onChange={e => handleDocType(e.target.value)} style={{ appearance: "none" }}>
+            <select name="docType" className="field-input" value={form.docType} onChange={e => handleDocType(e.target.value)} style={{ appearance: "none" }}>
               {DOC_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
             </select>
           </div>
 
           <div>
             <label className="field-label">Document Title *</label>
-            <input className="field-input" placeholder="e.g. FSSAI License No. 12345678" value={form.title} onChange={e => set("title", e.target.value)} />
+            <input name="title" className={`field-input${fieldErrors.title ? " field-input-error" : ""}`} placeholder="e.g. FSSAI License No. 12345678" value={form.title} onChange={e => set("title", e.target.value)} />
+            {fieldErrors.title && <div className="field-error-text">{fieldErrors.title}</div>}
           </div>
 
           <div>
             <label className="field-label">Issuing Authority / Body</label>
-            <input className="field-input" placeholder="e.g. Plant Quarantine Dept of India" value={form.authority} onChange={e => set("authority", e.target.value)} />
+            <input name="authority" className="field-input" placeholder="e.g. Plant Quarantine Dept of India" value={form.authority} onChange={e => set("authority", e.target.value)} />
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <div>
               <label className="field-label">Reference / Licence No.</label>
-              <input className="field-input" placeholder="e.g. IEC-0516043811" value={form.refNumber} onChange={e => set("refNumber", e.target.value)} />
+              <input name="refNumber" className="field-input" placeholder="e.g. IEC-0516043811" value={form.refNumber} onChange={e => set("refNumber", e.target.value)} />
             </div>
             <div>
               <label className="field-label">Status</label>
-              <select className="field-input" value={form.status} onChange={e => set("status", e.target.value)} style={{ appearance: "none" }}>
+              <select name="status" className="field-input" value={form.status} onChange={e => set("status", e.target.value)} style={{ appearance: "none" }}>
                 {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
             </div>
@@ -177,11 +210,12 @@ function AddDocModal({ onClose, onSaved }) {
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <div>
               <label className="field-label">Valid From</label>
-              <input className="field-input" type="date" value={form.validFrom} onChange={e => set("validFrom", e.target.value)} disabled={form.isLifetime} />
+              <input name="validFrom" className="field-input" type="date" value={form.validFrom} onChange={e => set("validFrom", e.target.value)} disabled={form.isLifetime} />
             </div>
             <div>
               <label className="field-label">Valid Till</label>
-              <input className="field-input" type="date" value={form.validTill} onChange={e => set("validTill", e.target.value)} disabled={form.isLifetime} />
+              <input name="validTill" className={`field-input${fieldErrors.validTill ? " field-input-error" : ""}`} type="date" value={form.validTill} onChange={e => set("validTill", e.target.value)} disabled={form.isLifetime} />
+              {fieldErrors.validTill && <div className="field-error-text">{fieldErrors.validTill}</div>}
             </div>
           </div>
 

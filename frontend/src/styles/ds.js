@@ -126,6 +126,8 @@ export const DS = `
   .field-input::placeholder { color: #94a3b8; }
   .field-input:focus { border-color: #16a34a; box-shadow: 0 0 0 3px rgba(22,163,74,0.12); }
   .field-select { appearance: none; }
+  .field-input-error { border-color: #dc2626 !important; box-shadow: 0 0 0 3px rgba(220,38,38,0.12) !important; }
+  .field-error-text { font-size: 12px; font-weight: 600; color: #dc2626; margin-top: 4px; display: flex; align-items: center; gap: 4px; }
 
   /* Info row (label: value pairs) */
   .info-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f1f5f9; gap: 16px; }

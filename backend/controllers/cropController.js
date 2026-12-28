@@ -50,17 +50,31 @@ const createCrop = async (req, res) => {
       status,       // farmer can choose: 'listed', 'growing', 'ready'
     } = req.body;
 
-    // Basic validation
+    const trimmedName     = typeof name === "string" ? name.trim() : "";
+    const trimmedCategory = typeof category === "string" ? category.toLowerCase().trim() : "";
+    const trimmedLocation = typeof location === "string" ? location.trim() : "";
+    const trimmedUnit     = typeof unit === "string" ? unit.trim() : "kg";
+    const numQty          = Number(quantity);
+    const numPrice        = Number(price);
+
+    // Validate non-empty trimmed text and strictly positive quantity & price
     if (
-      !name ||
-      !category ||
+      !trimmedName ||
+      !trimmedCategory ||
+      !trimmedLocation ||
+      !trimmedUnit ||
       quantity === undefined ||
+      quantity === "" ||
       price === undefined ||
-      !location
+      price === "" ||
+      !Number.isFinite(numQty) ||
+      numQty <= 0 ||
+      !Number.isFinite(numPrice) ||
+      numPrice <= 0
     ) {
       return res.status(400).json({
         success: false,
-        message: "Please fill all required fields",
+        message: "Please fill all required fields (name, category, quantity > 0, price > 0, and location)",
       });
     }
 
@@ -96,12 +110,12 @@ const createCrop = async (req, res) => {
     const crop = await Crop.create({
       farmer: req.user._id,  // always from authenticated session
 
-      name,
-      category: (category || "").toLowerCase().trim(),  // normalize: 'Vegetables' → 'vegetables'
-      quantity,
-      unit,
-      price,
-      location,
+      name: trimmedName,
+      category: trimmedCategory,  // normalize: 'Vegetables' → 'vegetables'
+      quantity: numQty,
+      unit: trimmedUnit,
+      price: numPrice,
+      location: trimmedLocation,
 
       // Accept farmer-chosen status; default to 'listed' so crops are
       // immediately visible in the buyer marketplace.
@@ -230,11 +244,30 @@ const updateCrop = async (req, res) => {
       "status",
     ];
 
-    allowedFields.forEach((field) => {
-      if (req.body[field] !== undefined) {
+    for (const field of allowedFields) {
+      if (req.body[field] === undefined) continue;
+      if (["name", "category", "location", "unit"].includes(field)) {
+        const trimmed = String(req.body[field]).trim();
+        if (!trimmed) {
+          return res.status(400).json({
+            success: false,
+            message: `${field.charAt(0).toUpperCase() + field.slice(1)} cannot be empty`,
+          });
+        }
+        crop[field] = field === "category" ? trimmed.toLowerCase() : trimmed;
+      } else if (field === "quantity" || field === "price") {
+        const num = Number(req.body[field]);
+        if (req.body[field] === "" || !Number.isFinite(num) || num <= 0) {
+          return res.status(400).json({
+            success: false,
+            message: `${field.charAt(0).toUpperCase() + field.slice(1)} must be greater than 0`,
+          });
+        }
+        crop[field] = num;
+      } else {
         crop[field] = req.body[field];
       }
-    });
+    }
 
     // ======================================
     // REPLACE CROP IMAGE

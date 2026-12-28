@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Bell, TrendingDown, Plus, Trash2, Radio, Sprout, Tag, X } from "lucide-react";
+import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../../utils/formValidation";
 
 const DS_USER = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700;800&display=swap');
@@ -39,8 +40,10 @@ const NOTIFS = [
 export default function UserAlerts() {
   const [alerts, setAlerts] = useState(() => JSON.parse(localStorage.getItem("ac_user_alerts") || JSON.stringify(INITIAL_ALERTS)));
   const [notifs, setNotifs] = useState(NOTIFS);
+  const modalFormRef = useRef(null);
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState({ crop: "Fresh Tomatoes", targetPrice: 25, unit: "kg" });
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const renderNotifIcon = (icon) => {
     switch (icon) {
@@ -63,10 +66,22 @@ export default function UserAlerts() {
     localStorage.setItem("ac_user_alerts", JSON.stringify(updated));
   };
 
-  const addAlert = () => {
+  const addAlert = (e) => {
+    if (e) e.preventDefault();
+    const { valid, errors, firstInvalidKey } = validateFields(form, {
+      crop: { required: "Please fill in the crop name" },
+      targetPrice: { required: "Please enter a target price", positiveNumber: "Target price must be greater than ₹0" },
+      unit: { required: "Please select a unit" },
+    });
+    if (!valid) {
+      setFieldErrors(errors);
+      focusFirstInvalidField(modalFormRef.current, firstInvalidKey);
+      return;
+    }
+    setFieldErrors({});
     const newAlt = {
       id: "alt-" + Date.now(),
-      crop: form.crop,
+      crop: form.crop.trim(),
       targetPrice: Number(form.targetPrice),
       currentPrice: Number(form.targetPrice) + 5,
       unit: form.unit,
@@ -167,19 +182,55 @@ export default function UserAlerts() {
               <button onClick={() => setShowModal(false)} style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer", display: "flex", alignItems: "center", padding: 4, borderRadius: 6, transition: "color 0.15s" }} onMouseOver={e => e.currentTarget.style.color="#0f172a"} onMouseOut={e => e.currentTarget.style.color="#94a3b8"}><X size={18} /></button>
             </div>
 
+            <form
+              ref={modalFormRef}
+              onSubmit={addAlert}
+              onKeyDown={(e) => handleEnterNextField(e, ["crop", "targetPrice", "unit"])}
+              noValidate
+            >
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               <div>
-                <label className="field-label">Crop Name</label>
-                <input className="field-input" placeholder="e.g. Fresh Tomatoes" value={form.crop} onChange={e => setForm({ ...form, crop: e.target.value })} />
+                <label className="field-label">Crop Name *</label>
+                <input
+                  name="crop"
+                  className={`field-input${fieldErrors.crop ? " field-input-error" : ""}`}
+                  placeholder="e.g. Fresh Tomatoes"
+                  value={form.crop}
+                  onChange={e => {
+                    setForm({ ...form, crop: e.target.value });
+                    if (fieldErrors.crop) setFieldErrors(p => ({ ...p, crop: "" }));
+                  }}
+                />
+                {fieldErrors.crop && <div className="field-error-text">{fieldErrors.crop}</div>}
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                 <div>
-                  <label className="field-label">Target Price (₹)</label>
-                  <input className="field-input" type="number" placeholder="e.g. 25" value={form.targetPrice} onChange={e => setForm({ ...form, targetPrice: e.target.value })} />
+                  <label className="field-label">Target Price (₹) *</label>
+                  <input
+                    name="targetPrice"
+                    className={`field-input${fieldErrors.targetPrice ? " field-input-error" : ""}`}
+                    type="number"
+                    min="1"
+                    placeholder="e.g. 25"
+                    value={form.targetPrice}
+                    onChange={e => {
+                      setForm({ ...form, targetPrice: e.target.value });
+                      if (fieldErrors.targetPrice) setFieldErrors(p => ({ ...p, targetPrice: "" }));
+                    }}
+                  />
+                  {fieldErrors.targetPrice && <div className="field-error-text">{fieldErrors.targetPrice}</div>}
                 </div>
                 <div>
-                  <label className="field-label">Unit</label>
-                  <select className="field-input" value={form.unit} onChange={e => setForm({ ...form, unit: e.target.value })}>
+                  <label className="field-label">Unit *</label>
+                  <select
+                    name="unit"
+                    className={`field-input${fieldErrors.unit ? " field-input-error" : ""}`}
+                    value={form.unit}
+                    onChange={e => {
+                      setForm({ ...form, unit: e.target.value });
+                      if (fieldErrors.unit) setFieldErrors(p => ({ ...p, unit: "" }));
+                    }}
+                  >
                     <option value="kg">kg</option>
                     <option value="quintal">quintal</option>
                     <option value="ton">ton</option>
@@ -189,9 +240,10 @@ export default function UserAlerts() {
             </div>
 
             <div style={{ display: "flex", gap: 10, marginTop: 24 }}>
-              <button className="btn-ghost" style={{ flex: 1, justifyContent: "center" }} onClick={() => setShowModal(false)}>Cancel</button>
-              <button className="btn-cyan" style={{ flex: 2, justifyContent: "center" }} onClick={addAlert}>Create Alert →</button>
+              <button type="button" className="btn-ghost" style={{ flex: 1, justifyContent: "center" }} onClick={() => { setFieldErrors({}); setShowModal(false); }}>Cancel</button>
+              <button type="submit" className="btn-cyan" style={{ flex: 2, justifyContent: "center" }}>Create Alert →</button>
             </div>
+            </form>
           </div>
         </div>
       )}

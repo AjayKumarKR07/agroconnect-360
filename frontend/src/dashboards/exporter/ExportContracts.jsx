@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { API_URL } from "../../config/api";
+import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../../utils/formValidation";
 import { Scroll, Info, AlertTriangle, FileText, Sprout, Trash2, Loader2, X } from "lucide-react";
 
 const DS = `
@@ -52,6 +53,7 @@ function fmtUsd(n) {
 
 /* ─── Add Contract Modal ─────────────────────────────────────────────── */
 function AddContractModal({ onClose, onSaved }) {
+  const formRef = useRef(null);
   const [form, setForm] = useState({
     lcRef: "", lcType: "Irrevocable LC at Sight",
     buyerName: "", buyerCountry: "", issuingBank: "",
@@ -59,19 +61,40 @@ function AddContractModal({ onClose, onSaved }) {
   });
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
 
-  const set = (k, v) => setForm(p => ({ ...p, [k]: v }));
+  const set = (k, v) => {
+    setForm(p => ({ ...p, [k]: v }));
+    if (fieldErrors[k]) setFieldErrors(p => ({ ...p, [k]: "" }));
+    if (err) setErr("");
+  };
 
   const submit = async (e) => {
     e.preventDefault(); setErr("");
-    if (!form.buyerName) return setErr("Buyer name is required.");
-    if (!form.cropName)  return setErr("Crop / commodity is required.");
-    if (!form.contractValueUsd || Number(form.contractValueUsd) <= 0) return setErr("Contract value must be > 0.");
+    const { valid, errors, firstInvalidKey } = validateFields(form, {
+      buyerName: { required: "Please fill in the buyer / importer name" },
+      cropName: { required: "Please fill in the crop / commodity" },
+      quantityTons: { nonNegativeNumber: "Quantity cannot be negative" },
+      contractValueUsd: { required: "Please enter the contract value", positiveNumber: "Contract value must be greater than $0" },
+    });
+    if (!valid) {
+      setFieldErrors(errors);
+      setErr(errors[firstInvalidKey] || "Please fill in all required fields.");
+      focusFirstInvalidField(formRef.current, firstInvalidKey);
+      return;
+    }
+    setFieldErrors({});
     setSaving(true);
     try {
       const r = await fetch(`${API_URL}/api/contracts`, {
         method: "POST", headers: authH(),
-        body: JSON.stringify({ ...form, contractValueUsd: Number(form.contractValueUsd), quantityTons: Number(form.quantityTons) || 0 }),
+        body: JSON.stringify({
+          ...form,
+          buyerName: form.buyerName.trim(),
+          cropName: form.cropName.trim(),
+          contractValueUsd: Number(form.contractValueUsd),
+          quantityTons: Number(form.quantityTons) || 0,
+        }),
       });
       const d = await r.json();
       if (!d.success) throw new Error(d.message);
@@ -93,15 +116,21 @@ function AddContractModal({ onClose, onSaved }) {
           <button onClick={onClose} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", fontSize: 20, lineHeight: 1 }}>✕</button>
         </div>
 
-        <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <form
+          ref={formRef}
+          onSubmit={submit}
+          onKeyDown={(e) => handleEnterNextField(e, ["lcRef", "lcType", "buyerName", "buyerCountry", "issuingBank", "cropName", "quantityTons", "contractValueUsd"])}
+          noValidate
+          style={{ display: "flex", flexDirection: "column", gap: 14 }}
+        >
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <div>
               <label className="field-label">LC Reference No.</label>
-              <input className="field-input" placeholder="e.g. LC-2024-001" value={form.lcRef} onChange={e => set("lcRef", e.target.value)} />
+              <input name="lcRef" className="field-input" placeholder="e.g. LC-2024-001" value={form.lcRef} onChange={e => set("lcRef", e.target.value)} />
             </div>
             <div>
               <label className="field-label">LC Type</label>
-              <select className="field-input" value={form.lcType} onChange={e => set("lcType", e.target.value)} style={{ appearance: "none" }}>
+              <select name="lcType" className="field-input" value={form.lcType} onChange={e => set("lcType", e.target.value)} style={{ appearance: "none" }}>
                 {LC_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
               </select>
             </div>
@@ -110,33 +139,37 @@ function AddContractModal({ onClose, onSaved }) {
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <div>
               <label className="field-label">Buyer / Importer Name *</label>
-              <input className="field-input" placeholder="e.g. Al Maya Trading LLC" value={form.buyerName} onChange={e => set("buyerName", e.target.value)} />
+              <input name="buyerName" className={`field-input${fieldErrors.buyerName ? " field-input-error" : ""}`} placeholder="e.g. Al Maya Trading LLC" value={form.buyerName} onChange={e => set("buyerName", e.target.value)} />
+              {fieldErrors.buyerName && <div className="field-error-text">{fieldErrors.buyerName}</div>}
             </div>
             <div>
               <label className="field-label">Buyer Country</label>
-              <input className="field-input" placeholder="e.g. Dubai, UAE" value={form.buyerCountry} onChange={e => set("buyerCountry", e.target.value)} />
+              <input name="buyerCountry" className="field-input" placeholder="e.g. Dubai, UAE" value={form.buyerCountry} onChange={e => set("buyerCountry", e.target.value)} />
             </div>
           </div>
 
           <div>
             <label className="field-label">Issuing Bank</label>
-            <input className="field-input" placeholder="e.g. Emirates NBD" value={form.issuingBank} onChange={e => set("issuingBank", e.target.value)} />
+            <input name="issuingBank" className="field-input" placeholder="e.g. Emirates NBD" value={form.issuingBank} onChange={e => set("issuingBank", e.target.value)} />
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <div>
               <label className="field-label">Crop / Commodity *</label>
-              <input className="field-input" placeholder="e.g. Alphonso Mangoes" value={form.cropName} onChange={e => set("cropName", e.target.value)} />
+              <input name="cropName" className={`field-input${fieldErrors.cropName ? " field-input-error" : ""}`} placeholder="e.g. Alphonso Mangoes" value={form.cropName} onChange={e => set("cropName", e.target.value)} />
+              {fieldErrors.cropName && <div className="field-error-text">{fieldErrors.cropName}</div>}
             </div>
             <div>
               <label className="field-label">Quantity (MT)</label>
-              <input className="field-input" type="number" min="0" placeholder="e.g. 20" value={form.quantityTons} onChange={e => set("quantityTons", e.target.value)} />
+              <input name="quantityTons" className={`field-input${fieldErrors.quantityTons ? " field-input-error" : ""}`} type="number" min="0" placeholder="e.g. 20" value={form.quantityTons} onChange={e => set("quantityTons", e.target.value)} />
+              {fieldErrors.quantityTons && <div className="field-error-text">{fieldErrors.quantityTons}</div>}
             </div>
           </div>
 
           <div>
             <label className="field-label">Contract Value (USD) *</label>
-            <input className="field-input" type="number" min="0" placeholder="e.g. 95000" value={form.contractValueUsd} onChange={e => set("contractValueUsd", e.target.value)} />
+            <input name="contractValueUsd" className={`field-input${fieldErrors.contractValueUsd ? " field-input-error" : ""}`} type="number" min="1" placeholder="e.g. 95000" value={form.contractValueUsd} onChange={e => set("contractValueUsd", e.target.value)} />
+            {fieldErrors.contractValueUsd && <div className="field-error-text">{fieldErrors.contractValueUsd}</div>}
           </div>
 
           <div>

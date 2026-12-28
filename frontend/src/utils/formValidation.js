@@ -1,0 +1,133 @@
+/**
+ * Validates a form values object against per-field validation rules.
+ *
+ * Supported rules per field:
+ * - required: boolean | string (custom error message, defaults to "Please fill in this field")
+ * - positiveNumber: boolean | string (must be > 0)
+ * - nonNegativeNumber: boolean | string (must be >= 0)
+ * - phone: boolean (must be 10 digits)
+ * - pincode: boolean (must be 6 digits)
+ * - minLength: { length: number, message?: string }
+ * - max: { value: number, message?: string }
+ * - custom: (value, allValues) => string | ""
+ */
+export function validateFields(values, rules) {
+  const errors = {};
+  let firstInvalidKey = null;
+
+  for (const [key, rule] of Object.entries(rules)) {
+    const raw = values?.[key];
+    const str = raw === null || raw === undefined ? "" : String(raw).trim();
+    const isEmpty = str === "";
+
+    const setErr = (msg) => {
+      if (!errors[key]) {
+        errors[key] = msg;
+        if (!firstInvalidKey) firstInvalidKey = key;
+      }
+    };
+
+    if (rule.required && isEmpty) {
+      setErr(typeof rule.required === "string" ? rule.required : "Please fill in this field");
+      continue;
+    }
+
+    if (isEmpty) continue;
+
+    if (rule.minLength && str.length < rule.minLength.length) {
+      setErr(rule.minLength.message || `Minimum ${rule.minLength.length} characters required`);
+      continue;
+    }
+
+    if (rule.positiveNumber) {
+      const num = Number(str);
+      if (!Number.isFinite(num) || num <= 0) {
+        setErr(typeof rule.positiveNumber === "string" ? rule.positiveNumber : "Enter a value greater than 0");
+        continue;
+      }
+    }
+
+    if (rule.nonNegativeNumber) {
+      const num = Number(str);
+      if (!Number.isFinite(num) || num < 0) {
+        setErr(typeof rule.nonNegativeNumber === "string" ? rule.nonNegativeNumber : "Value cannot be negative");
+        continue;
+      }
+    }
+
+    if (rule.max && Number(str) > rule.max.value) {
+      setErr(rule.max.message || `Cannot exceed ${rule.max.value}`);
+      continue;
+    }
+
+    if (rule.phone && !/^\d{10}$/.test(str)) {
+      setErr("Enter a valid 10-digit mobile number");
+      continue;
+    }
+
+    if (rule.pincode && !/^\d{6}$/.test(str)) {
+      setErr("Enter a valid 6-digit pincode");
+      continue;
+    }
+
+    if (typeof rule.custom === "function") {
+      const customErr = rule.custom(raw, values);
+      if (customErr) setErr(customErr);
+    }
+  }
+
+  return {
+    valid: Object.keys(errors).length === 0,
+    errors,
+    firstInvalidKey,
+  };
+}
+
+/**
+ * Scrolls to and focuses the first invalid field inside the form/container.
+ */
+export function focusFirstInvalidField(containerEl, fieldKey) {
+  if (!fieldKey) return;
+  const root = containerEl || document;
+  const safeKey = String(fieldKey).replace(/"/g, '\\"');
+  const el =
+    root.querySelector(`[name="${safeKey}"]`) ||
+    root.querySelector(`[data-field="${safeKey}"]`);
+  if (el) {
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (typeof el.focus === "function") {
+      el.focus({ preventScroll: true });
+    }
+  }
+}
+
+/**
+ * Moves focus to the next empty required field when pressing Enter inside
+ * single-line form controls so the user moves naturally through required inputs.
+ */
+export function handleEnterNextField(e, requiredKeys = []) {
+  if (e.key !== "Enter") return;
+  const tag = e.target?.tagName?.toLowerCase();
+  if (tag === "textarea" || tag === "button") return;
+  const form = e.target?.form || e.currentTarget;
+  if (!form || !requiredKeys.length) return;
+
+  const currentName = e.target?.name || e.target?.dataset?.field;
+  const currentIdx = requiredKeys.indexOf(currentName);
+  const ordered = currentIdx >= 0
+    ? [...requiredKeys.slice(currentIdx + 1), ...requiredKeys.slice(0, currentIdx)]
+    : requiredKeys;
+
+  for (const key of ordered) {
+    const safeKey = String(key).replace(/"/g, '\\"');
+    const nextEl =
+      form.querySelector(`[name="${safeKey}"]`) ||
+      form.querySelector(`[data-field="${safeKey}"]`);
+    if (nextEl && !nextEl.disabled && !String(nextEl.value || "").trim()) {
+      e.preventDefault();
+      nextEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      nextEl.focus({ preventScroll: true });
+      return;
+    }
+  }
+}

@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_URL } from "../../config/api";
 import { DS } from "../../styles/ds";
 import { Plus, ArrowLeft, Camera, AlertTriangle, CheckCircle2, PauseCircle, Save, Loader2, X } from "lucide-react";
+import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../../utils/formValidation";
 
 const CATEGORIES = ["vegetables", "fruits", "grains", "spices", "dairy", "poultry", "other"];
 const UNITS = ["kg", "quintal", "ton"];
@@ -10,22 +11,42 @@ const UNITS = ["kg", "quintal", "ton"];
 
 export default function AddSellerProduct() {
   const navigate = useNavigate();
+  const formRef = useRef(null);
   const token = localStorage.getItem("agroconnect_token");
   const [form, setForm] = useState({ name: "", category: "vegetables", price: "", unit: "kg", stock: "", description: "", status: "active" });
   const [image, setImage] = useState(null);
   const [preview, setPreview] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
 
-  const handleChange = e => setForm(p => ({ ...p, [e.target.name]: e.target.value }));
+  const handleChange = e => {
+    const { name, value } = e.target;
+    setForm(p => ({ ...p, [name]: value }));
+    if (fieldErrors[name]) setFieldErrors(p => ({ ...p, [name]: "" }));
+    if (error) setError("");
+  };
 
   const handleSubmit = async e => {
     e.preventDefault();
-    if (!form.name || !form.price || !form.stock) { setError("Name, price and stock are required."); return; }
+    const { valid, errors, firstInvalidKey } = validateFields(form, {
+      name: { required: "Please fill in the product name" },
+      category: { required: "Please select a category" },
+      unit: { required: "Please select a unit" },
+      price: { required: "Please enter the price", positiveNumber: "Price must be greater than ₹0" },
+      stock: { required: "Please enter available stock", positiveNumber: "Stock must be greater than 0" },
+    });
+    if (!valid) {
+      setFieldErrors(errors);
+      setError(errors[firstInvalidKey] || "Please fill in all required fields.");
+      focusFirstInvalidField(formRef.current, firstInvalidKey);
+      return;
+    }
+    setFieldErrors({});
     setSaving(true); setError("");
     try {
       const fd = new FormData();
-      Object.entries(form).forEach(([k, v]) => fd.append(k, v));
+      Object.entries(form).forEach(([k, v]) => fd.append(k, typeof v === "string" ? v.trim() : v));
       if (image) fd.append("image", image);
       const r = await fetch(`${API_URL}/api/seller/products`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: fd });
       const d = await r.json();
@@ -56,7 +77,13 @@ export default function AddSellerProduct() {
               <AlertTriangle size={16} /> <span>{error}</span>
             </div>
           )}
-          <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          <form
+            ref={formRef}
+            onSubmit={handleSubmit}
+            onKeyDown={(e) => handleEnterNextField(e, ["name", "category", "unit", "price", "stock", "description"])}
+            noValidate
+            style={{ display: "flex", flexDirection: "column", gap: 20 }}
+          >
 
             {/* Image */}
             <div>
@@ -79,22 +106,25 @@ export default function AddSellerProduct() {
             {/* Name */}
             <div>
               <label className="field-label">Product Name *</label>
-              <input name="name" className="field-input" required value={form.name} onChange={handleChange} placeholder="e.g. Fresh Tomatoes, Basmati Rice" />
+              <input name="name" className={`field-input${fieldErrors.name ? " field-input-error" : ""}`} required value={form.name} onChange={handleChange} placeholder="e.g. Fresh Tomatoes, Basmati Rice" />
+              {fieldErrors.name && <div className="field-error-text">{fieldErrors.name}</div>}
             </div>
 
             {/* Category + Unit */}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
               <div>
                 <label className="field-label">Category *</label>
-                <select name="category" className="field-input" value={form.category} onChange={handleChange} style={{ cursor: "pointer" }}>
+                <select name="category" className={`field-input${fieldErrors.category ? " field-input-error" : ""}`} value={form.category} onChange={handleChange} style={{ cursor: "pointer" }}>
                   {CATEGORIES.map(c => <option key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1)}</option>)}
                 </select>
+                {fieldErrors.category && <div className="field-error-text">{fieldErrors.category}</div>}
               </div>
               <div>
                 <label className="field-label">Unit *</label>
-                <select name="unit" className="field-input" value={form.unit} onChange={handleChange} style={{ cursor: "pointer" }}>
+                <select name="unit" className={`field-input${fieldErrors.unit ? " field-input-error" : ""}`} value={form.unit} onChange={handleChange} style={{ cursor: "pointer" }}>
                   {UNITS.map(u => <option key={u} value={u}>{u}</option>)}
                 </select>
+                {fieldErrors.unit && <div className="field-error-text">{fieldErrors.unit}</div>}
               </div>
             </div>
 
@@ -102,11 +132,13 @@ export default function AddSellerProduct() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
               <div>
                 <label className="field-label">Price (₹ per {form.unit}) *</label>
-                <input name="price" type="number" min="0" className="field-input" required value={form.price} onChange={handleChange} placeholder="e.g. 45" />
+                <input name="price" type="number" min="1" className={`field-input${fieldErrors.price ? " field-input-error" : ""}`} required value={form.price} onChange={handleChange} placeholder="e.g. 45" />
+                {fieldErrors.price && <div className="field-error-text">{fieldErrors.price}</div>}
               </div>
               <div>
                 <label className="field-label">Stock Available *</label>
-                <input name="stock" type="number" min="0" className="field-input" required value={form.stock} onChange={handleChange} placeholder={`in ${form.unit}`} />
+                <input name="stock" type="number" min="1" className={`field-input${fieldErrors.stock ? " field-input-error" : ""}`} required value={form.stock} onChange={handleChange} placeholder={`in ${form.unit}`} />
+                {fieldErrors.stock && <div className="field-error-text">{fieldErrors.stock}</div>}
               </div>
             </div>
 

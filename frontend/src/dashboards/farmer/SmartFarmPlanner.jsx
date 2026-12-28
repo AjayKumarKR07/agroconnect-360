@@ -1,6 +1,7 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { API_URL } from "../../config/api";
 import { DS } from "../../styles/ds";
+import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../../utils/formValidation";
 import {
   Ruler, MapPin, Thermometer, Sprout, BarChart3, Trophy, Droplets, Wind,
   Cloud, Gauge, CloudSun, CheckCircle2, AlertTriangle, AlertOctagon,
@@ -379,6 +380,7 @@ function CropDetailPanel({ rec }) {
 // MAIN COMPONENT
 // ============================================================
 export default function SmartFarmPlanner() {
+  const formRef = useRef(null);
   const [form, setForm] = useState({
     state: "",
     district: "",
@@ -392,6 +394,7 @@ export default function SmartFarmPlanner() {
     budget: "",
     previousCrop: "",
   });
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const [states, setStates]       = useState([]);
   const [districts, setDistricts] = useState([]);
@@ -487,6 +490,11 @@ export default function SmartFarmPlanner() {
   const handleChange = useCallback((e) => {
     const { name, value } = e.target;
     setForm((f) => ({ ...f, [name]: value }));
+    setFieldErrors((prev) => ({
+      ...prev,
+      [name]: "",
+      ...(name === "state" ? { district: "" } : {}),
+    }));
   }, []);
 
   // ── Submit ────────────────────────────────────────────────
@@ -496,8 +504,18 @@ export default function SmartFarmPlanner() {
     setPlan(null);
     setSelectedCrop(null);
 
-    if (!form.state || !form.district) { setError("Please select a state and district."); return; }
-    if (!form.farmArea || parseFloat(form.farmArea) <= 0) { setError("Please enter a valid farm area."); return; }
+    const { valid, errors, firstInvalidKey } = validateFields(form, {
+      state:    { required: "Please select a state" },
+      district: { required: "Please select a district" },
+      farmArea: { required: "Please fill in this field", positiveNumber: "Farm area must be greater than 0" },
+      budget:   { nonNegativeNumber: "Budget cannot be negative" },
+    });
+    if (!valid) {
+      setFieldErrors(errors);
+      setError("Please fill all required fields before generating a plan.");
+      focusFirstInvalidField(formRef.current, firstInvalidKey);
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -958,7 +976,7 @@ export default function SmartFarmPlanner() {
 
           {error && <div className="alert-error" style={{ display: "flex", alignItems: "center", gap: 8 }}><AlertTriangle size={16} /> {error}</div>}
 
-          <form onSubmit={handleSubmit}>
+          <form ref={formRef} onSubmit={handleSubmit} onKeyDown={(e) => handleEnterNextField(e, ["state", "district", "farmArea"])} noValidate>
             <div className="sfp-form-grid">
               {/* State */}
               <div>
@@ -967,12 +985,12 @@ export default function SmartFarmPlanner() {
                   name="state"
                   value={form.state}
                   onChange={handleChange}
-                  className="field-input field-select"
-                  required
+                  className={`field-input field-select${fieldErrors.state ? " field-input-error" : ""}`}
                 >
                   <option value="">{loadingStates ? "Loading…" : "Select State"}</option>
                   {states.map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
+                {fieldErrors.state && <div className="field-error-text">{fieldErrors.state}</div>}
               </div>
 
               {/* District */}
@@ -982,13 +1000,13 @@ export default function SmartFarmPlanner() {
                   name="district"
                   value={form.district}
                   onChange={handleChange}
-                  className="field-input field-select"
-                  required
+                  className={`field-input field-select${fieldErrors.district ? " field-input-error" : ""}`}
                   disabled={!form.state}
                 >
                   <option value="">{loadingDistricts ? "Loading…" : "Select District"}</option>
                   {districts.map((d) => <option key={d} value={d}>{d}</option>)}
                 </select>
+                {fieldErrors.district && <div className="field-error-text">{fieldErrors.district}</div>}
               </div>
 
               {/* Location / Village */}
@@ -1015,9 +1033,9 @@ export default function SmartFarmPlanner() {
                   placeholder="e.g. 1"
                   min="0.1"
                   step="0.1"
-                  className="field-input"
-                  required
+                  className={`field-input${fieldErrors.farmArea ? " field-input-error" : ""}`}
                 />
+                {fieldErrors.farmArea && <div className="field-error-text">{fieldErrors.farmArea}</div>}
               </div>
 
               {/* Area Unit */}
@@ -1078,8 +1096,9 @@ export default function SmartFarmPlanner() {
                   value={form.budget}
                   onChange={handleChange}
                   placeholder="e.g. 50000"
-                  className="field-input"
+                  className={`field-input${fieldErrors.budget ? " field-input-error" : ""}`}
                 />
+                {fieldErrors.budget && <div className="field-error-text">{fieldErrors.budget}</div>}
               </div>
 
               {/* Previous Crop */}

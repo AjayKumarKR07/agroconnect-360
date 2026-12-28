@@ -1,8 +1,9 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { API_URL } from "../../config/api";
 import { DS_ADMIN, relativeTime } from "./adminStyles";
 import { ALL_INDIA_STATES, getDistrictsForState } from "../../utils/indiaData";
+import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../../utils/formValidation";
 import {
   ShieldCheck, User, Lock, Zap, RefreshCw,
   Users, Wheat, Package, Ship, IndianRupee, Scale, Megaphone, FileText, Bot,
@@ -27,9 +28,11 @@ export default function AdminProfile() {
   const token = localStorage.getItem("agroconnect_token");
   const cachedUser = JSON.parse(localStorage.getItem("agroconnect_user") || "{}");
 
+  const formRef = useRef(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const [formData, setFormData] = useState({
     name: cachedUser.name || "",
@@ -101,19 +104,28 @@ export default function AdminProfile() {
       }
       return updated;
     });
+    setFieldErrors((prev) => ({
+      ...prev,
+      [field]: "",
+      ...(field === "state" ? { district: "" } : {}),
+    }));
   };
 
   const handleSave = async (e) => {
     e.preventDefault();
-    if (!formData.name.trim()) {
-      showToast("Administrator name is required", "error");
+    const { valid, errors, firstInvalidKey } = validateFields(formData, {
+      name: { required: "Administrator name is required" },
+      phone: {
+        custom: (val) => (val && val.length > 0 && val.length !== 10 ? "Please enter a valid 10-digit mobile number" : ""),
+      },
+    });
+    if (!valid) {
+      setFieldErrors(errors);
+      showToast(errors[firstInvalidKey] || "Please fill in all required fields", "error");
+      focusFirstInvalidField(formRef.current, firstInvalidKey);
       return;
     }
-
-    if (formData.phone && formData.phone.length > 0 && formData.phone.length !== 10) {
-      showToast("Please enter a valid 10-digit mobile number", "error");
-      return;
-    }
+    setFieldErrors({});
 
     setSaving(true);
     try {
@@ -202,17 +214,25 @@ export default function AdminProfile() {
                 <span className="badge badge-active" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><ShieldCheck size={11} /> SUPERADMIN</span>
               </div>
 
-              <form onSubmit={handleSave} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              <form
+                ref={formRef}
+                onSubmit={handleSave}
+                onKeyDown={(e) => handleEnterNextField(e, ["name", "phone", "location", "state", "district"])}
+                noValidate
+                style={{ display: "flex", flexDirection: "column", gap: 16 }}
+              >
                 <div>
                   <label className="field-label">Administrator Full Name *</label>
                   <input
+                    name="name"
                     type="text"
-                    className="field-input"
+                    className={`field-input${fieldErrors.name ? " field-input-error" : ""}`}
                     placeholder="e.g. Master Admin / Ajay Kumar"
                     value={formData.name}
                     onChange={(e) => handleChange("name", e.target.value)}
                     required
                   />
+                  {fieldErrors.name && <div className="field-error-text">{fieldErrors.name}</div>}
                 </div>
 
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
@@ -236,14 +256,16 @@ export default function AdminProfile() {
                       ) : null}
                     </div>
                     <input
+                      name="phone"
                       type="tel"
-                      className="field-input"
+                      className={`field-input${fieldErrors.phone ? " field-input-error" : ""}`}
                       placeholder="e.g. 9876543210"
                       maxLength={10}
                       value={formData.phone}
                       onChange={(e) => handleChange("phone", e.target.value)}
                     />
-                    {formData.phone && formData.phone.length > 0 && formData.phone.length !== 10 && (
+                    {fieldErrors.phone && <div className="field-error-text">{fieldErrors.phone}</div>}
+                    {!fieldErrors.phone && formData.phone && formData.phone.length > 0 && formData.phone.length !== 10 && (
                       <div style={{ fontSize: 11, color: "#b45309", marginTop: 4, display: "flex", alignItems: "center", gap: 4 }}>
                         <AlertTriangle size={12} /> Enter exactly 10 digits ({formData.phone.length}/10)
                       </div>
@@ -254,6 +276,7 @@ export default function AdminProfile() {
                 <div>
                   <label className="field-label">Administrative Headquarters / Location</label>
                   <input
+                    name="location"
                     type="text"
                     className="field-input"
                     placeholder="e.g. AgroConnect Command Center, New Delhi"
@@ -266,6 +289,7 @@ export default function AdminProfile() {
                   <div>
                     <label className="field-label">State / Union Territory</label>
                     <select
+                      name="state"
                       className="field-input"
                       style={{ cursor: "pointer", background: "#ffffff" }}
                       value={formData.state}
@@ -285,6 +309,7 @@ export default function AdminProfile() {
                   <div>
                     <label className="field-label">District / Region</label>
                     <select
+                      name="district"
                       className="field-input"
                       style={{ cursor: "pointer", background: "#ffffff" }}
                       value={formData.district}

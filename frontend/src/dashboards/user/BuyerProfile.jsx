@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_URL } from "../../config/api";
 import { ALL_INDIA_STATES, getDistrictsForState } from "../../utils/indiaData";
+import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../../utils/formValidation";
 import {
   ClipboardList, RefreshCw, User, LogOut, Save, ShoppingBag,
   IdCard, Mail, MapPin, Globe, Shield, CheckCircle2, AlertTriangle, Loader2
@@ -35,10 +36,12 @@ export default function BuyerProfile() {
   const navigate = useNavigate();
   const token    = localStorage.getItem("agroconnect_token");
 
+  const formRef = useRef(null);
   const [user,    setUser]    = useState(() => JSON.parse(localStorage.getItem("agroconnect_user") || "{}"));
   const [form,    setForm]    = useState({ name: "", phone: "", state: "", district: "" });
   const [saving,  setSaving]  = useState(false);
   const [msg,     setMsg]     = useState({ type: "", text: "" });
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const availableDistricts = getDistrictsForState(form.state);
 
@@ -72,11 +75,29 @@ export default function BuyerProfile() {
       }
       return updated;
     });
+    setFieldErrors((p) => ({
+      ...p,
+      [name]: "",
+      ...(name === "state" ? { district: "" } : {}),
+    }));
+    if (msg.text) setMsg({ type: "", text: "" });
   };
 
   const save = async (e) => {
     e.preventDefault();
-    if (!form.name.trim()) { setMsg({ type: "err", text: "Name is required." }); return; }
+    const { valid, errors, firstInvalidKey } = validateFields(form, {
+      name: { required: "Please fill in your full name" },
+      phone: { required: "Please enter your 10-digit mobile number", phone: true },
+      state: { required: "Please select your State / UT" },
+      district: { required: "Please select your district" },
+    });
+    if (!valid) {
+      setFieldErrors(errors);
+      setMsg({ type: "err", text: errors[firstInvalidKey] || "Please fill all required fields." });
+      focusFirstInvalidField(formRef.current, firstInvalidKey);
+      return;
+    }
+    setFieldErrors({});
     setSaving(true); setMsg({ type: "", text: "" });
     try {
       const r = await fetch(`${API_URL}/api/profile/complete`, {
@@ -153,7 +174,12 @@ export default function BuyerProfile() {
           </div>
 
           {/* Form */}
-          <form onSubmit={save}>
+          <form
+            ref={formRef}
+            onSubmit={save}
+            onKeyDown={(e) => handleEnterNextField(e, ["name", "phone", "state", "district"])}
+            noValidate
+          >
             {/* Success / error message */}
             {msg.text && (
               <div style={{ marginBottom: 18, padding: "11px 16px", borderRadius: 11, fontSize: 13, fontWeight: 600,
@@ -169,13 +195,15 @@ export default function BuyerProfile() {
               {/* Full Name — full width */}
               <div style={{ gridColumn: "1 / -1" }}>
                 <label className="bp-label">Full Name *</label>
-                <input className="bp-input" name="name" value={form.name} onChange={handleChange} placeholder="Your full name" required />
+                <input className={`bp-input${fieldErrors.name ? " field-input-error" : ""}`} name="name" value={form.name} onChange={handleChange} placeholder="Your full name" required />
+                {fieldErrors.name && <div className="field-error-text">{fieldErrors.name}</div>}
               </div>
 
               {/* Phone */}
               <div>
-                <label className="bp-label">Mobile Number</label>
-                <input className="bp-input" name="phone" type="tel" value={form.phone} onChange={handleChange} placeholder="9876543210" maxLength={10} />
+                <label className="bp-label">Mobile Number *</label>
+                <input className={`bp-input${fieldErrors.phone ? " field-input-error" : ""}`} name="phone" type="tel" value={form.phone} onChange={handleChange} placeholder="9876543210" maxLength={10} />
+                {fieldErrors.phone && <div className="field-error-text">{fieldErrors.phone}</div>}
               </div>
 
               {/* Email — read only */}
@@ -186,8 +214,8 @@ export default function BuyerProfile() {
 
               {/* State */}
               <div>
-                <label className="bp-label">State / UT (36)</label>
-                <select className="bp-select" name="state" value={form.state} onChange={handleChange}>
+                <label className="bp-label">State / UT (36) *</label>
+                <select className={`bp-select${fieldErrors.state ? " field-input-error" : ""}`} name="state" value={form.state} onChange={handleChange}>
                   <option value="">— Select State / UT —</option>
                   {ALL_INDIA_STATES.map((s) => (
                     <option key={s} value={s}>
@@ -195,15 +223,16 @@ export default function BuyerProfile() {
                     </option>
                   ))}
                 </select>
+                {fieldErrors.state && <div className="field-error-text">{fieldErrors.state}</div>}
               </div>
 
               {/* District */}
               <div>
                 <label className="bp-label">
-                  District {availableDistricts.length > 0 && `(${availableDistricts.length})`}
+                  District * {availableDistricts.length > 0 && `(${availableDistricts.length})`}
                 </label>
                 <select
-                  className="bp-select"
+                  className={`bp-select${fieldErrors.district ? " field-input-error" : ""}`}
                   name="district"
                   value={form.district}
                   onChange={handleChange}
@@ -218,6 +247,7 @@ export default function BuyerProfile() {
                     </option>
                   ))}
                 </select>
+                {fieldErrors.district && <div className="field-error-text">{fieldErrors.district}</div>}
               </div>
             </div>
 

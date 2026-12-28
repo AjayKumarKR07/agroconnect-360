@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { API_URL } from "../../config/api";
 import RazorpayCheckout from "../../components/RazorpayCheckout";
+import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../../utils/formValidation";
 import {
   ShoppingCart,
   Receipt,
@@ -47,6 +48,8 @@ export default function UserCart() {
   const [payment, setPayment] = useState("cod");
   const [pendingOrderId, setPendingOrderId] = useState(null); // DB order _id awaiting Razorpay
   const placingRef = useRef(false); // duplicate click guard
+  const addrFormRef = useRef(null);
+  const [addrErrors, setAddrErrors] = useState({});
 
   // Sync cart to localStorage whenever it changes
   useEffect(() => {
@@ -339,7 +342,24 @@ export default function UserCart() {
 
   /* ─────────────── STEP 2: DELIVERY ADDRESS ─────────────── */
   if (step === 2) {
-    const valid = addr.name && addr.phone.length === 10 && addr.address && addr.city && addr.state && addr.pincode;
+    const handleAddressNext = (e) => {
+      e.preventDefault();
+      const { valid: isAddrValid, errors, firstInvalidKey } = validateFields(addr, {
+        name: { required: "Please fill in your full name" },
+        phone: { required: "Please enter your 10-digit phone number", phone: true },
+        address: { required: "Please fill in your delivery address" },
+        city: { required: "Please fill in your city" },
+        pincode: { required: "Please fill in your 6-digit pincode", pincode: true },
+        state: { required: "Please select your state" },
+      });
+      if (!isAddrValid) {
+        setAddrErrors(errors);
+        focusFirstInvalidField(addrFormRef.current, firstInvalidKey);
+        return;
+      }
+      setAddrErrors({});
+      setStep(3);
+    };
     return (
       <>
         <style>{S}</style>
@@ -349,52 +369,73 @@ export default function UserCart() {
         </div>
         <Steps />
         <div style={{ display: "flex", gap: 20, alignItems: "flex-start", flexWrap: "wrap" }}>
-          <div className="card" style={{ flex: 1, minWidth: 0 }}>
+          <form
+            ref={addrFormRef}
+            onSubmit={handleAddressNext}
+            onKeyDown={(e) => handleEnterNextField(e, ["name", "phone", "address", "city", "pincode", "state"])}
+            noValidate
+            className="card"
+            style={{ flex: 1, minWidth: 0 }}
+          >
             <div className="addr-grid">
               {[
                 { label: "Full Name *",    key: "name",    placeholder: "Ajay Kumar",     type: "text",   cols: 1 },
                 { label: "Phone Number * (10 digits)", key: "phone", placeholder: "9876543210", type: "tel", cols: 1, maxLength: 10 },
                 { label: "Address *",      key: "address", placeholder: "House No., Street, Area", type: "text", cols: 2 },
                 { label: "City *",         key: "city",    placeholder: "Mumbai",          type: "text",   cols: 1 },
-                { label: "Pincode *",      key: "pincode", placeholder: "400001",          type: "text",   cols: 1 },
-              ].map(f => (
-                <div key={f.key} style={{ gridColumn: f.cols === 2 ? "span 2" : "span 1" }}>
-                  <label className="field-label">{f.label}</label>
-                  <input
-                    className="field-input"
-                    type={f.type}
-                    placeholder={f.placeholder}
-                    value={addr[f.key]}
-                    maxLength={f.maxLength}
-                    onChange={e => {
-                      const val = f.key === "phone"
-                        ? e.target.value.replace(/\D/g, "").slice(0, 10)
-                        : e.target.value;
-                      setAddr(p => ({ ...p, [f.key]: val }));
-                    }}
-                    style={f.key === "phone" && addr.phone.length > 0 && addr.phone.length !== 10
-                      ? { borderColor: "rgba(239,68,68,0.5)", boxShadow: "0 0 0 3px rgba(239,68,68,0.08)" }
-                      : {}}
-                  />
-                  {f.key === "phone" && addr.phone.length > 0 && addr.phone.length !== 10 && (
-                    <div style={{ fontSize: 11, color: "#dc2626", marginTop: 4, display: "flex", alignItems: "center", gap: 4 }}>
-                      <AlertTriangle size={12} /> Enter exactly 10 digits ({addr.phone.length}/10)
-                    </div>
-                  )}
-                </div>
-              ))}
+                { label: "Pincode *",      key: "pincode", placeholder: "400001",          type: "text",   cols: 1, maxLength: 6 },
+              ].map(f => {
+                const phoneLenErr = f.key === "phone" && addr.phone.length > 0 && addr.phone.length !== 10;
+                const errText = addrErrors[f.key];
+                return (
+                  <div key={f.key} style={{ gridColumn: f.cols === 2 ? "span 2" : "span 1" }}>
+                    <label className="field-label">{f.label}</label>
+                    <input
+                      name={f.key}
+                      className={`field-input${errText || phoneLenErr ? " field-input-error" : ""}`}
+                      type={f.type}
+                      placeholder={f.placeholder}
+                      value={addr[f.key]}
+                      maxLength={f.maxLength}
+                      onChange={e => {
+                        let val = e.target.value;
+                        if (f.key === "phone") val = val.replace(/\D/g, "").slice(0, 10);
+                        if (f.key === "pincode") val = val.replace(/\D/g, "").slice(0, 6);
+                        setAddr(p => ({ ...p, [f.key]: val }));
+                        if (addrErrors[f.key]) setAddrErrors(p => ({ ...p, [f.key]: "" }));
+                      }}
+                    />
+                    {phoneLenErr && !errText && (
+                      <div style={{ fontSize: 11, color: "#dc2626", marginTop: 4, display: "flex", alignItems: "center", gap: 4 }}>
+                        <AlertTriangle size={12} /> Enter exactly 10 digits ({addr.phone.length}/10)
+                      </div>
+                    )}
+                    {errText && <div className="field-error-text">{errText}</div>}
+                  </div>
+                );
+              })}
               <div style={{ gridColumn: "span 2" }}>
                 <label className="field-label">State *</label>
-                <select className="field-input" value={addr.state} onChange={e => setAddr(p => ({ ...p, state: e.target.value }))}>
-                  {INDIAN_STATES.map(s => <option key={s}>{s}</option>)}
+                <select
+                  name="state"
+                  className={`field-input${addrErrors.state ? " field-input-error" : ""}`}
+                  value={addr.state}
+                  onChange={e => {
+                    setAddr(p => ({ ...p, state: e.target.value }));
+                    if (addrErrors.state) setAddrErrors(p => ({ ...p, state: "" }));
+                  }}
+                >
+                  <option value="">— Select State —</option>
+                  {INDIAN_STATES.map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
+                {addrErrors.state && <div className="field-error-text">{addrErrors.state}</div>}
               </div>
             </div>
             <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
-              <button className="btn-ghost" onClick={() => setStep(1)}>← Back</button>
-              <button className="btn-cyan" style={{ flex: 1 }} disabled={!valid} onClick={() => setStep(3)}>Continue to Payment →</button>
+              <button type="button" className="btn-ghost" onClick={() => setStep(1)}>← Back</button>
+              <button type="submit" className="btn-cyan" style={{ flex: 1 }}>Continue to Payment →</button>
             </div>
-          </div>
+          </form>
           <Summary />
         </div>
       </>

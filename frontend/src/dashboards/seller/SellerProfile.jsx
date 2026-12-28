@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { API_URL } from "../../config/api";
 import { DS } from "../../styles/ds";
+import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../../utils/formValidation";
 import {
   Package,
   ClipboardList,
@@ -86,6 +87,8 @@ export default function SellerProfile() {
   const [saving,  setSaving]  = useState(false);
   const [success, setSuccess] = useState("");
   const [error,   setError]   = useState("");
+  const formRef = useRef(null);
+  const [fieldErrors, setFieldErrors] = useState({});
 
   // ── Dropdowns ────────────────────────────────────────────
   const [states,    setStates]    = useState([]);
@@ -161,10 +164,31 @@ export default function SellerProfile() {
       [name]: sanitized,
       ...(name === "state" ? { district: "" } : {}),
     }));
+    setFieldErrors(p => ({
+      ...p,
+      [name]: "",
+      ...(name === "state" ? { district: "" } : {}),
+    }));
+    if (error) setError("");
+    if (success) setSuccess("");
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const { valid, errors, firstInvalidKey } = validateFields(form, {
+      name: { required: "Please fill in your full name" },
+      phone: { required: "Please enter your 10-digit mobile number", phone: true },
+      state: { required: "Please select your state" },
+      district: { required: "Please select or enter your district" },
+    });
+    if (!valid) {
+      setFieldErrors(errors);
+      setError(errors[firstInvalidKey] || "Please fill in all required fields.");
+      setSuccess("");
+      focusFirstInvalidField(formRef.current, firstInvalidKey);
+      return;
+    }
+    setFieldErrors({});
     setSaving(true); setError(""); setSuccess("");
     try {
       const location = form.location?.trim()
@@ -299,7 +323,12 @@ export default function SellerProfile() {
               </div>
             )}
 
-            <form onSubmit={handleSubmit}>
+            <form
+              ref={formRef}
+              onSubmit={handleSubmit}
+              onKeyDown={(e) => handleEnterNextField(e, ["name", "phone", "state", "district"])}
+              noValidate
+            >
               <div className="sp-grid">
 
                 {/* Full Name */}
@@ -307,18 +336,20 @@ export default function SellerProfile() {
                   <label className="field-label">Full Name *</label>
                   <input
                     name="name" value={form.name} onChange={handleChange}
-                    required className="field-input"
+                    required className={`field-input${fieldErrors.name ? " field-input-error" : ""}`}
                     placeholder="Your full name"
                   />
+                  {fieldErrors.name && <div className="field-error-text">{fieldErrors.name}</div>}
                 </div>
 
                 {/* Phone */}
                 <div className="sp-group">
-                  <label className="field-label">Mobile Number</label>
+                  <label className="field-label">Mobile Number *</label>
                   <input
                     name="phone" type="tel" value={form.phone} onChange={handleChange}
-                    className="field-input" placeholder="9876543210" maxLength={10}
+                    className={`field-input${fieldErrors.phone ? " field-input-error" : ""}`} placeholder="9876543210" maxLength={10}
                   />
+                  {fieldErrors.phone && <div className="field-error-text">{fieldErrors.phone}</div>}
                 </div>
 
                 {/* Email (read-only) */}
@@ -339,11 +370,12 @@ export default function SellerProfile() {
                   </label>
                   <select
                     name="state" value={form.state} onChange={handleChange}
-                    className="sp-select" required
+                    className={`sp-select${fieldErrors.state ? " field-input-error" : ""}`} required
                   >
                     <option value="">— Select State —</option>
                     {states.map(s => <option key={s} value={s}>{s}</option>)}
                   </select>
+                  {fieldErrors.state && <div className="field-error-text">{fieldErrors.state}</div>}
                 </div>
 
                 {/* District — dynamic */}
@@ -355,7 +387,7 @@ export default function SellerProfile() {
                   {districts.length > 0 ? (
                     <select
                       name="district" value={form.district} onChange={handleChange}
-                      className="sp-select" required
+                      className={`sp-select${fieldErrors.district ? " field-input-error" : ""}`} required
                     >
                       <option value="">— Select District —</option>
                       {districts.map(d => <option key={d} value={d}>{d}</option>)}
@@ -363,12 +395,13 @@ export default function SellerProfile() {
                   ) : (
                     <input
                       name="district" value={form.district} onChange={handleChange}
-                      className="field-input"
+                      className={`field-input${fieldErrors.district ? " field-input-error" : ""}`}
                       placeholder={form.state
                         ? (loadingD ? "Loading districts…" : "Type district name")
                         : "Select a state first"}
                     />
                   )}
+                  {fieldErrors.district && <div className="field-error-text">{fieldErrors.district}</div>}
                 </div>
 
               </div>

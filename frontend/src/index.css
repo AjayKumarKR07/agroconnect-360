@@ -43,3 +43,18 @@ select option, .field-input option, optgroup {
   color: #0f172a !important;
   padding: 10px;
 }
+
+/* Form validation error states across all dashboards */
+.field-input-error {
+  border-color: #dc2626 !important;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12) !important;
+}
+.field-error-text {
+  font-size: 12px;
+  font-weight: 600;
+  color: #dc2626;
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}

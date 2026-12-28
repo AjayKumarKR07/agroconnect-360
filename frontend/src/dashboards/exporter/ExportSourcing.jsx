@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { API_URL } from "../../config/api";
+import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../../utils/formValidation";
 import { Wheat, Mail, Send, AlertTriangle, Loader2, Sprout, MapPin, User, Globe, Calendar, Eye, CheckCircle2, X } from "lucide-react";
 
 /* ── Exporter design tokens (matching ExporterLayout) ──────────────── */
@@ -52,6 +53,7 @@ const fmt   = (n) => n != null ? `₹${Number(n).toLocaleString("en-IN")}` : "�
    INTEREST MODAL
 ═══════════════════════════════════════════════════════════════════ */
 function InterestModal({ listing, onClose, onSubmitted }) {
+  const formRef = useRef(null);
   const [form, setForm] = useState({
     requestedQty: "",
     offeredPrice: listing.expectedExportPrice || "",
@@ -60,13 +62,34 @@ function InterestModal({ listing, onClose, onSubmitted }) {
   });
   const [saving, setSaving] = useState(false);
   const [err,    setErr]    = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
 
-  const f = (k, v) => setForm(p => ({ ...p, [k]: v }));
+  const f = (k, v) => {
+    setForm(p => ({ ...p, [k]: v }));
+    if (fieldErrors[k]) setFieldErrors(p => ({ ...p, [k]: "" }));
+    if (err) setErr("");
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.requestedQty || Number(form.requestedQty) <= 0) return setErr("Requested quantity must be > 0");
-    if (!form.offeredPrice || Number(form.offeredPrice) < 0)  return setErr("Offered price required");
+    const { valid, errors, firstInvalidKey } = validateFields(form, {
+      requestedQty: {
+        required: "Please enter requested quantity",
+        positiveNumber: "Requested quantity must be greater than 0",
+        max: listing.exportQuantity ? { value: listing.exportQuantity, message: `Max available quantity is ${listing.exportQuantity}` } : undefined,
+      },
+      offeredPrice: {
+        required: "Please enter your offered price",
+        positiveNumber: "Offered price must be greater than ₹0",
+      },
+    });
+    if (!valid) {
+      setFieldErrors(errors);
+      setErr(errors[firstInvalidKey] || "Please fill in all required fields.");
+      focusFirstInvalidField(formRef.current, firstInvalidKey);
+      return;
+    }
+    setFieldErrors({});
     setErr(""); setSaving(true);
     try {
       const r = await fetch(`${API_URL}/api/export/interests`, {
@@ -116,21 +139,28 @@ function InterestModal({ listing, onClose, onSubmitted }) {
           </div>
         )}
 
-        <form onSubmit={handleSubmit}>
+        <form
+          ref={formRef}
+          onSubmit={handleSubmit}
+          onKeyDown={(e) => handleEnterNextField(e, ["requestedQty", "offeredPrice", "destination"])}
+          noValidate
+        >
           <div style={{ display: "flex", flexDirection: "column", gap: 14, marginBottom: 20 }}>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
               <div>
                 <label className="field-label">Requested Qty ({listing.exportUnit || "MT"}) *</label>
-                <input className="field-input" type="number" min="0.1" step="0.1" required value={form.requestedQty} onChange={e => f("requestedQty", e.target.value)} placeholder={`Max ${listing.exportQuantity}`} />
+                <input name="requestedQty" className={`field-input${fieldErrors.requestedQty ? " field-input-error" : ""}`} type="number" min="0.1" step="0.1" required value={form.requestedQty} onChange={e => f("requestedQty", e.target.value)} placeholder={`Max ${listing.exportQuantity}`} />
+                {fieldErrors.requestedQty && <div className="field-error-text">{fieldErrors.requestedQty}</div>}
               </div>
               <div>
                 <label className="field-label">Offered Price (₹/{listing.exportUnit || "MT"}) *</label>
-                <input className="field-input" type="number" min="0" required value={form.offeredPrice} onChange={e => f("offeredPrice", e.target.value)} placeholder="Your offered price" />
+                <input name="offeredPrice" className={`field-input${fieldErrors.offeredPrice ? " field-input-error" : ""}`} type="number" min="1" required value={form.offeredPrice} onChange={e => f("offeredPrice", e.target.value)} placeholder="Your offered price" />
+                {fieldErrors.offeredPrice && <div className="field-error-text">{fieldErrors.offeredPrice}</div>}
               </div>
             </div>
             <div>
               <label className="field-label">Preferred Destination</label>
-              <select className="field-input" value={form.destination} onChange={e => f("destination", e.target.value)}>
+              <select name="destination" className="field-input" value={form.destination} onChange={e => f("destination", e.target.value)}>
                 <option value="">Select…</option>
                 {DESTINATIONS.map(d => <option key={d}>{d}</option>)}
               </select>

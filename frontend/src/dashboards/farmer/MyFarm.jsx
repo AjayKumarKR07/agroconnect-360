@@ -1,6 +1,7 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { API_URL } from "../../config/api";
 import { DS } from "../../styles/ds";
+import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../../utils/formValidation";
 import { Tractor, Tag, User, MapPin, Landmark, Globe, Maximize2, Layers, Droplets, Droplet, Wheat, RotateCcw, Calendar, Edit3, Save, CheckCircle2, AlertTriangle, Lightbulb, RefreshCw } from "lucide-react";
 
 const authHeaders = () => ({
@@ -13,12 +14,15 @@ const IRRIGATION   = ["Available", "Limited", "Rainfed"];
 const WATER_SOURCE = ["Borewell", "Canal", "Rainwater", "Other"];
 const SEASONS      = ["Current Season", "Kharif", "Rabi", "Zaid"];
 const AREA_UNITS   = ["Acre", "Hectare"];
+const REQUIRED_FARM_KEYS = ["farmName", "farmArea", "soilType", "irrigation", "waterSource", "season"];
 
 export default function MyFarm() {
   const user     = JSON.parse(localStorage.getItem("agroconnect_user") || "{}");
+  const formRef  = useRef(null);
   const [farm, setFarm]       = useState(null);
   const [editing, setEditing] = useState(false);
   const [form, setForm]       = useState({});
+  const [fieldErrors, setFieldErrors] = useState({});
   const [saving, setSaving]   = useState(false);
   const [loading, setLoading] = useState(true);
   const [success, setSuccess] = useState("");
@@ -37,11 +41,32 @@ export default function MyFarm() {
 
   useEffect(() => { loadFarm(); }, [loadFarm]);
 
-  const handleChange = e => setForm(p => ({ ...p, [e.target.name]: e.target.value }));
+  const handleChange = e => {
+    const { name, value } = e.target;
+    setForm(p => ({ ...p, [name]: value }));
+    if (fieldErrors[name]) setFieldErrors(prev => ({ ...prev, [name]: "" }));
+    if (error) setError("");
+  };
 
   const handleSave = async e => {
     e.preventDefault();
-    setSaving(true); setError(""); setSuccess("");
+    const { valid, errors, firstInvalidKey } = validateFields(form, {
+      farmName:          { required: "Please fill in this field" },
+      farmArea:          { required: "Please fill in this field", positiveNumber: "Farm area must be greater than 0" },
+      soilType:          { required: "Please select a soil type" },
+      irrigation:        { required: "Please select irrigation availability" },
+      waterSource:       { required: "Please select a water source" },
+      season:            { required: "Please select a season" },
+      farmingExperience: { nonNegativeNumber: "Experience cannot be negative" },
+    });
+    if (!valid) {
+      setFieldErrors(errors);
+      setError("Please fill all required farm details before saving.");
+      focusFirstInvalidField(formRef.current, firstInvalidKey);
+      return;
+    }
+
+    setSaving(true); setError(""); setSuccess(""); setFieldErrors({});
     try {
       const r = await fetch(`${API_URL}/api/profile/farm`, {
         method: "PUT", headers: authHeaders(), body: JSON.stringify(form),
@@ -78,7 +103,7 @@ export default function MyFarm() {
           <p className="pg-sub">Manage your farm profile. This information is used across Smart Farm Planner and other tools.</p>
         </div>
         {!editing && farm && (
-          <button className="btn-green" onClick={() => { setEditing(true); setSuccess(""); setError(""); }} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <button className="btn-green" onClick={() => { setEditing(true); setSuccess(""); setError(""); setFieldErrors({}); }} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
             <Edit3 size={14} /> Edit Farm Details
           </button>
         )}
@@ -95,16 +120,18 @@ export default function MyFarm() {
           <div className="card-title" style={{ marginBottom: 6, display: "flex", alignItems: "center", gap: 8 }}>
             <Edit3 size={16} color="#16a34a" /> Edit Farm Details
           </div>
-          <p className="card-sub" style={{ marginBottom: 24 }}>All fields are optional. Saved data auto-fills the Smart Farm Planner.</p>
-          <form onSubmit={handleSave}>
+          <p className="card-sub" style={{ marginBottom: 24 }}>Fill in your required farm details (*). Saved data auto-fills the Smart Farm Planner.</p>
+          <form ref={formRef} onSubmit={handleSave} onKeyDown={(e) => handleEnterNextField(e, REQUIRED_FARM_KEYS)} noValidate>
             <div className="mf-form-grid">
               <div>
-                <label className="field-label">Farm Name</label>
-                <input name="farmName" value={form.farmName || ""} onChange={handleChange} className="field-input" placeholder="e.g. Green Valley Farm" />
+                <label className="field-label">Farm Name *</label>
+                <input name="farmName" value={form.farmName || ""} onChange={handleChange} className={`field-input${fieldErrors.farmName ? " field-input-error" : ""}`} placeholder="e.g. Green Valley Farm" />
+                {fieldErrors.farmName && <div className="field-error-text">{fieldErrors.farmName}</div>}
               </div>
               <div>
-                <label className="field-label">Farm Area</label>
-                <input name="farmArea" type="number" step="0.1" min="0.1" value={form.farmArea || ""} onChange={handleChange} className="field-input" placeholder="e.g. 2.5" />
+                <label className="field-label">Farm Area *</label>
+                <input name="farmArea" type="number" step="0.1" min="0.1" value={form.farmArea || ""} onChange={handleChange} className={`field-input${fieldErrors.farmArea ? " field-input-error" : ""}`} placeholder="e.g. 2.5" />
+                {fieldErrors.farmArea && <div className="field-error-text">{fieldErrors.farmArea}</div>}
               </div>
               <div>
                 <label className="field-label">Area Unit</label>
@@ -113,32 +140,36 @@ export default function MyFarm() {
                 </select>
               </div>
               <div>
-                <label className="field-label">Soil Type</label>
-                <select name="soilType" value={form.soilType || ""} onChange={handleChange} className="field-input field-select">
+                <label className="field-label">Soil Type *</label>
+                <select name="soilType" value={form.soilType || ""} onChange={handleChange} className={`field-input field-select${fieldErrors.soilType ? " field-input-error" : ""}`}>
                   <option value="">Select soil type</option>
                   {SOIL_TYPES.map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
+                {fieldErrors.soilType && <div className="field-error-text">{fieldErrors.soilType}</div>}
               </div>
               <div>
-                <label className="field-label">Irrigation Availability</label>
-                <select name="irrigation" value={form.irrigation || ""} onChange={handleChange} className="field-input field-select">
+                <label className="field-label">Irrigation Availability *</label>
+                <select name="irrigation" value={form.irrigation || ""} onChange={handleChange} className={`field-input field-select${fieldErrors.irrigation ? " field-input-error" : ""}`}>
                   <option value="">Select irrigation</option>
                   {IRRIGATION.map(i => <option key={i} value={i}>{i}</option>)}
                 </select>
+                {fieldErrors.irrigation && <div className="field-error-text">{fieldErrors.irrigation}</div>}
               </div>
               <div>
-                <label className="field-label">Water Source</label>
-                <select name="waterSource" value={form.waterSource || ""} onChange={handleChange} className="field-input field-select">
+                <label className="field-label">Water Source *</label>
+                <select name="waterSource" value={form.waterSource || ""} onChange={handleChange} className={`field-input field-select${fieldErrors.waterSource ? " field-input-error" : ""}`}>
                   <option value="">Select water source</option>
                   {WATER_SOURCE.map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
+                {fieldErrors.waterSource && <div className="field-error-text">{fieldErrors.waterSource}</div>}
               </div>
               <div>
-                <label className="field-label">Current Season</label>
-                <select name="season" value={form.season || ""} onChange={handleChange} className="field-input field-select">
+                <label className="field-label">Current Season *</label>
+                <select name="season" value={form.season || ""} onChange={handleChange} className={`field-input field-select${fieldErrors.season ? " field-input-error" : ""}`}>
                   <option value="">Select season</option>
                   {SEASONS.map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
+                {fieldErrors.season && <div className="field-error-text">{fieldErrors.season}</div>}
               </div>
               <div>
                 <label className="field-label">Previous Crop</label>
@@ -146,14 +177,15 @@ export default function MyFarm() {
               </div>
               <div>
                 <label className="field-label">Farming Experience (years)</label>
-                <input name="farmingExperience" type="number" min="0" value={form.farmingExperience || ""} onChange={handleChange} className="field-input" placeholder="e.g. 10" />
+                <input name="farmingExperience" type="number" min="0" value={form.farmingExperience || ""} onChange={handleChange} className={`field-input${fieldErrors.farmingExperience ? " field-input-error" : ""}`} placeholder="e.g. 10" />
+                {fieldErrors.farmingExperience && <div className="field-error-text">{fieldErrors.farmingExperience}</div>}
               </div>
             </div>
             <div style={{ display: "flex", gap: 12, marginTop: 24 }}>
               <button type="submit" className="btn-green" disabled={saving} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                 {saving ? <><RefreshCw size={14} className="animate-spin" /> Saving…</> : <><Save size={14} /> Save Farm Details</>}
               </button>
-              <button type="button" className="btn-ghost" onClick={() => { setEditing(false); setForm(farm); setError(""); }}>Cancel</button>
+              <button type="button" className="btn-ghost" onClick={() => { setEditing(false); setForm(farm); setError(""); setFieldErrors({}); }}>Cancel</button>
             </div>
           </form>
         </div>

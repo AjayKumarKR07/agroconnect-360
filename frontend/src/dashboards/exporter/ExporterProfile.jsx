@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_URL } from "../../config/api";
 import { DS } from "../../styles/ds";
+import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../../utils/formValidation";
 import {
   User,
   Globe,
@@ -142,6 +143,7 @@ export default function ExporterProfile() {
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem("agroconnect_user") || "{}");
 
+  const formRef = useRef(null);
   const [form, setForm] = useState({
     name:     user.name     || "",
     phone:    user.phone    || "",
@@ -152,6 +154,7 @@ export default function ExporterProfile() {
   const [saving,  setSaving]  = useState(false);
   const [success, setSuccess] = useState("");
   const [error,   setError]   = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const [states,    setStates]    = useState([]);
   const [districts, setDistricts] = useState([]);
@@ -187,10 +190,31 @@ export default function ExporterProfile() {
       [name]: sanitized,
       ...(name === "state" ? { district: "" } : {}),
     }));
+    setFieldErrors(p => ({
+      ...p,
+      [name]: "",
+      ...(name === "state" ? { district: "" } : {}),
+    }));
+    if (error) setError("");
+    if (success) setSuccess("");
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const { valid, errors, firstInvalidKey } = validateFields(form, {
+      name: { required: "Please fill in your full name" },
+      phone: { required: "Please enter your 10-digit mobile number", phone: true },
+      state: { required: "Please select your state" },
+      district: { required: "Please select or enter your district" },
+    });
+    if (!valid) {
+      setFieldErrors(errors);
+      setError(errors[firstInvalidKey] || "Please fill in all required fields.");
+      setSuccess("");
+      focusFirstInvalidField(formRef.current, firstInvalidKey);
+      return;
+    }
+    setFieldErrors({});
     setSaving(true); setError(""); setSuccess("");
     try {
       const location = form.location?.trim()
@@ -286,19 +310,26 @@ export default function ExporterProfile() {
           )}
           {error && <div className="alert-error">{error}</div>}
 
-          <form onSubmit={handleSubmit}>
+          <form
+            ref={formRef}
+            onSubmit={handleSubmit}
+            onKeyDown={(e) => handleEnterNextField(e, ["name", "phone", "state", "district"])}
+            noValidate
+          >
             <div className="pf-grid">
               {/* Full Name */}
               <div className="pf-group full">
-                <label className="field-label">Full Name</label>
-                <input name="name" value={form.name} onChange={handleChange} required className="ep-input" />
+                <label className="field-label">Full Name *</label>
+                <input name="name" value={form.name} onChange={handleChange} required className={`ep-input${fieldErrors.name ? " field-input-error" : ""}`} />
+                {fieldErrors.name && <div className="field-error-text">{fieldErrors.name}</div>}
               </div>
 
               {/* Phone */}
               <div className="pf-group">
-                <label className="field-label">Mobile Number</label>
+                <label className="field-label">Mobile Number *</label>
                 <input name="phone" type="tel" value={form.phone} onChange={handleChange}
-                  className="ep-input" placeholder="9876543210" maxLength={10} />
+                  className={`ep-input${fieldErrors.phone ? " field-input-error" : ""}`} placeholder="9876543210" maxLength={10} />
+                {fieldErrors.phone && <div className="field-error-text">{fieldErrors.phone}</div>}
               </div>
 
               {/* State */}
@@ -307,10 +338,11 @@ export default function ExporterProfile() {
                   State <span style={{ color: AMBER }}>*</span>
                   {loadingS && <span style={{ color: "var(--text2)", fontWeight: 400, marginLeft: 6 }}>loading…</span>}
                 </label>
-                <select name="state" value={form.state} onChange={handleChange} className="pf-select" required>
+                <select name="state" value={form.state} onChange={handleChange} className={`pf-select${fieldErrors.state ? " field-input-error" : ""}`} required>
                   <option value="">— Select State —</option>
                   {states.map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
+                {fieldErrors.state && <div className="field-error-text">{fieldErrors.state}</div>}
               </div>
 
               {/* District */}
@@ -320,18 +352,19 @@ export default function ExporterProfile() {
                   {loadingD && <span style={{ color: "var(--text2)", fontWeight: 400, marginLeft: 6 }}>loading…</span>}
                 </label>
                 {districts.length > 0 ? (
-                  <select name="district" value={form.district} onChange={handleChange} className="pf-select" required>
+                  <select name="district" value={form.district} onChange={handleChange} className={`pf-select${fieldErrors.district ? " field-input-error" : ""}`} required>
                     <option value="">— Select District —</option>
                     {districts.map(d => <option key={d} value={d}>{d}</option>)}
                   </select>
                 ) : (
                   <input
                     name="district" value={form.district} onChange={handleChange}
-                    className="ep-input"
+                    className={`ep-input${fieldErrors.district ? " field-input-error" : ""}`}
                     placeholder={form.state ? (loadingD ? "Loading districts…" : "Type district name") : "Select a state first"}
                     required
                   />
                 )}
+                {fieldErrors.district && <div className="field-error-text">{fieldErrors.district}</div>}
               </div>
 
               {/* Email (read-only) */}

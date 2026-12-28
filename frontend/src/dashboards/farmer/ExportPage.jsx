@@ -1,7 +1,8 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { DS } from "../../styles/ds";
 import { API_URL } from "../../config/api";
 import { useLocation } from "react-router-dom";
+import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../../utils/formValidation";
 import {
   Package, Inbox, Globe, Ship, Edit, Check, AlertTriangle, MessageSquare,
   Handshake, CheckCircle2, Clock, MapPin, Trash2, Eye, ExternalLink,
@@ -64,6 +65,7 @@ const Empty = ({ Icon, title, sub }) => (
 /* ─── Create / Edit Modal ────────────────────────────────────────────── */
 function ListingModal({ editing, onClose, onSaved, farmerUser }) {
   const isEdit = !!editing;
+  const formRef = useRef(null);
   const [form, setForm] = useState(isEdit ? {
     name:                editing.name || "",
     exportGrade:         editing.exportGrade || "",
@@ -79,18 +81,32 @@ function ListingModal({ editing, onClose, onSaved, farmerUser }) {
     expectedExportPrice: "", location: [farmerUser.district, farmerUser.state].filter(Boolean).join(", ") || farmerUser.location || "",
     availableFrom: "", preferredDestination: "", description: "",
   });
+  const [fieldErrors, setFieldErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [error, setError]   = useState("");
 
-  const f = (k, v) => setForm(p => ({ ...p, [k]: v }));
+  const f = (k, v) => {
+    setForm(p => ({ ...p, [k]: v }));
+    if (fieldErrors[k]) setFieldErrors(prev => ({ ...prev, [k]: "" }));
+    if (error) setError("");
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.name.trim())          return setError("Crop / produce name is required");
-    if (!form.exportQuantity || Number(form.exportQuantity) <= 0) return setError("Quantity must be > 0");
-    if (!form.exportGrade.trim())   return setError("Quality / Grade is required");
-    if (form.expectedExportPrice && Number(form.expectedExportPrice) < 0) return setError("Price cannot be negative");
-    setError(""); setSaving(true);
+    const { valid, errors, firstInvalidKey } = validateFields(form, {
+      name:                { required: "Please fill in this field" },
+      exportGrade:         { required: "Please select quality grade" },
+      exportQuantity:      { required: "Please fill in this field", positiveNumber: "Quantity must be greater than 0" },
+      expectedExportPrice: { nonNegativeNumber: "Price cannot be negative" },
+      location:            { required: "Please fill in this field" },
+    });
+    if (!valid) {
+      setFieldErrors(errors);
+      setError("Please fill all required export listing details.");
+      focusFirstInvalidField(formRef.current, firstInvalidKey);
+      return;
+    }
+    setError(""); setFieldErrors({}); setSaving(true);
     try {
       const url    = isEdit ? `${API_URL}/api/export/listings/${editing._id}` : `${API_URL}/api/export/listings`;
       const method = isEdit ? "PUT" : "POST";
@@ -109,47 +125,52 @@ function ListingModal({ editing, onClose, onSaved, farmerUser }) {
         <div className="modal-title" style={{ display: "flex", alignItems: "center", gap: 8 }}>{isEdit ? <><Edit size={18} /> Edit Export Listing</> : <><Globe size={18} /> List Produce for Export</>}</div>
         <div className="modal-sub">Fill in the details to list your produce for international buyers.</div>
         {error && <div className="alert-error" style={{ marginBottom: 14, display: "flex", alignItems: "center", gap: 6 }}><AlertTriangle size={15} /> {error}</div>}
-        <form onSubmit={handleSubmit}>
+        <form ref={formRef} onSubmit={handleSubmit} onKeyDown={(e) => handleEnterNextField(e, ["name", "exportGrade", "exportQuantity", "location"])} noValidate>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 14 }}>
             <div style={{ gridColumn: "1/-1" }}>
               <label className="field-label">Crop / Produce Name *</label>
-              <input className="field-input" required value={form.name} onChange={e => f("name", e.target.value)} placeholder="e.g. Alphonso Mango, Basmati Rice" />
+              <input name="name" className={`field-input${fieldErrors.name ? " field-input-error" : ""}`} value={form.name} onChange={e => f("name", e.target.value)} placeholder="e.g. Alphonso Mango, Basmati Rice" />
+              {fieldErrors.name && <div className="field-error-text">{fieldErrors.name}</div>}
             </div>
             <div>
               <label className="field-label">Quality / Grade *</label>
-              <select className="field-input" value={form.exportGrade} onChange={e => f("exportGrade", e.target.value)}>
+              <select name="exportGrade" className={`field-input${fieldErrors.exportGrade ? " field-input-error" : ""}`} value={form.exportGrade} onChange={e => f("exportGrade", e.target.value)}>
                 <option value="">Select grade…</option>
                 {GRADES.map(g => <option key={g}>{g}</option>)}
               </select>
+              {fieldErrors.exportGrade && <div className="field-error-text">{fieldErrors.exportGrade}</div>}
             </div>
             <div>
               <label className="field-label">Preferred Destination</label>
-              <select className="field-input" value={form.preferredDestination} onChange={e => f("preferredDestination", e.target.value)}>
+              <select name="preferredDestination" className="field-input" value={form.preferredDestination} onChange={e => f("preferredDestination", e.target.value)}>
                 <option value="">Any / Open</option>
                 {DESTINATIONS.map(d => <option key={d}>{d}</option>)}
               </select>
             </div>
             <div>
               <label className="field-label">Export Quantity *</label>
-              <input className="field-input" type="number" min="0.1" step="0.1" required value={form.exportQuantity} onChange={e => f("exportQuantity", e.target.value)} placeholder="e.g. 8" />
+              <input name="exportQuantity" className={`field-input${fieldErrors.exportQuantity ? " field-input-error" : ""}`} type="number" min="0.1" step="0.1" value={form.exportQuantity} onChange={e => f("exportQuantity", e.target.value)} placeholder="e.g. 8" />
+              {fieldErrors.exportQuantity && <div className="field-error-text">{fieldErrors.exportQuantity}</div>}
             </div>
             <div>
               <label className="field-label">Unit</label>
-              <select className="field-input" value={form.exportUnit} onChange={e => f("exportUnit", e.target.value)}>
+              <select name="exportUnit" className="field-input" value={form.exportUnit} onChange={e => f("exportUnit", e.target.value)}>
                 {UNITS.map(u => <option key={u}>{u}</option>)}
               </select>
             </div>
             <div>
               <label className="field-label">Expected Price (₹/unit)</label>
-              <input className="field-input" type="number" min="0" value={form.expectedExportPrice} onChange={e => f("expectedExportPrice", e.target.value)} placeholder="e.g. 12000" />
+              <input name="expectedExportPrice" className={`field-input${fieldErrors.expectedExportPrice ? " field-input-error" : ""}`} type="number" min="0" value={form.expectedExportPrice} onChange={e => f("expectedExportPrice", e.target.value)} placeholder="e.g. 12000" />
+              {fieldErrors.expectedExportPrice && <div className="field-error-text">{fieldErrors.expectedExportPrice}</div>}
             </div>
             <div>
               <label className="field-label">Available From</label>
-              <input className="field-input" type="date" value={form.availableFrom} onChange={e => f("availableFrom", e.target.value)} />
+              <input name="availableFrom" className="field-input" type="date" value={form.availableFrom} onChange={e => f("availableFrom", e.target.value)} />
             </div>
             <div style={{ gridColumn: "1/-1" }}>
-              <label className="field-label">Farm Location</label>
-              <input className="field-input" value={form.location} onChange={e => f("location", e.target.value)} placeholder="e.g. Kolar, Karnataka" />
+              <label className="field-label">Farm Location *</label>
+              <input name="location" className={`field-input${fieldErrors.location ? " field-input-error" : ""}`} value={form.location} onChange={e => f("location", e.target.value)} placeholder="e.g. Kolar, Karnataka" />
+              {fieldErrors.location && <div className="field-error-text">{fieldErrors.location}</div>}
             </div>
             <div style={{ gridColumn: "1/-1" }}>
               <label className="field-label">Description (optional)</label>

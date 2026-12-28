@@ -1,17 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { API_URL } from "../../config/api";
 import { DS } from "../../styles/ds";
+import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../../utils/formValidation";
 import { Edit3, AlertTriangle, FileText, Camera, Save, ArrowLeft, X, Loader2 } from "lucide-react";
 
 const CATEGORIES = ["Vegetables","Fruits","Grains","Pulses","Oilseeds","Spices","Flowers","Other"];
 const UNITS = ["kg","quintal","ton"];
 const STATUSES = ["growing","ready","listed","sold"];
+const REQUIRED_KEYS = ["name", "category", "quantity", "unit", "price", "location"];
 
 export default function EditCrop() {
   const navigate = useNavigate();
   const { id } = useParams();
+  const formRef = useRef(null);
   const [form, setForm] = useState({ name:"", category:"", quantity:"", unit:"kg", price:"", location:"", sowingDate:"", harvestDate:"", description:"", status:"growing" });
+  const [fieldErrors, setFieldErrors] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -25,14 +29,20 @@ export default function EditCrop() {
       .then((d) => {
         if (!d.crop) throw new Error(d.message || "Unable to load crop");
         const c = d.crop;
-        setForm({ name:c.name||"", category:c.category||"", quantity:c.quantity??"", unit:c.unit||"kg", price:c.price??"", location:c.location||"", sowingDate:c.sowingDate?c.sowingDate.split("T")[0]:"", harvestDate:c.harvestDate?c.harvestDate.split("T")[0]:"", description:c.description||"", status:c.status||"growing" });
+        const matchedCat = CATEGORIES.find((cat) => cat.toLowerCase() === (c.category || "").toLowerCase()) || c.category || "";
+        setForm({ name:c.name||"", category:matchedCat, quantity:c.quantity??"", unit:c.unit||"kg", price:c.price??"", location:c.location||"", sowingDate:c.sowingDate?c.sowingDate.split("T")[0]:"", harvestDate:c.harvestDate?c.harvestDate.split("T")[0]:"", description:c.description||"", status:c.status||"growing" });
         if (c.image?.url) setImagePreview(c.image.url);
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, [id]);
 
-  const handleChange = (e) => setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setForm((p) => ({ ...p, [name]: value }));
+    if (fieldErrors[name]) setFieldErrors((prev) => ({ ...prev, [name]: "" }));
+    if (error) setError("");
+  };
 
   const handleImageChange = (e) => {
     const file = e.target.files?.[0];
@@ -44,13 +54,40 @@ export default function EditCrop() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setSaving(true); setError("");
+    const { valid, errors, firstInvalidKey } = validateFields(form, {
+      name:     { required: "Please fill in this field" },
+      category: { required: "Please select a category" },
+      quantity: { required: "Please fill in this field", positiveNumber: "Quantity must be greater than 0" },
+      unit:     { required: "Please select a unit" },
+      price:    { required: "Please fill in this field", positiveNumber: "Price must be greater than 0" },
+      location: { required: "Please fill in this field" },
+      harvestDate: {
+        custom: (val, all) =>
+          val && all.sowingDate && val < all.sowingDate
+            ? "Harvest date cannot be before sowing date"
+            : "",
+      },
+    });
+    if (!valid) {
+      setFieldErrors(errors);
+      setError("Please fill all required crop details before saving.");
+      focusFirstInvalidField(formRef.current, firstInvalidKey);
+      return;
+    }
+
+    setSaving(true); setError(""); setFieldErrors({});
     try {
       const token = localStorage.getItem("agroconnect_token");
       const r = await fetch(`${API_URL}/api/crops/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ ...form, quantity: Number(form.quantity), price: Number(form.price) }),
+        body: JSON.stringify({
+          ...form,
+          name: form.name.trim(),
+          location: form.location.trim(),
+          quantity: Number(form.quantity),
+          price: Number(form.price),
+        }),
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.message || "Unable to update crop");
@@ -87,7 +124,7 @@ export default function EditCrop() {
       {loading ? (
         <div className="loading-wrap"><div className="spinner" /><span>Loading crop…</span></div>
       ) : (
-        <form onSubmit={handleSubmit}>
+        <form ref={formRef} onSubmit={handleSubmit} onKeyDown={(e) => handleEnterNextField(e, REQUIRED_KEYS)} noValidate>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 24, alignItems: "start" }}>
             {/* Fields */}
             <div className="card">
@@ -97,28 +134,33 @@ export default function EditCrop() {
               <div className="form-grid">
                 <div className="form-group">
                   <label className="field-label">Crop Name *</label>
-                  <input name="name" value={form.name} onChange={handleChange} required className="field-input" />
+                  <input name="name" value={form.name} onChange={handleChange} className={`field-input${fieldErrors.name ? " field-input-error" : ""}`} />
+                  {fieldErrors.name && <div className="field-error-text">{fieldErrors.name}</div>}
                 </div>
                 <div className="form-group">
                   <label className="field-label">Category *</label>
-                  <select name="category" value={form.category} onChange={handleChange} required className="field-input field-select">
+                  <select name="category" value={form.category} onChange={handleChange} className={`field-input field-select${fieldErrors.category ? " field-input-error" : ""}`}>
                     <option value="">Select category</option>
                     {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
+                  {fieldErrors.category && <div className="field-error-text">{fieldErrors.category}</div>}
                 </div>
                 <div className="form-group">
                   <label className="field-label">Quantity *</label>
-                  <input name="quantity" type="number" min="0" value={form.quantity} onChange={handleChange} required className="field-input" />
+                  <input name="quantity" type="number" min="1" value={form.quantity} onChange={handleChange} className={`field-input${fieldErrors.quantity ? " field-input-error" : ""}`} />
+                  {fieldErrors.quantity && <div className="field-error-text">{fieldErrors.quantity}</div>}
                 </div>
                 <div className="form-group">
                   <label className="field-label">Unit *</label>
-                  <select name="unit" value={form.unit} onChange={handleChange} className="field-input field-select">
+                  <select name="unit" value={form.unit} onChange={handleChange} className={`field-input field-select${fieldErrors.unit ? " field-input-error" : ""}`}>
                     {UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
                   </select>
+                  {fieldErrors.unit && <div className="field-error-text">{fieldErrors.unit}</div>}
                 </div>
                 <div className="form-group">
                   <label className="field-label">Price per Unit (₹) *</label>
-                  <input name="price" type="number" min="0" value={form.price} onChange={handleChange} required className="field-input" />
+                  <input name="price" type="number" min="1" value={form.price} onChange={handleChange} className={`field-input${fieldErrors.price ? " field-input-error" : ""}`} />
+                  {fieldErrors.price && <div className="field-error-text">{fieldErrors.price}</div>}
                 </div>
                 <div className="form-group">
                   <label className="field-label">Status</label>
@@ -128,7 +170,8 @@ export default function EditCrop() {
                 </div>
                 <div className="form-group">
                   <label className="field-label">Location *</label>
-                  <input name="location" value={form.location} onChange={handleChange} required className="field-input" />
+                  <input name="location" value={form.location} onChange={handleChange} className={`field-input${fieldErrors.location ? " field-input-error" : ""}`} />
+                  {fieldErrors.location && <div className="field-error-text">{fieldErrors.location}</div>}
                 </div>
                 <div className="form-group">
                   <label className="field-label">Sowing Date</label>
@@ -136,7 +179,8 @@ export default function EditCrop() {
                 </div>
                 <div className="form-group">
                   <label className="field-label">Harvest Date</label>
-                  <input name="harvestDate" type="date" value={form.harvestDate} onChange={handleChange} className="field-input" />
+                  <input name="harvestDate" type="date" value={form.harvestDate} onChange={handleChange} className={`field-input${fieldErrors.harvestDate ? " field-input-error" : ""}`} />
+                  {fieldErrors.harvestDate && <div className="field-error-text">{fieldErrors.harvestDate}</div>}
                 </div>
                 <div className="form-group full">
                   <label className="field-label">Description</label>

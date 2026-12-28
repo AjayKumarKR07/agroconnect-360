@@ -1,13 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { API_URL } from "../../config/api";
 import { DS } from "../../styles/ds";
+import { focusFirstInvalidField } from "../../utils/formValidation";
 import { ClipboardList, Activity, Search, Camera, Bot, Cpu, Target, BookOpen, Pill, FlaskConical, Sprout, Scissors, Check, ShieldCheck, Phone, Calendar, Eye, Trash2, Bug, FileText, CheckCircle2, AlertTriangle, AlertOctagon, RefreshCw } from "lucide-react";
 
 export default function CropDiagnosis() {
+  const formRef = useRef(null);
   const [cropName, setCropName] = useState("");
   const [symptoms, setSymptoms] = useState("");
   const [image, setImage] = useState(null);
   const [preview, setPreview] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [result, setResult] = useState(null);
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -54,13 +57,21 @@ export default function CropDiagnosis() {
     if (!file) return;
     if (!file.type.startsWith("image/")) { setError("Please select a valid image."); return; }
     setImage(file); setPreview(URL.createObjectURL(file)); setResult(null); setError("");
+    setFieldErrors(prev => ({ ...prev, image: "" }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!cropName.trim()) { setError("Please enter the crop name."); return; }
-    if (!image) { setError("Please upload a crop or leaf image."); return; }
-    setLoading(true); setError(""); setResult(null);
+    const errs = {};
+    if (!cropName.trim()) errs.cropName = "Please fill in this field";
+    if (!image) errs.image = "Please upload a crop or leaf photo";
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      setError(errs.cropName ? "Please fill in all required fields." : errs.image);
+      if (errs.cropName) focusFirstInvalidField(formRef.current, "cropName");
+      return;
+    }
+    setLoading(true); setError(""); setFieldErrors({}); setResult(null);
     try {
       const fd = new FormData();
       fd.append("cropName", cropName.trim());
@@ -139,14 +150,15 @@ export default function CropDiagnosis() {
               <Camera size={18} color="#16a34a" /> Upload Crop Image
             </div>
             {error && <div className="alert-error" style={{ display: "flex", alignItems: "center", gap: 8 }}><AlertTriangle size={16} /> {error}</div>}
-            <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+            <form ref={formRef} onSubmit={handleSubmit} noValidate style={{ display: "flex", flexDirection: "column", gap: 18 }}>
               <div>
                 <label className="field-label">Crop Name *</label>
-                <input className="field-input" placeholder="e.g. Tomato, Wheat, Rice" value={cropName} onChange={(e) => setCropName(e.target.value)} required />
+                <input name="cropName" className={`field-input${fieldErrors.cropName ? " field-input-error" : ""}`} placeholder="e.g. Tomato, Wheat, Rice" value={cropName} onChange={(e) => { setCropName(e.target.value); if (fieldErrors.cropName) setFieldErrors(p => ({ ...p, cropName: "" })); }} />
+                {fieldErrors.cropName && <div className="field-error-text">{fieldErrors.cropName}</div>}
               </div>
               <div>
                 <label className="field-label">Symptoms (optional)</label>
-                <textarea className="field-input" rows={3} placeholder="Describe what you see — yellowing, spots, wilting…" value={symptoms} onChange={(e) => setSymptoms(e.target.value)} style={{ resize: "vertical" }} />
+                <textarea name="symptoms" className="field-input" rows={3} placeholder="Describe what you see — yellowing, spots, wilting…" value={symptoms} onChange={(e) => setSymptoms(e.target.value)} style={{ resize: "vertical" }} />
               </div>
               <div>
                 <label className="field-label">Leaf / Crop Photo *</label>
@@ -156,17 +168,18 @@ export default function CropDiagnosis() {
                     <button type="button" onClick={() => { setImage(null); setPreview(""); setResult(null); }} style={{ position: "absolute", top: 8, right: 8, background: "rgba(239,68,68,0.9)", border: "none", borderRadius: 8, padding: "4px 10px", color: "#0f172a", cursor: "pointer", fontSize: 12, fontWeight: 700 }}>✕ Remove</button>
                   </div>
                 ) : (
-                  <label style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: "32px 16px", borderRadius: 12, border: "2px dashed var(--border2)", background: "var(--surface)", cursor: "pointer", transition: "border-color 0.2s" }}
+                  <label style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: "32px 16px", borderRadius: 12, border: `2px dashed ${fieldErrors.image ? "#dc2626" : "var(--border2)"}`, background: "var(--surface)", cursor: "pointer", transition: "border-color 0.2s" }}
                     onMouseEnter={(e) => e.currentTarget.style.borderColor = "rgba(167,139,250,0.4)"}
-                    onMouseLeave={(e) => e.currentTarget.style.borderColor = "var(--border2)"}
+                    onMouseLeave={(e) => e.currentTarget.style.borderColor = fieldErrors.image ? "#dc2626" : "var(--border2)"}
                   >
                     <Camera size={44} color="#16a34a" />
                     <span style={{ fontSize: 14, color: "var(--text2)", textAlign: "center" }}>Click to upload a leaf or crop photo<br /><span style={{ fontSize: 12 }}>JPG, PNG — clear, well-lit image preferred</span></span>
                     <input type="file" accept="image/*" onChange={handleImageChange} style={{ display: "none" }} />
                   </label>
                 )}
+                {fieldErrors.image && <div className="field-error-text">{fieldErrors.image}</div>}
               </div>
-              <button type="submit" className="btn-green" disabled={loading || !image || !cropName} style={{ width: "100%", justifyContent: "center", padding: "16px", display: "inline-flex", alignItems: "center", gap: 8 }}>
+              <button type="submit" className="btn-green" disabled={loading} style={{ width: "100%", justifyContent: "center", padding: "16px", display: "inline-flex", alignItems: "center", gap: 8 }}>
                 {loading ? <><RefreshCw size={16} className="animate-spin" /> Analyzing with AI…</> : <><Bot size={16} /> Run AI Diagnosis</>}
               </button>
             </form>

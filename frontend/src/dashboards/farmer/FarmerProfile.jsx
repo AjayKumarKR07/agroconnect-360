@@ -1,14 +1,17 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_URL } from "../../config/api";
 import { DS } from "../../styles/ds";
+import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../../utils/formValidation";
 import { ClipboardList, RefreshCw, User, Edit3, Save, CheckCircle2, AlertTriangle, LogOut, Mail, MapPin, Globe, Shield, Hash } from "lucide-react";
 
 const token = () => localStorage.getItem("agroconnect_token");
 const authH = () => ({ Authorization: `Bearer ${token()}`, "Content-Type": "application/json" });
+const REQUIRED_PROFILE_KEYS = ["name", "phone", "state", "district"];
 
 export default function FarmerProfile() {
   const navigate = useNavigate();
+  const formRef = useRef(null);
   const user = JSON.parse(localStorage.getItem("agroconnect_user") || "{}");
 
   const [form, setForm] = useState({
@@ -18,6 +21,7 @@ export default function FarmerProfile() {
     state:    user.state    || "",
     location: user.location || "",
   });
+  const [fieldErrors, setFieldErrors] = useState({});
   const [saving,  setSaving]  = useState(false);
   const [success, setSuccess] = useState("");
   const [error,   setError]   = useState("");
@@ -60,11 +64,27 @@ export default function FarmerProfile() {
       // clear district when state changes
       ...(name === "state" ? { district: "" } : {}),
     }));
+    if (fieldErrors[name]) setFieldErrors(prev => ({ ...prev, [name]: "" }));
+    if (name === "state" && fieldErrors.district) setFieldErrors(prev => ({ ...prev, district: "" }));
+    if (error) setError("");
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setSaving(true); setError(""); setSuccess("");
+    const { valid, errors, firstInvalidKey } = validateFields(form, {
+      name:     { required: "Please fill in this field" },
+      phone:    { required: "Please fill in this field", phone: true },
+      state:    { required: "Please select a state" },
+      district: { required: "Please fill in this field" },
+    });
+    if (!valid) {
+      setFieldErrors(errors);
+      setError("Please fill all required profile details before saving.");
+      focusFirstInvalidField(formRef.current, firstInvalidKey);
+      return;
+    }
+
+    setSaving(true); setError(""); setSuccess(""); setFieldErrors({});
     try {
       const location = form.location?.trim()
         || [form.district?.trim(), form.state?.trim()].filter(Boolean).join(", ");
@@ -138,18 +158,20 @@ export default function FarmerProfile() {
           {success && <div style={{ padding: "12px 16px", borderRadius: 12, background: "rgba(34,197,94,0.08)", border: "1px solid rgba(34,197,94,0.2)", color: "#15803d", fontSize: 14, marginBottom: 16, display: "flex", alignItems: "center", gap: 8 }}><CheckCircle2 size={16} color="#15803d" /> {success}</div>}
           {error   && <div className="alert-error" style={{ display: "flex", alignItems: "center", gap: 8 }}><AlertTriangle size={16} /> {error}</div>}
 
-          <form onSubmit={handleSubmit}>
+          <form ref={formRef} onSubmit={handleSubmit} onKeyDown={(e) => handleEnterNextField(e, REQUIRED_PROFILE_KEYS)} noValidate>
             <div className="pf-grid">
               {/* Full Name */}
               <div className="pf-group full">
-                <label className="field-label">Full Name</label>
-                <input name="name" value={form.name} onChange={handleChange} required className="field-input" />
+                <label className="field-label">Full Name *</label>
+                <input name="name" value={form.name} onChange={handleChange} className={`field-input${fieldErrors.name ? " field-input-error" : ""}`} placeholder="Your full name" />
+                {fieldErrors.name && <div className="field-error-text">{fieldErrors.name}</div>}
               </div>
 
               {/* Phone */}
               <div className="pf-group">
-                <label className="field-label">Mobile Number</label>
-                <input name="phone" type="tel" value={form.phone} onChange={handleChange} className="field-input" placeholder="9876543210" maxLength={10} />
+                <label className="field-label">Mobile Number *</label>
+                <input name="phone" type="tel" value={form.phone} onChange={handleChange} className={`field-input${fieldErrors.phone ? " field-input-error" : ""}`} placeholder="9876543210" maxLength={10} />
+                {fieldErrors.phone && <div className="field-error-text">{fieldErrors.phone}</div>}
               </div>
 
               {/* State — dynamic from APMC catalog */}
@@ -162,12 +184,12 @@ export default function FarmerProfile() {
                   name="state"
                   value={form.state}
                   onChange={handleChange}
-                  className="pf-select"
-                  required
+                  className={`pf-select${fieldErrors.state ? " field-input-error" : ""}`}
                 >
                   <option value="">— Select State —</option>
                   {states.map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
+                {fieldErrors.state && <div className="field-error-text">{fieldErrors.state}</div>}
               </div>
 
               {/* District — dynamic based on selected state */}
@@ -177,7 +199,7 @@ export default function FarmerProfile() {
                   {loadingD && <span style={{ color: "var(--text2)", fontWeight: 400, marginLeft: 6 }}>loading…</span>}
                 </label>
                 {districts.length > 0 ? (
-                  <select name="district" value={form.district} onChange={handleChange} className="pf-select" required>
+                  <select name="district" value={form.district} onChange={handleChange} className={`pf-select${fieldErrors.district ? " field-input-error" : ""}`}>
                     <option value="">— Select District —</option>
                     {districts.map(d => <option key={d} value={d}>{d}</option>)}
                   </select>
@@ -186,11 +208,11 @@ export default function FarmerProfile() {
                     name="district"
                     value={form.district}
                     onChange={handleChange}
-                    className="field-input"
+                    className={`field-input${fieldErrors.district ? " field-input-error" : ""}`}
                     placeholder={form.state ? (loadingD ? "Loading districts…" : "Type district name") : "Select a state first"}
-                    required
                   />
                 )}
+                {fieldErrors.district && <div className="field-error-text">{fieldErrors.district}</div>}
               </div>
 
               {/* Email (read-only) */}

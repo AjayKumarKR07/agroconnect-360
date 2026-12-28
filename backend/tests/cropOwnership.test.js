@@ -126,6 +126,34 @@ describe("POST /api/crops — crop creation (farmer only)", () => {
 
     expect(res.status).toBe(400);
   });
+
+  test("400 — rejects whitespace-only name or non-positive quantity/price", async () => {
+    Crop.create = jest.fn();
+
+    const whitespaceRes = await request(app)
+      .post("/api/crops")
+      .set("Authorization", "Bearer token")
+      .field("name",     "   ")
+      .field("category", "Vegetables")
+      .field("quantity", "100")
+      .field("price",    "50")
+      .field("location", "Bangalore");
+
+    expect(whitespaceRes.status).toBe(400);
+    expect(Crop.create).not.toHaveBeenCalled();
+
+    const zeroQtyRes = await request(app)
+      .post("/api/crops")
+      .set("Authorization", "Bearer token")
+      .field("name",     "Tomato")
+      .field("category", "Vegetables")
+      .field("quantity", "0")
+      .field("price",    "50")
+      .field("location", "Bangalore");
+
+    expect(zeroQtyRes.status).toBe(400);
+    expect(Crop.create).not.toHaveBeenCalled();
+  });
 });
 
 // ════════════════════════════════════════════════════════════════════════════

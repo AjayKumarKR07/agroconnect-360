@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { API_URL } from "../../config/api";
 import { DS_ADMIN, relativeTime } from "./adminStyles";
 import { Megaphone, Send, Pencil, ClipboardList, RefreshCw, AlertTriangle, Lightbulb, Globe, User, Target, Mail } from "lucide-react";
+import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../../utils/formValidation";
 
 const ROLE_OPTIONS = ["all", "farmer", "user", "exporter"];
 
@@ -46,7 +47,9 @@ function ConfirmBroadcast({ title, message, targetRole, count, countLoading, onC
 }
 
 export default function AdminBroadcast() {
+  const formRef = useRef(null);
   const [form, setForm] = useState({ title: "", message: "", targetRole: "all" });
+  const [fieldErrors, setFieldErrors] = useState({});
   const [showConfirm, setShowConfirm] = useState(false);
   const [sending, setSending] = useState(false);
   const [recipientCount, setRecipientCount] = useState(null);
@@ -80,8 +83,24 @@ export default function AdminBroadcast() {
   }, [token]);
 
   useEffect(() => { loadHistory(); }, [loadHistory]);
-  const handlePreviewClick = async () => {
-    if (!isValid) return;
+  const handlePreviewClick = async (e) => {
+    if (e) e.preventDefault();
+    const { valid, errors, firstInvalidKey } = validateFields(form, {
+      title: {
+        required: "Please enter a notification title",
+        minLength: { length: 3, message: "Title must be at least 3 characters" },
+      },
+      message: {
+        required: "Please enter the broadcast message",
+        minLength: { length: 10, message: "Message must be at least 10 characters" },
+      },
+    });
+    if (!valid) {
+      setFieldErrors(errors);
+      focusFirstInvalidField(formRef.current, firstInvalidKey);
+      return;
+    }
+    setFieldErrors({});
     setCountLoading(true);
     setRecipientCount(null);
     setShowConfirm(true);
@@ -113,6 +132,7 @@ export default function AdminBroadcast() {
       if (d.success) {
         showToast(`Broadcast sent to ${d.count} user${d.count !== 1 ? "s" : ""}`);
         setForm({ title: "", message: "", targetRole: "all" });
+        setFieldErrors({});
         setRecipientCount(null);
         loadHistory();
       } else {
@@ -125,8 +145,6 @@ export default function AdminBroadcast() {
       setSending(false);
     }
   };
-
-  const isValid = form.title.trim().length >= 3 && form.message.trim().length >= 10;
 
   return (
     <>
@@ -157,12 +175,20 @@ export default function AdminBroadcast() {
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
         {/* Compose Form */}
-        <div className="card" style={{ alignSelf: "start" }}>
+        <form
+          ref={formRef}
+          onSubmit={handlePreviewClick}
+          onKeyDown={(e) => handleEnterNextField(e, ["targetRole", "title", "message"])}
+          noValidate
+          className="card"
+          style={{ alignSelf: "start" }}
+        >
           <div className="card-title" style={{ marginBottom: 20 }}><Pencil size={15} strokeWidth={1.75} style={{ marginRight: 6, color: "#4f46e5", verticalAlign: "middle" }} />Compose Broadcast</div>
 
           <div style={{ marginBottom: 16 }}>
             <label className="field-label">Target Audience</label>
             <select
+              name="targetRole"
               className="field-input"
               value={form.targetRole}
               onChange={(e) => setForm((f) => ({ ...f, targetRole: e.target.value }))}
@@ -176,26 +202,36 @@ export default function AdminBroadcast() {
           <div style={{ marginBottom: 16 }}>
             <label className="field-label">Notification Title <span style={{ color: "#dc2626" }}>*</span></label>
             <input
-              className="field-input"
+              name="title"
+              className={`field-input${fieldErrors.title ? " field-input-error" : ""}`}
               placeholder="e.g. Scheduled Maintenance on Aug 20"
               value={form.title}
-              onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+              onChange={(e) => {
+                setForm((f) => ({ ...f, title: e.target.value }));
+                if (fieldErrors.title) setFieldErrors((p) => ({ ...p, title: "" }));
+              }}
               maxLength={100}
             />
+            {fieldErrors.title && <div className="field-error-text">{fieldErrors.title}</div>}
             <div style={{ fontSize: 11, color: "#a5b4fc", marginTop: 4 }}>{form.title.length}/100</div>
           </div>
 
           <div style={{ marginBottom: 20 }}>
             <label className="field-label">Message Body <span style={{ color: "#dc2626" }}>*</span></label>
             <textarea
-              className="field-input"
+              name="message"
+              className={`field-input${fieldErrors.message ? " field-input-error" : ""}`}
               rows={5}
               style={{ resize: "vertical" }}
               placeholder="Full notification message shown to recipients…"
               value={form.message}
-              onChange={(e) => setForm((f) => ({ ...f, message: e.target.value }))}
+              onChange={(e) => {
+                setForm((f) => ({ ...f, message: e.target.value }));
+                if (fieldErrors.message) setFieldErrors((p) => ({ ...p, message: "" }));
+              }}
               maxLength={1000}
             />
+            {fieldErrors.message && <div className="field-error-text">{fieldErrors.message}</div>}
             <div style={{ fontSize: 11, color: "#a5b4fc", marginTop: 4 }}>{form.message.length}/1000</div>
           </div>
 
@@ -204,14 +240,14 @@ export default function AdminBroadcast() {
           </div>
 
           <button
+            type="submit"
             className="btn-indigo"
-            disabled={!isValid || sending}
-            style={{ width: "100%", justifyContent: "center", opacity: !isValid ? 0.5 : 1 }}
-            onClick={handlePreviewClick}
+            disabled={sending}
+            style={{ width: "100%", justifyContent: "center" }}
           >
             <Send size={13} strokeWidth={2} style={{ marginRight: 5 }} /> Preview & Send Broadcast
           </button>
-        </div>
+        </form>
 
         {/* Broadcast History */}
         <div className="card">

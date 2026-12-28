@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { DS } from "../../styles/ds";
 import { API_URL } from "../../config/api";
+import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../../utils/formValidation";
 import RazorpayCheckout from "../../components/RazorpayCheckout";
 import {
   Search, Sprout, FlaskConical, ShieldCheck, Truck, Droplets, Leaf,
@@ -311,8 +312,10 @@ export default function BuyInputs() {
   // { orderId, rzpData } — set after DB order created, triggers Razorpay popup
   const [pendingRzpOrder,setPendingRzpOrder]= useState(null);
   const [paymentError,   setPaymentError]   = useState("");
+  const formRef = useRef(null);
   const [form,           setForm]           = useState({ name: "", phone: "", address: "", city: "", payment: "cod" });
   const [formError,      setFormError]      = useState("");
+  const [fieldErrors,    setFieldErrors]    = useState({});
   const [quickView,      setQuickView]      = useState(null);
   const [farm,           setFarm]           = useState(null);
 
@@ -363,13 +366,25 @@ export default function BuyInputs() {
     const { name, value } = e.target;
     const v = name === "phone" ? value.replace(/\D/g, "").slice(0, 10) : value;
     setForm(p => ({ ...p, [name]: v }));
+    if (fieldErrors[name]) setFieldErrors(p => ({ ...p, [name]: "" }));
+    if (formError) setFormError("");
   };
 
   const handlePlaceOrder = async (e) => {
     e.preventDefault();
-    if (!form.name || !form.phone || !form.address || !form.city) {
-      setFormError("Please fill all required fields."); return;
+    const { valid, errors, firstInvalidKey } = validateFields(form, {
+      name: { required: "Please fill in this field" },
+      phone: { required: "Please enter a 10-digit mobile number", phone: true },
+      address: { required: "Please fill in your delivery address" },
+      city: { required: "Please fill in your city or district" },
+    });
+    if (!valid) {
+      setFieldErrors(errors);
+      setFormError(errors[firstInvalidKey] || "Please fill all required fields.");
+      focusFirstInvalidField(formRef.current, firstInvalidKey);
+      return;
     }
+    setFieldErrors({});
     if (placing) return; // duplicate-click guard
     setFormError(""); setPaymentError(""); setPlacing(true);
 
@@ -879,23 +894,32 @@ export default function BuyInputs() {
 
             {formError && <div className="alert-error" style={{ marginBottom: 14, display: "flex", alignItems: "center", gap: 8 }}><AlertTriangle size={16} /> {formError}</div>}
 
-            <form onSubmit={handlePlaceOrder}>
+            <form
+              ref={formRef}
+              onSubmit={handlePlaceOrder}
+              onKeyDown={(e) => handleEnterNextField(e, ["name", "phone", "address", "city"])}
+              noValidate
+            >
               <div className="checkout-fields">
                 <div>
                   <label className="field-label">Full Name *</label>
-                  <input name="name" className="field-input" required value={form.name} onChange={handleFormChange} placeholder="Your name" />
+                  <input name="name" className={`field-input${fieldErrors.name ? " field-input-error" : ""}`} required value={form.name} onChange={handleFormChange} placeholder="Your name" />
+                  {fieldErrors.name && <div className="field-error-text">{fieldErrors.name}</div>}
                 </div>
                 <div>
                   <label className="field-label">Phone Number *</label>
-                  <input name="phone" className="field-input" type="tel" required value={form.phone} onChange={handleFormChange} placeholder="9876543210" maxLength={10} />
+                  <input name="phone" className={`field-input${fieldErrors.phone ? " field-input-error" : ""}`} type="tel" required value={form.phone} onChange={handleFormChange} placeholder="9876543210" maxLength={10} />
+                  {fieldErrors.phone && <div className="field-error-text">{fieldErrors.phone}</div>}
                 </div>
                 <div>
                   <label className="field-label">Delivery Address *</label>
-                  <input name="address" className="field-input" required value={form.address} onChange={handleFormChange} placeholder="House/Farm address, Village" />
+                  <input name="address" className={`field-input${fieldErrors.address ? " field-input-error" : ""}`} required value={form.address} onChange={handleFormChange} placeholder="House/Farm address, Village" />
+                  {fieldErrors.address && <div className="field-error-text">{fieldErrors.address}</div>}
                 </div>
                 <div>
                   <label className="field-label">City / District *</label>
-                  <input name="city" className="field-input" required value={form.city} onChange={handleFormChange} placeholder="e.g. Bangalore, Karnataka" />
+                  <input name="city" className={`field-input${fieldErrors.city ? " field-input-error" : ""}`} required value={form.city} onChange={handleFormChange} placeholder="e.g. Bangalore, Karnataka" />
+                  {fieldErrors.city && <div className="field-error-text">{fieldErrors.city}</div>}
                 </div>
                 <div>
                   <label className="field-label">Payment Method *</label>
