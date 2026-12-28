@@ -1,4 +1,37 @@
 /**
+ * Adds whole calendar months to an ISO date string (YYYY-MM-DD), clamping
+ * the day to the target month's last day (e.g. Aug 31 + 6m -> Feb 28).
+ */
+export function addMonthsToISODate(dateStr, months) {
+  if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr).trim())) return "";
+  const [y, m, d] = String(dateStr).trim().split("-").map(Number);
+  const totalMonths = (m - 1) + months;
+  const targetYear = y + Math.floor(totalMonths / 12);
+  const targetMonthIndex = ((totalMonths % 12) + 12) % 12;
+  const lastDayOfTargetMonth = new Date(Date.UTC(targetYear, targetMonthIndex + 1, 0)).getUTCDate();
+  const clampedDay = Math.min(d, lastDayOfTargetMonth);
+  const mm = String(targetMonthIndex + 1).padStart(2, "0");
+  const dd = String(clampedDay).padStart(2, "0");
+  return `${targetYear}-${mm}-${dd}`;
+}
+
+/**
+ * Validates that harvestDate is at least `minMonths` (default 6) after sowingDate.
+ * Returns "" when valid or an inline error message string when invalid.
+ */
+export function validateMinHarvestDuration(sowingDate, harvestDate, minMonths = 6) {
+  if (!sowingDate || !harvestDate) return "";
+  if (harvestDate < sowingDate) {
+    return "Harvest date cannot be before sowing date. Please select minimum 6 to 8 months.";
+  }
+  const minDate = addMonthsToISODate(sowingDate, minMonths);
+  if (minDate && harvestDate < minDate) {
+    return `Please select minimum 6 to 8 months between sowing and harvest date (earliest: ${minDate}).`;
+  }
+  return "";
+}
+
+/**
  * Validates a form values object against per-field validation rules.
  *
  * Supported rules per field:

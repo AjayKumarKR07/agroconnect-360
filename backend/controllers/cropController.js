@@ -2,6 +2,39 @@ const Crop = require("../models/Crop");
 const cloudinary = require("../config/cloudinary");
 const escapeRegex = require("../utils/escapeRegex");
 
+function addMonthsUTC(dateInput, months) {
+  const d = new Date(dateInput);
+  if (Number.isNaN(d.getTime())) return null;
+  const year = d.getUTCFullYear();
+  const month = d.getUTCMonth();
+  const day = d.getUTCDate();
+  const total = month + months;
+  const targetYear = year + Math.floor(total / 12);
+  const targetMonth = ((total % 12) + 12) % 12;
+  const lastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(targetYear, targetMonth, Math.min(day, lastDay)));
+}
+
+function getDateRangeError(sowingVal, harvestVal) {
+  if (!sowingVal && !harvestVal) return "";
+  if ((sowingVal && !harvestVal) || (!sowingVal && harvestVal)) {
+    return "Both sowing date and harvest date are required";
+  }
+  const sow = new Date(sowingVal);
+  const harv = new Date(harvestVal);
+  if (Number.isNaN(sow.getTime()) || Number.isNaN(harv.getTime())) {
+    return "Please provide valid sowing and harvest dates";
+  }
+  if (harv < sow) {
+    return "Harvest date cannot be before sowing date";
+  }
+  const minHarvest = addMonthsUTC(sow, 6);
+  if (minHarvest && harv < minHarvest) {
+    return "Please select minimum 6 to 8 months between sowing date and harvest date";
+  }
+  return "";
+}
+
 
 const uploadToCloudinary = (fileBuffer) => {
   return new Promise((resolve, reject) => {
@@ -75,6 +108,14 @@ const createCrop = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Please fill all required fields (name, category, quantity > 0, price > 0, and location)",
+      });
+    }
+
+    const dateErr = getDateRangeError(sowingDate, harvestDate);
+    if (dateErr) {
+      return res.status(400).json({
+        success: false,
+        message: dateErr,
       });
     }
 
@@ -273,10 +314,11 @@ const updateCrop = async (req, res) => {
       }
     }
 
-    if (crop.sowingDate && crop.harvestDate && new Date(crop.harvestDate) < new Date(crop.sowingDate)) {
+    const dateErr = getDateRangeError(crop.sowingDate, crop.harvestDate);
+    if (dateErr) {
       return res.status(400).json({
         success: false,
-        message: "Harvest date cannot be before sowing date",
+        message: dateErr,
       });
     }
 

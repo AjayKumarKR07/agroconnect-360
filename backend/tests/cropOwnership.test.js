@@ -238,6 +238,26 @@ describe("PUT /api/crops/:id — validation & image upload", () => {
 
     expect(badDates.status).toBe(400);
     expect(badDates.body.message).toMatch(/harvest date/i);
+
+    const shortDuration = await request(app)
+      .put(`/api/crops/${CROP_ID}`)
+      .set("Authorization", "Bearer token")
+      .field("sowingDate", "2026-06-01")
+      .field("harvestDate", "2026-08-01");
+
+    expect(shortDuration.status).toBe(400);
+    expect(shortDuration.body.message).toMatch(/minimum 6 to 8 months/i);
+
+    const validDurationCrop = mockCrop(FARMER_ID);
+    Crop.findOne = jest.fn().mockResolvedValue(validDurationCrop);
+    const validDuration = await request(app)
+      .put(`/api/crops/${CROP_ID}`)
+      .set("Authorization", "Bearer token")
+      .field("sowingDate", "2026-06-01")
+      .field("harvestDate", "2026-12-15");
+
+    expect(validDuration.status).toBe(200);
+    expect(validDurationCrop.save).toHaveBeenCalled();
   });
 
   test("400 — Multer rejects invalid non-image file types with JSON error", async () => {

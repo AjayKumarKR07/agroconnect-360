@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { API_URL } from "../../config/api";
 import { DS } from "../../styles/ds";
-import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../../utils/formValidation";
-import { Edit3, AlertTriangle, FileText, Camera, Save, ArrowLeft, X, Loader2 } from "lucide-react";
+import { validateFields, focusFirstInvalidField, handleEnterNextField, addMonthsToISODate, validateMinHarvestDuration } from "../../utils/formValidation";
+import { Edit3, AlertTriangle, FileText, Camera, Save, ArrowLeft, X, Loader2, Calendar } from "lucide-react";
 
 const CATEGORIES = ["Vegetables","Fruits","Grains","Pulses","Oilseeds","Spices","Flowers","Other"];
 const UNITS = ["kg","quintal","ton"];
 const STATUSES = ["growing","ready","listed","sold"];
-const REQUIRED_KEYS = ["name", "category", "quantity", "unit", "price", "location"];
+const REQUIRED_KEYS = ["name", "category", "quantity", "unit", "price", "location", "sowingDate", "harvestDate"];
 
 export default function EditCrop() {
   const navigate = useNavigate();
@@ -39,8 +39,15 @@ export default function EditCrop() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setForm((p) => ({ ...p, [name]: value }));
-    if (fieldErrors[name]) setFieldErrors((prev) => ({ ...prev, [name]: "" }));
+    const nextForm = { ...form, [name]: value };
+    setForm(nextForm);
+    setFieldErrors((prev) => {
+      const updated = { ...prev, [name]: "" };
+      if ((name === "sowingDate" || name === "harvestDate") && nextForm.sowingDate && nextForm.harvestDate) {
+        updated.harvestDate = validateMinHarvestDuration(nextForm.sowingDate, nextForm.harvestDate, 6);
+      }
+      return updated;
+    });
     if (error) setError("");
   };
 
@@ -77,11 +84,10 @@ export default function EditCrop() {
       unit:     { required: "Please select a unit" },
       price:    { required: "Please fill in this field", positiveNumber: "Price must be greater than 0" },
       location: { required: "Please fill in this field" },
+      sowingDate: { required: "Please select a sowing date" },
       harvestDate: {
-        custom: (val, all) =>
-          val && all.sowingDate && val < all.sowingDate
-            ? "Harvest date cannot be before sowing date"
-            : "",
+        required: "Please select a harvest date",
+        custom: (val, all) => validateMinHarvestDuration(all.sowingDate, val, 6),
       },
     });
 
@@ -209,18 +215,44 @@ export default function EditCrop() {
                   {fieldErrors.location && <div className="field-error-text">{fieldErrors.location}</div>}
                 </div>
                 <div className="form-group">
-                  <label className="field-label">Sowing Date</label>
-                  <input name="sowingDate" type="date" value={form.sowingDate} onChange={handleChange} className="field-input" />
+                  <label className="field-label">Sowing Date *</label>
+                  <input name="sowingDate" type="date" value={form.sowingDate} onChange={handleChange} className={`field-input${fieldErrors.sowingDate ? " field-input-error" : ""}`} />
+                  {fieldErrors.sowingDate && <div className="field-error-text">{fieldErrors.sowingDate}</div>}
                 </div>
                 <div className="form-group">
-                  <label className="field-label">Harvest Date</label>
-                  <input name="harvestDate" type="date" value={form.harvestDate} onChange={handleChange} className={`field-input${fieldErrors.harvestDate ? " field-input-error" : ""}`} />
+                  <label className="field-label">Harvest Date *</label>
+                  <input
+                    name="harvestDate"
+                    type="date"
+                    min={addMonthsToISODate(form.sowingDate, 6) || undefined}
+                    value={form.harvestDate}
+                    onChange={handleChange}
+                    className={`field-input${fieldErrors.harvestDate ? " field-input-error" : ""}`}
+                  />
+                  {form.sowingDate && !fieldErrors.harvestDate && (
+                    <div style={{ fontSize: 11.5, color: "#64748b", marginTop: 2 }}>
+                      Minimum harvest date (6+ months): {addMonthsToISODate(form.sowingDate, 6)}
+                    </div>
+                  )}
                   {fieldErrors.harvestDate && <div className="field-error-text">{fieldErrors.harvestDate}</div>}
                 </div>
                 <div className="form-group full">
                   <label className="field-label">Description</label>
                   <textarea name="description" rows={4} value={form.description} onChange={handleChange} className="field-input" style={{ resize: "vertical" }} />
                 </div>
+              </div>
+              <div style={{ marginTop: 20, padding: "16px 18px", borderRadius: 12, background: "#f0fdf4", border: "1px solid #bbf7d0", color: "#1e293b" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 700, color: "#15803d", marginBottom: 6 }}>
+                  <Calendar size={16} color="#16a34a" /> Harvest Duration Note (Minimum 6 to 8 Months)
+                </div>
+                <p style={{ fontSize: 13, color: "#475569", lineHeight: 1.6, margin: 0 }}>
+                  Both <strong>Sowing Date</strong> and <strong>Harvest Date</strong> are required. Short durations such as 2 months are not permitted — please select a minimum duration of <strong>6 to 8 months</strong> across all crop types:
+                </p>
+                <ul style={{ margin: "8px 0 0 18px", padding: 0, fontSize: 12.5, color: "#475569", lineHeight: 1.7 }}>
+                  <li><strong>Fruits</strong> (e.g., Apple, Mango, Banana, Guava): minimum 6 to 8 months</li>
+                  <li><strong>Vegetables</strong> (e.g., Tomato, Onion, Potato, Chilli): minimum 6 to 8 months</li>
+                  <li><strong>Grains, Pulses, Oilseeds &amp; All Crops</strong> (e.g., Rice, Wheat, Groundnut, Spices): minimum 6 to 8 months</li>
+                </ul>
               </div>
             </div>
 

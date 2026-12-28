@@ -4,6 +4,8 @@ import {
   validateFields,
   focusFirstInvalidField,
   handleEnterNextField,
+  addMonthsToISODate,
+  validateMinHarvestDuration,
 } from "../src/utils/formValidation.js";
 
 describe("formValidation utility", () => {
@@ -131,5 +133,16 @@ describe("formValidation utility", () => {
 
     assert.equal(defaultPrevented, true);
     assert.equal(nextFocused, true);
+  });
+
+  it("enforces minimum 6 to 8 months harvest duration with month-end clamping", () => {
+    assert.equal(addMonthsToISODate("2026-06-01", 6), "2026-12-01");
+    assert.equal(addMonthsToISODate("2026-08-31", 6), "2027-02-28");
+
+    const twoMonthsErr = validateMinHarvestDuration("2026-06-01", "2026-08-01", 6);
+    assert.match(twoMonthsErr, /minimum 6 to 8 months/i);
+
+    assert.equal(validateMinHarvestDuration("2026-06-01", "2026-12-01", 6), "");
+    assert.equal(validateMinHarvestDuration("2026-06-01", "2027-02-27", 6), "");
   });
 });
