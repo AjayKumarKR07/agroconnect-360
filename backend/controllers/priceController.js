@@ -20,18 +20,28 @@ const {
 } = require("../utils/indiaData");
 
 const KAGGLE_CATALOG = require("../utils/kaggleCatalog.json");
-const escapeRegex = require("../utils/escapeRegex");
+const {
+  EXCLUDED_STATE_REGEXES,
+  isExcludedState,
+  canonicalizeState,
+  canonicalizeDistrict,
+  getStateAliases,
+  getDistrictAliases,
+  buildFlexibleRegex,
+  buildRegexListFilter,
+  dedupeStates,
+  dedupeDistricts,
+  dedupeCleanList,
+  kaggleStatesClean,
+  kaggleDistrictsClean,
+  kaggleMarketsClean,
+  kaggleCommoditiesClean,
+} = require("../utils/catalogNormalizer");
 
-// Helper: lookup in kaggle catalog case-insensitively
-const kLookup = (obj, key) => {
-  if (!obj || !key) return null;
-  const k = Object.keys(obj).find(k => k.toLowerCase() === key.toLowerCase());
-  return k ? obj[k] : null;
-};
-const kaggleStates = () => Object.keys(KAGGLE_CATALOG).sort((a,b)=>a.localeCompare(b));
-const kaggleDistricts = (state) => { const s = kLookup(KAGGLE_CATALOG, state); return s ? Object.keys(s).sort((a,b)=>a.localeCompare(b)) : []; };
-const kaggleMarkets = (state, district) => { const s = kLookup(KAGGLE_CATALOG, state); const d = s ? kLookup(s, district) : null; return d ? Object.keys(d).sort((a,b)=>a.localeCompare(b)) : []; };
-const kaggleCommodities = (state, district, market) => { const s = kLookup(KAGGLE_CATALOG, state); const d = s ? kLookup(s, district) : null; const m = d ? kLookup(d, market) : null; return m ? [...m].sort((a,b)=>a.localeCompare(b)) : []; };
+const kaggleStates = () => kaggleStatesClean(KAGGLE_CATALOG);
+const kaggleDistricts = (state) => kaggleDistrictsClean(KAGGLE_CATALOG, state);
+const kaggleMarkets = (state, district) => kaggleMarketsClean(KAGGLE_CATALOG, state, district);
+const kaggleCommodities = (state, district, market) => kaggleCommoditiesClean(KAGGLE_CATALOG, state, district, market);
 
 const {
   generateDynamicPrediction,
@@ -701,12 +711,7 @@ const getPriceStates = async (
       );
 
     const cleanedStates =
-      states
-        .filter(Boolean)
-        .sort(
-          (a, b) =>
-            a.localeCompare(b)
-        );
+      dedupeStates(states);
 
     return res
       .status(200)
@@ -765,22 +770,27 @@ const getPriceDistricts =
           });
       }
 
-      const districts =
-        await MarketPrice.distinct(
-          "district",
-          {
-            state,
-          }
-        );
+      const stateFilter =
+        buildRegexListFilter(
+          getStateAliases(state)
+        ) || state;
 
-      const cleanedDistricts =
-        districts
-          .filter(Boolean)
-          .sort(
-            (a, b) =>
-              a.localeCompare(
-                b
-              )
+    const districts =
+      isExcludedState(state)
+        ? []
+        : await MarketPrice.distinct(
+            "district",
+            {
+              state: stateFilter,
+            }
+          );
+
+    const cleanedDistricts =
+      isExcludedState(state)
+        ? []
+        : dedupeDistricts(
+            state,
+            districts
           );
 
       return res
@@ -846,24 +856,26 @@ const getPriceMarkets =
           });
       }
 
+      const stateFilter =
+        buildRegexListFilter(
+          getStateAliases(state)
+        ) || state;
+      const districtFilter =
+        buildRegexListFilter(
+          getDistrictAliases(state, district)
+        ) || district;
+
       const markets =
         await MarketPrice.distinct(
           "market",
           {
-            state,
-            district,
+            state: stateFilter,
+            district: districtFilter,
           }
         );
 
       const cleanedMarkets =
-        markets
-          .filter(Boolean)
-          .sort(
-            (a, b) =>
-              a.localeCompare(
-                b
-              )
-          );
+        dedupeCleanList(markets);
 
       return res
         .status(200)
@@ -931,25 +943,29 @@ const getPriceCommodities =
           });
       }
 
+      const stateFilter =
+        buildRegexListFilter(
+          getStateAliases(state)
+        ) || state;
+      const districtFilter =
+        buildRegexListFilter(
+          getDistrictAliases(state, district)
+        ) || district;
+      const marketFilter =
+        buildFlexibleRegex(market) || market;
+
       const commodities =
         await MarketPrice.distinct(
           "commodity",
           {
-            state,
-            district,
-            market,
+            state: stateFilter,
+            district: districtFilter,
+            market: marketFilter,
           }
         );
 
       const cleanedCommodities =
-        commodities
-          .filter(Boolean)
-          .sort(
-            (a, b) =>
-              a.localeCompare(
-                b
-              )
-          );
+        dedupeCleanList(commodities);
 
       return res
         .status(200)
@@ -994,9 +1010,7 @@ const getPriceCommodities =
 const getCatalogStates = async (req, res) => {
   try {
     const localStates = await getLocalStates();
-    const allStates = [...new Set([...localStates, ...ALL_INDIA_STATES, ...kaggleStates()])].sort((a, b) =>
-      a.localeCompare(b)
-    );
+    const allStates = dedupeStates([...localStates, ...ALL_INDIA_STATES, ...kaggleStates()]);
 
     return res.status(200).json({
       success: true,
@@ -1031,23 +1045,31 @@ const getCatalogDistricts = async (req, res) => {
       });
     }
 
-    let districts = [];
-    try {
-      const result = await getHybridDistricts(state);
-      districts = result.districts || [];
-    } catch (e) {
-      console.log(`Hybrid districts check failed for ${state}, using defaults`);
+    const canonState = canonicalizeState(state);
+    if (isExcludedState(canonState)) {
+      return res.status(200).json({
+        success: true,
+        state: canonState,
+        count: 0,
+        districts: [],
+      });
     }
 
-    const popular = POPULAR_DISTRICTS[state] || [];
-    const fromKaggle = kaggleDistricts(state);
-    const combinedDistricts = [...new Set([...districts, ...popular, ...fromKaggle])].sort((a, b) =>
-      a.localeCompare(b)
-    );
+    let districts = [];
+    try {
+      const result = await getHybridDistricts(canonState);
+      districts = result.districts || [];
+    } catch (e) {
+      console.log(`Hybrid districts check failed for ${canonState}, using defaults`);
+    }
+
+    const popular = POPULAR_DISTRICTS[canonState] || [];
+    const fromKaggle = kaggleDistricts(canonState);
+    const combinedDistricts = dedupeDistricts(canonState, [...districts, ...popular, ...fromKaggle]);
 
     return res.status(200).json({
       success: true,
-      state,
+      state: canonState,
       count: combinedDistricts.length,
       districts: combinedDistricts,
     });
@@ -1076,23 +1098,35 @@ const getCatalogMarkets = async (req, res) => {
       return res.status(400).json({ success: false, message: "State and district are required" });
     }
 
+    const canonState = canonicalizeState(state);
+    if (isExcludedState(canonState)) {
+      return res.status(200).json({
+        success: true,
+        state: canonState,
+        district,
+        count: 0,
+        markets: [],
+      });
+    }
+    const canonDistrict = canonicalizeDistrict(canonState, district);
+
     let markets = [];
     try {
-      const result = await getHybridMarkets(state, district);
+      const result = await getHybridMarkets(canonState, canonDistrict);
       markets = result.markets || [];
     } catch (e) {
-      console.log(`Hybrid markets failed for ${state}/${district}`);
+      console.log(`Hybrid markets failed for ${canonState}/${canonDistrict}`);
     }
 
     // Fallback: Kaggle CSV catalog
-    const fromKaggle = kaggleMarkets(state, district);
-    const combined = [...new Set([...markets, ...fromKaggle])].sort((a,b)=>a.localeCompare(b));
+    const fromKaggle = kaggleMarkets(canonState, canonDistrict);
+    const combined = dedupeCleanList([...markets, ...fromKaggle]);
 
     return res.status(200).json({
       success: true,
       source: combined.length > markets.length ? "mongodb+kaggle" : "mongodb",
-      state,
-      district,
+      state: canonState,
+      district: canonDistrict,
       count: combined.length,
       markets: combined,
     });
@@ -1118,23 +1152,36 @@ const getCatalogCommodities = async (req, res) => {
       return res.status(400).json({ success: false, message: "State, district and market are required" });
     }
 
+    const canonState = canonicalizeState(state);
+    if (isExcludedState(canonState)) {
+      return res.status(200).json({
+        success: true,
+        state: canonState,
+        district,
+        market,
+        count: 0,
+        commodities: [],
+      });
+    }
+    const canonDistrict = canonicalizeDistrict(canonState, district);
+
     let commodities = [];
     try {
-      const result = await getHybridCommodities(state, district, market);
+      const result = await getHybridCommodities(canonState, canonDistrict, market);
       commodities = result.commodities || [];
     } catch (e) {
-      console.log(`Hybrid commodities failed for ${state}/${district}/${market}`);
+      console.log(`Hybrid commodities failed for ${canonState}/${canonDistrict}/${market}`);
     }
 
     // Fallback: Kaggle CSV catalog
-    const fromKaggle = kaggleCommodities(state, district, market);
-    const combined = [...new Set([...commodities, ...fromKaggle])].sort((a,b)=>a.localeCompare(b));
+    const fromKaggle = kaggleCommodities(canonState, canonDistrict, market);
+    const combined = dedupeCleanList([...commodities, ...fromKaggle]);
 
     return res.status(200).json({
       success: true,
       source: combined.length > commodities.length ? "mongodb+kaggle" : "mongodb",
-      state,
-      district,
+      state: canonState,
+      district: canonDistrict,
       market,
       count: combined.length,
       commodities: combined,
@@ -1167,9 +1214,20 @@ const getDistrictInsights = async (req, res) => {
       });
     }
 
+    if (isExcludedState(state)) {
+      return res.status(200).json({
+        success: true,
+        highest: [],
+        lowest: [],
+      });
+    }
+
+    const stateFilter = buildRegexListFilter(getStateAliases(state)) || state;
+    const districtFilter = buildRegexListFilter(getDistrictAliases(state, district)) || district;
+
     let prices = await MarketPrice.find({
-      state,
-      district,
+      state: stateFilter,
+      district: districtFilter,
     }).lean();
 
     // Live Fallback to data.gov.in if local DB has no records for this state & district
@@ -1291,10 +1349,23 @@ const getMarketTrends = async (req, res) => {
 
     const { state, district } = req.query;
 
-    // Build a base match stage for filtering
+    if (state && isExcludedState(state)) {
+      return res.status(200).json({
+        success: true,
+        topHighest: [],
+        topLowest: [],
+        commodityAverage: [],
+        marketStats: [],
+        districtStats: [],
+        latestPrices: [],
+      });
+    }
+
+    // Build a base match stage for filtering across canonical & legacy aliases
     const baseMatch = {};
-    if (state) baseMatch.state = { $regex: new RegExp(`^${escapeRegex(state)}$`, "i") };
-    if (district) baseMatch.district = { $regex: new RegExp(`^${escapeRegex(district)}$`, "i") };
+    if (state) baseMatch.state = buildRegexListFilter(getStateAliases(state));
+    else baseMatch.state = { $nin: EXCLUDED_STATE_REGEXES };
+    if (district) baseMatch.district = buildRegexListFilter(getDistrictAliases(state, district));
     const matchStage = Object.keys(baseMatch).length > 0 ? [{ $match: baseMatch }] : [];
 
     // Top Highest Price Crops

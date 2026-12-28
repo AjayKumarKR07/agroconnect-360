@@ -29,14 +29,7 @@ const ALL_INDIA_STATES = [
   "Uttar Pradesh",
   "Uttarakhand",
   "West Bengal",
-  "Andaman and Nicobar Islands",
-  "Chandigarh",
-  "Dadra and Nagar Haveli and Daman and Diu",
-  "Delhi",
-  "Jammu and Kashmir",
-  "Ladakh",
-  "Lakshadweep",
-  "Puducherry"
+  "Delhi"
 ];
 
 const POPULAR_DISTRICTS = {
@@ -218,32 +211,9 @@ const POPULAR_DISTRICTS = {
     "Murshidabad", "Nadia", "North 24 Parganas", "Paschim Bardhaman", "Paschim Medinipur", 
     "Purba Bardhaman", "Purba Medinipur", "Purulia", "South 24 Parganas", "Uttar Dinajpur"
   ],
-  "Andaman and Nicobar Islands": [
-    "Nicobar", "North and Middle Andaman", "South Andaman"
-  ],
-  "Chandigarh": [
-    "Chandigarh"
-  ],
-  "Dadra and Nagar Haveli and Daman and Diu": [
-    "Dadra and Nagar Haveli", "Daman", "Diu"
-  ],
   "Delhi": [
     "Central Delhi", "East Delhi", "New Delhi", "North Delhi", "North East Delhi", 
     "North West Delhi", "Shahdara", "South Delhi", "South East Delhi", "South West Delhi", "West Delhi"
-  ],
-  "Jammu and Kashmir": [
-    "Anantnag", "Bandipora", "Baramulla", "Budgam", "Doda", "Ganderbal", "Jammu", 
-    "Kathua", "Kishtwar", "Kulgam", "Kupwara", "Poonch", "Pulwama", "Rajouri", 
-    "Ramban", "Reasi", "Samba", "Shopian", "Srinagar", "Udhampur"
-  ],
-  "Ladakh": [
-    "Kargil", "Leh"
-  ],
-  "Lakshadweep": [
-    "Lakshadweep"
-  ],
-  "Puducherry": [
-    "Karaikal", "Mahe", "Puducherry", "Yanam"
   ]
 };
 

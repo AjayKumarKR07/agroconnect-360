@@ -24,7 +24,8 @@ import {
 
 const user = JSON.parse(localStorage.getItem("agroconnect_user") || "{}");
 
-const INDIAN_STATES = ["Andhra Pradesh","Arunachal Pradesh","Assam","Bihar","Chhattisgarh","Goa","Gujarat","Haryana","Himachal Pradesh","Jharkhand","Karnataka","Kerala","Madhya Pradesh","Maharashtra","Manipur","Meghalaya","Mizoram","Nagaland","Odisha","Punjab","Rajasthan","Sikkim","Tamil Nadu","Telangana","Tripura","Uttar Pradesh","Uttarakhand","West Bengal","Delhi","Chandigarh","Jammu & Kashmir"];
+import { ALL_INDIA_STATES } from "../../utils/indiaData";
+const INDIAN_STATES = ALL_INDIA_STATES;
 
 export default function UserCart() {
   const navigate = useNavigate();

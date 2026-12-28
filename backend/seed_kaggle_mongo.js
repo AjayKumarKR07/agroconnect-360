@@ -199,8 +199,10 @@ async function main() {
     const commodity = (row.commodity || "").trim();
     const variety   = titleCase(row.variety || "Other");
 
-    // Skip rows with missing core fields or corrupted NaN state
-    if (!state || state.toLowerCase() === "nan" || !district || !commodity) { totalSkipped++; continue; }
+const { isExcludedState } = require("./utils/catalogNormalizer");
+
+// Skip rows with missing core fields, corrupted NaN state, or excluded regions
+if (!state || state.toLowerCase() === "nan" || isExcludedState(state) || !district || !commodity) { totalSkipped++; continue; }
 
     const modalPrice = toNum(row.modalPrice);
     const minPrice   = toNum(row.minPrice)   ?? modalPrice;

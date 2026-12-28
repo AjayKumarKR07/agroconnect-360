@@ -7,6 +7,12 @@ const {
 } = require("./historicalMandiService");
 
 const MarketPrice = require("../models/MarketPrice");
+const {
+  getStateAliases,
+  getDistrictAliases,
+  buildFlexibleRegex,
+  buildRegexListFilter,
+} = require("../utils/catalogNormalizer");
 
 
 const MIN_RECORDS = 10;
@@ -254,18 +260,19 @@ const generateDynamicPrediction = async ({
   commodity,
   days = 7,
 }) => {
+  const mongoQuery = {
+    state: buildRegexListFilter(getStateAliases(state)) || state,
+    district: buildRegexListFilter(getDistrictAliases(state, district)) || district,
+    market: buildFlexibleRegex(market) || market,
+    commodity: buildFlexibleRegex(commodity) || commodity,
+  };
 
   // ----------------------------------------
   // 1. GET HISTORY FROM MONGODB
   // ----------------------------------------
 
   let records =
-  await MarketPrice.find({
-    state,
-    district,
-    market,
-    commodity,
-  })
+  await MarketPrice.find(mongoQuery)
     .sort({
       arrivalDate: 1,
     })
@@ -542,12 +549,7 @@ markAsRefreshed(
   // ========================================
 
   records =
-    await MarketPrice.find({
-      state,
-      district,
-      market,
-      commodity,
-    })
+    await MarketPrice.find(mongoQuery)
       .sort({
         arrivalDate: 1,
       })

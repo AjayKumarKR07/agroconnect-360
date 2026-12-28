@@ -13,6 +13,12 @@ const {
   "./mandiCatalogSyncService"
 );
 
+const {
+  dedupeStates,
+  dedupeDistricts,
+  dedupeCleanList,
+} = require("../utils/catalogNormalizer");
+
 const MandiCatalogSyncStatus = require(
   "../models/MandiCatalogSyncStatus"
 );
@@ -275,24 +281,13 @@ console.log(
 
 const uniqueSorted = (
   records,
-  field
+  field,
+  state = ""
 ) => {
-  return [
-    ...new Set(
-      records
-        .map(
-          (record) =>
-            record[field]
-        )
-        .filter(Boolean)
-        .map(
-          (value) =>
-            String(value).trim()
-        )
-    ),
-  ].sort((a, b) =>
-    a.localeCompare(b)
-  );
+  const values = records.map((record) => record[field]).filter(Boolean);
+  if (field === "State") return dedupeStates(values);
+  if (field === "District" && state) return dedupeDistricts(state, values);
+  return dedupeCleanList(values);
 };
 
 
@@ -368,7 +363,8 @@ const getGovernmentDistricts =
     const districts =
       uniqueSorted(
         data.records || [],
-        "District"
+        "District",
+        state
       );
 
     setCached(

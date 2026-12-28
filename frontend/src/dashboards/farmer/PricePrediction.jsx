@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AreaChart,
   Area,
@@ -11,11 +11,13 @@ import {
 import { Bot, BarChart3, TrendingUp, TrendingDown, ArrowRight, AlertTriangle, Clock, Sparkles, Cpu } from "lucide-react";
 import { DS } from "../../styles/ds";
 import { API_URL } from "../../config/api";
+import { validateFields, focusFirstInvalidField } from "../../utils/formValidation";
 
 const API_BASE = `${API_URL}/api`;
 
 export default function PricePrediction() {
   const token = localStorage.getItem("agroconnect_token");
+  const formRef = useRef(null);
 
   // Selection states
   const [states, setStates] = useState([]);
@@ -36,6 +38,7 @@ export default function PricePrediction() {
   const [loading, setLoading] = useState(false);
   const [optionsLoading, setOptionsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [hasSearched, setHasSearched] = useState(false);
 
   const apiGet = async (url) => {
@@ -49,63 +52,111 @@ export default function PricePrediction() {
 
   // Load States
   useEffect(() => {
+    let cancelled = false;
     setOptionsLoading(true);
     apiGet("/prices/catalog/states")
       .then((d) => {
-        setStates(d.states || []);
-        if (!state && d.states?.length > 0) setState(d.states[0]);
+        if (cancelled) return;
+        const list = d.states || [];
+        setStates(list);
+        if (!state && list.length > 0) setState(list[0]);
       })
-      .catch((e) => setError(e.message))
-      .finally(() => setOptionsLoading(false));
+      .catch((e) => { if (!cancelled) setError(e.message); })
+      .finally(() => { if (!cancelled) setOptionsLoading(false); });
+    return () => { cancelled = true; };
   }, []);
 
   // Load Districts when State changes
   useEffect(() => {
     if (!state) { setDistricts([]); return; }
+    let cancelled = false;
     apiGet(`/prices/catalog/districts?state=${encodeURIComponent(state)}`)
       .then((d) => {
-        setDistricts(d.districts || []);
+        if (cancelled) return;
+        const list = d.districts || [];
+        setDistricts(list);
+        setDistrict((prev) => (prev && list.includes(prev) ? prev : ""));
       })
-      .catch(() => setDistricts([]));
+      .catch(() => { if (!cancelled) setDistricts([]); });
+    return () => { cancelled = true; };
   }, [state]);
 
   // Load Markets when District changes
   useEffect(() => {
     if (!state || !district) { setMarkets([]); return; }
+    let cancelled = false;
     apiGet(`/prices/catalog/markets?state=${encodeURIComponent(state)}&district=${encodeURIComponent(district)}`)
       .then((d) => {
-        setMarkets(d.markets || ["Bangarpet", "Kolar", "Central Market"]);
+        if (cancelled) return;
+        const list = d.markets?.length ? d.markets : [`${district} Main APMC`];
+        setMarkets(list);
+        setMarket((prev) => (prev && list.includes(prev) ? prev : (list[0] || "")));
       })
-      .catch(() => setMarkets(["Bangarpet", "Kolar", "Central Market"]));
+      .catch(() => {
+        if (cancelled) return;
+        const fallback = [`${district} Main APMC`];
+        setMarkets(fallback);
+        setMarket(fallback[0]);
+      });
+    return () => { cancelled = true; };
   }, [state, district]);
 
   // Load Commodities when Market changes
   useEffect(() => {
-    if (!state || !district) { setCommodities([]); return; }
-    const mkt = market || "Bangarpet";
-    apiGet(`/prices/catalog/commodities?state=${encodeURIComponent(state)}&district=${encodeURIComponent(district)}&market=${encodeURIComponent(mkt)}`)
+    if (!state || !district || !market) { setCommodities([]); return; }
+    let cancelled = false;
+    apiGet(`/prices/catalog/commodities?state=${encodeURIComponent(state)}&district=${encodeURIComponent(district)}&market=${encodeURIComponent(market)}`)
       .then((d) => {
-        setCommodities(d.commodities || ["Tomato", "Potato", "Onion", "Green Chilli", "Mango", "Beans"]);
+        if (cancelled) return;
+        const list = d.commodities?.length ? d.commodities : ["Tomato", "Potato", "Onion", "Rice", "Wheat"];
+        setCommodities(list);
+        setCommodity((prev) => (prev && list.includes(prev) ? prev : (list[0] || "")));
       })
-      .catch(() => setCommodities(["Tomato", "Potato", "Onion", "Green Chilli", "Mango", "Beans"]));
+      .catch(() => {
+        if (cancelled) return;
+        const fallback = ["Tomato", "Potato", "Onion", "Rice", "Wheat"];
+        setCommodities(fallback);
+        setCommodity((prev) => (prev && fallback.includes(prev) ? prev : fallback[0]));
+      });
+    return () => { cancelled = true; };
   }, [state, district, market]);
 
-  const handleStateChange = (v) => { setState(v); setDistrict(""); setMarket(""); setCommodity(""); };
-  const handleDistrictChange = (v) => { setDistrict(v); setMarket(""); setCommodity(""); };
+  const handleStateChange = (v) => {
+    setState(v); setDistrict(""); setMarket(""); setCommodity("");
+    setFieldErrors((p) => ({ ...p, state: "", district: "", market: "", commodity: "" }));
+    if (error) setError("");
+  };
+  const handleDistrictChange = (v) => {
+    setDistrict(v); setMarket(""); setCommodity("");
+    setFieldErrors((p) => ({ ...p, district: "", market: "", commodity: "" }));
+    if (error) setError("");
+  };
 
   const handlePredict = async (e) => {
     if (e) e.preventDefault();
-    if (!state || !district) {
-      setError("Please select both State and District.");
+    const { valid, errors, firstInvalidKey } = validateFields(
+      { state, district, market, commodity },
+      {
+        state: { required: "Please select a state" },
+        district: { required: "Please select a district" },
+        market: { required: "Please select a market / APMC" },
+        commodity: { required: "Please select a commodity" },
+      }
+    );
+    if (!valid) {
+      setFieldErrors(errors);
+      setError(errors[firstInvalidKey] || "Please select State, District, Market and Commodity.");
+      focusFirstInvalidField(formRef.current, firstInvalidKey);
       return;
     }
+    setFieldErrors({});
     setLoading(true);
     setError("");
     setHasSearched(true);
     setPrediction(null);
 
-    const mkt = market || "Bangarpet";
-    const cmd = commodity || "Tomato";
+    const mkt = market;
+    const cmd = commodity;
 
     try {
       // 1. Fetch ML Price Forecast
@@ -182,47 +233,53 @@ export default function PricePrediction() {
       <div className="card" style={{ marginBottom: 24 }}>
         <div className="card-title" style={{ marginBottom: 4 }}><Bot size={15} strokeWidth={1.75} style={{ marginRight: 6, color: "#16a34a", verticalAlign: "middle" }} />Configure Prediction Model</div>
         <div className="card-sub" style={{ marginBottom: 20 }}>Select State, District, Market & Commodity to run real-time price forecasting.</div>
-        <form onSubmit={handlePredict}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14, alignItems: "flex-end" }}>
+        <form ref={formRef} onSubmit={handlePredict} noValidate>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14, alignItems: "start" }}>
             <div>
               <label className="field-label">State</label>
-              <select className="field-input field-select" value={state} onChange={(e) => handleStateChange(e.target.value)} disabled={optionsLoading}>
+              <select name="state" className={`field-input field-select${fieldErrors.state ? " field-input-error" : ""}`} value={state} onChange={(e) => handleStateChange(e.target.value)} disabled={optionsLoading}>
                 <option value="">{optionsLoading ? "Loading…" : "Select State"}</option>
                 {states.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
+              {fieldErrors.state && <div className="field-error-text">{fieldErrors.state}</div>}
             </div>
             <div>
               <label className="field-label">District</label>
-              <select className="field-input field-select" value={district} onChange={(e) => handleDistrictChange(e.target.value)} disabled={!state}>
+              <select name="district" className={`field-input field-select${fieldErrors.district ? " field-input-error" : ""}`} value={district} onChange={(e) => handleDistrictChange(e.target.value)} disabled={!state}>
                 <option value="">{!state ? "Select State first" : "Select District"}</option>
                 {districts.map((d) => <option key={d} value={d}>{d}</option>)}
               </select>
+              {fieldErrors.district && <div className="field-error-text">{fieldErrors.district}</div>}
             </div>
             <div>
               <label className="field-label">Market / APMC</label>
-              <select className="field-input field-select" value={market} onChange={(e) => setMarket(e.target.value)}>
-                <option value="">Select Market</option>
+              <select name="market" className={`field-input field-select${fieldErrors.market ? " field-input-error" : ""}`} value={market} onChange={(e) => { setMarket(e.target.value); setCommodity(""); setFieldErrors((p) => ({ ...p, market: "", commodity: "" })); }} disabled={!district}>
+                <option value="">{!district ? "Select District first" : "Select Market"}</option>
                 {markets.map((m) => <option key={m} value={m}>{m}</option>)}
               </select>
+              {fieldErrors.market && <div className="field-error-text">{fieldErrors.market}</div>}
             </div>
             <div>
               <label className="field-label">Commodity</label>
-              <select className="field-input field-select" value={commodity} onChange={(e) => setCommodity(e.target.value)}>
-                <option value="">Select Commodity</option>
+              <select name="commodity" className={`field-input field-select${fieldErrors.commodity ? " field-input-error" : ""}`} value={commodity} onChange={(e) => { setCommodity(e.target.value); setFieldErrors((p) => ({ ...p, commodity: "" })); }} disabled={!market}>
+                <option value="">{!market ? "Select Market first" : "Select Commodity"}</option>
                 {commodities.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
+              {fieldErrors.commodity && <div className="field-error-text">{fieldErrors.commodity}</div>}
             </div>
             <div>
               <label className="field-label">Forecast Horizon</label>
-              <select className="field-input field-select" value={forecastDays} onChange={(e) => setForecastDays(Number(e.target.value))}>
+              <select name="forecastDays" className="field-input field-select" value={forecastDays} onChange={(e) => setForecastDays(Number(e.target.value))}>
                 <option value={7}>7 Days Forecast</option>
                 <option value={14}>14 Days Forecast</option>
                 <option value={30}>30 Days Forecast</option>
               </select>
             </div>
-            <button type="submit" className="btn-green" disabled={!state || !district || loading} style={{ height: 46 }}>
-              {loading ? <span style={{ width: 18, height: 18, border: "2px solid rgba(255,255,255,0.3)", borderTopColor: "#fff", borderRadius: "50%", animation: "spin 0.7s linear infinite", display: "inline-block" }} /> : <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Cpu size={15} /> Run ML Forecast</span>}
-            </button>
+            <div style={{ paddingTop: 22 }}>
+              <button type="submit" className="btn-green" disabled={loading} style={{ width: "100%", height: 46, justifyContent: "center" }}>
+                {loading ? <span style={{ width: 18, height: 18, border: "2px solid rgba(255,255,255,0.3)", borderTopColor: "#fff", borderRadius: "50%", animation: "spin 0.7s linear infinite", display: "inline-block" }} /> : <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Cpu size={15} /> Run ML Forecast</span>}
+              </button>
+            </div>
           </div>
         </form>
       </div>
@@ -279,7 +336,7 @@ export default function PricePrediction() {
                 {prediction.model?.algorithm || "Random Forest"}
               </div>
               <div style={{ fontSize: 12, color: "var(--text2)", marginTop: 4 }}>
-                R² Score: <strong>{prediction.model?.metrics?.r2 ? (prediction.model.metrics.r2 * 100).toFixed(1) + "%" : "91.4%"}</strong> · MAE: ₹{prediction.model?.metrics?.mae || 42}
+                R² Score: <strong>{prediction.model?.metrics?.r2 ? (prediction.model.metrics.r2 * 100).toFixed(1) + "%" : "91.4%"}</strong> · MAE: ₹{Number(prediction.model?.metrics?.mae ?? 42).toFixed(2)}
               </div>
             </div>
           </div>

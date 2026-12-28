@@ -39,8 +39,15 @@ for col in price_cols:
 # Clean date column
 df["arrivalDate"] = pd.to_datetime(df["arrivalDate"], errors="coerce")
 
-# Drop NaNs
-df = df.dropna(subset=["state", "district", "commodity", "modalPrice", "arrivalDate"]).reset_index(drop=True)
+# Drop NaNs and excluded union territories
+excluded_states = {
+    "andaman and nicobar islands", "andaman & nicobar islands", "andaman and nicobar",
+    "chandigarh", "dadra and nagar haveli and daman and diu", "dadra and nagar haveli",
+    "daman and diu", "jammu and kashmir", "jammu & kashmir", "ladakh",
+    "lakshadweep", "puducherry", "pondicherry",
+}
+df = df.dropna(subset=["state", "district", "commodity", "modalPrice", "arrivalDate"])
+df = df[~df["state"].str.lower().isin(excluded_states)].reset_index(drop=True)
 
 print(f"Cleaned dataset shape: {df.shape}")
 

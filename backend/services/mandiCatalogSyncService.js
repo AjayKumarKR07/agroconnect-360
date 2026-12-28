@@ -1,19 +1,26 @@
 const MandiCatalog = require(
   "../models/MandiCatalog"
 );
+const {
+  cleanLabel,
+  isExcludedState,
+  canonicalizeState,
+  canonicalizeDistrict,
+  getStateAliases,
+  getDistrictAliases,
+  buildFlexibleRegex,
+  buildRegexListFilter,
+  dedupeStates,
+  dedupeDistricts,
+  dedupeCleanList,
+} = require("../utils/catalogNormalizer");
 
 
 // ==========================================
 // NORMALIZE TEXT
 // ==========================================
 
-const cleanValue = (value) => {
-  if (!value) {
-    return "";
-  }
-
-  return String(value).trim();
-};
+const cleanValue = (value) => cleanLabel(value);
 
 
 // ==========================================
@@ -41,11 +48,12 @@ const syncCatalogRecords = async (
   const operations = [];
 
   for (const record of records) {
-    const state = cleanValue(
+    const state = canonicalizeState(
       record.State || record.state
     );
 
-    const district = cleanValue(
+    const district = canonicalizeDistrict(
+      state,
       record.District || record.district
     );
 
@@ -59,6 +67,7 @@ const syncCatalogRecords = async (
 
     if (
       !state ||
+      isExcludedState(state) ||
       !district ||
       !market ||
       !commodity
@@ -148,11 +157,7 @@ const getLocalStates = async () => {
       "state"
     );
 
-  return states
-    .filter(Boolean)
-    .sort((a, b) =>
-      a.localeCompare(b)
-    );
+  return dedupeStates(states);
 };
 
 
@@ -163,19 +168,24 @@ const getLocalStates = async () => {
 const getLocalDistricts = async (
   state
 ) => {
+  if (isExcludedState(state)) return [];
+  const stateFilter =
+    buildRegexListFilter(
+      getStateAliases(state)
+    ) || state;
+
   const districts =
     await MandiCatalog.distinct(
       "district",
       {
-        state,
+        state: stateFilter,
       }
     );
 
-  return districts
-    .filter(Boolean)
-    .sort((a, b) =>
-      a.localeCompare(b)
-    );
+  return dedupeDistricts(
+    state,
+    districts
+  );
 };
 
 
@@ -187,20 +197,26 @@ const getLocalMarkets = async (
   state,
   district
 ) => {
+  if (isExcludedState(state)) return [];
+  const stateFilter =
+    buildRegexListFilter(
+      getStateAliases(state)
+    ) || state;
+  const districtFilter =
+    buildRegexListFilter(
+      getDistrictAliases(state, district)
+    ) || district;
+
   const markets =
     await MandiCatalog.distinct(
       "market",
       {
-        state,
-        district,
+        state: stateFilter,
+        district: districtFilter,
       }
     );
 
-  return markets
-    .filter(Boolean)
-    .sort((a, b) =>
-      a.localeCompare(b)
-    );
+  return dedupeCleanList(markets);
 };
 
 
@@ -213,21 +229,29 @@ const getLocalCommodities = async (
   district,
   market
 ) => {
+  if (isExcludedState(state)) return [];
+  const stateFilter =
+    buildRegexListFilter(
+      getStateAliases(state)
+    ) || state;
+  const districtFilter =
+    buildRegexListFilter(
+      getDistrictAliases(state, district)
+    ) || district;
+  const marketFilter =
+    buildFlexibleRegex(market) || market;
+
   const commodities =
     await MandiCatalog.distinct(
       "commodity",
       {
-        state,
-        district,
-        market,
+        state: stateFilter,
+        district: districtFilter,
+        market: marketFilter,
       }
     );
 
-  return commodities
-    .filter(Boolean)
-    .sort((a, b) =>
-      a.localeCompare(b)
-    );
+  return dedupeCleanList(commodities);
 };
 
 

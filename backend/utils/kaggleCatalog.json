@@ -328,15 +328,6 @@
       ]
     }
   },
-  "Chandigarh": {
-    "Chandigarh": {
-      "Chandigarh(Grain/Fruit)": [
-        "Onion",
-        "Potato",
-        "Tomato"
-      ]
-    }
-  },
   "Chhattisgarh": {
     "Bilaspur": {
       "Bilaspur": [
@@ -1333,61 +1324,6 @@
         "Tomato"
       ],
       "Una": [
-        "Onion",
-        "Potato",
-        "Tomato"
-      ]
-    }
-  },
-  "Jammu & Kashmir": {
-    "Anantnag": {
-      "Ashahipora (Anantnagh)": [
-        "Onion",
-        "Potato",
-        "Tomato"
-      ],
-      "Kulgam": [
-        "Onion",
-        "Potato"
-      ]
-    },
-    "Jammu": {
-      "Akhnoor": [
-        "Onion",
-        "Potato",
-        "Tomato"
-      ],
-      "Batote": [
-        "Onion",
-        "Potato",
-        "Tomato"
-      ],
-      "Narwal Jammu (F&V)": [
-        "Onion",
-        "Potato",
-        "Tomato"
-      ]
-    },
-    "Kathua": {
-      "Kathua": [
-        "Onion",
-        "Potato",
-        "Tomato"
-      ]
-    },
-    "Rajouri": {
-      "Rajouri (F&V)": [
-        "Onion",
-        "Potato",
-        "Tomato"
-      ]
-    },
-    "Udhampur": {
-      "Reasi": [
-        "Onion",
-        "Potato"
-      ],
-      "Udhampur": [
         "Onion",
         "Potato",
         "Tomato"
