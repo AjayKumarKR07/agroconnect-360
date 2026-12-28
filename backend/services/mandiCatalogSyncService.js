@@ -2,27 +2,22 @@ const MandiCatalog = require(
   "../models/MandiCatalog"
 );
 const {
-  cleanLabel,
   isExcludedState,
+  isTelanganaFormerApDistrict,
   canonicalizeState,
   canonicalizeDistrict,
   canonicalizeMarket,
+  canonicalizeCommodity,
+  resolveStateOwnerDistrict,
   getStateAliases,
-  getDistrictAliases,
+  getDistrictAliasesForMarket,
   getMarketAliases,
   buildRegexListFilter,
   dedupeStates,
   dedupeDistricts,
   dedupeMarkets,
-  dedupeCleanList,
+  dedupeCommodities,
 } = require("../utils/catalogNormalizer");
-
-
-// ==========================================
-// NORMALIZE TEXT
-// ==========================================
-
-const cleanValue = (value) => cleanLabel(value);
 
 
 // ==========================================
@@ -50,22 +45,29 @@ const syncCatalogRecords = async (
   const operations = [];
 
   for (const record of records) {
-    const state = canonicalizeState(
+    let state = canonicalizeState(
       record.State || record.state
     );
 
-    const district = canonicalizeDistrict(
+    let district = canonicalizeDistrict(
       state,
       record.District || record.district
     );
 
+    if (state === "Andhra Pradesh" && isTelanganaFormerApDistrict(district)) {
+      state = "Telangana";
+    }
+
+    const rawMkt = record.Market || record.market;
+    district = resolveStateOwnerDistrict(state, district, rawMkt);
+
     const market = canonicalizeMarket(
       state,
       district,
-      record.Market || record.market
+      rawMkt
     );
 
-    const commodity = cleanValue(
+    const commodity = canonicalizeCommodity(
       record.Commodity || record.commodity
     );
 
@@ -208,7 +210,7 @@ const getLocalMarkets = async (
     ) || state;
   const districtFilter =
     buildRegexListFilter(
-      getDistrictAliases(state, district)
+      getDistrictAliasesForMarket(state, district, "")
     ) || district;
 
   const markets =
@@ -240,7 +242,7 @@ const getLocalCommodities = async (
     ) || state;
   const districtFilter =
     buildRegexListFilter(
-      getDistrictAliases(state, district)
+      getDistrictAliasesForMarket(state, district, market)
     ) || district;
   const marketFilter =
     buildRegexListFilter(
@@ -257,7 +259,7 @@ const getLocalCommodities = async (
       }
     );
 
-  return dedupeCleanList(commodities);
+  return dedupeCommodities(commodities);
 };
 
 

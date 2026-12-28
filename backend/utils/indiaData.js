@@ -36,15 +36,17 @@ const POPULAR_DISTRICTS = {
   "Andhra Pradesh": [
     "Alluri Sitharama Raju", "Anakapalli", "Ananthapuramu", "Annamayya", "Bapatla", 
     "Chittoor", "Dr. B.R. Ambedkar Konaseema", "East Godavari", "Eluru", "Guntur", 
-    "Kakinada", "Krishna", "Kurnool", "Nandyal", "NTR", "Palnadu", "Parvathipuram Manyam", 
-    "Prakasam", "Sri Potti Sriramulu Nellore", "Sri Sathya Sai", "Srikakulam", 
-    "Tirupati", "Visakhapatnam", "Vizianagaram", "West Godavari", "YSR Kadapa"
+    "Kakinada", "Krishna", "Kurnool", "Markapuram", "Nandyal", "NTR", "Palnadu", 
+    "Parvathipuram Manyam", "Polavaram", "Prakasam", "Sri Potti Sriramulu Nellore", 
+    "Sri Sathya Sai", "Srikakulam", "Tirupati", "Visakhapatnam", "Vizianagaram", 
+    "West Godavari", "YSR Kadapa"
   ],
   "Arunachal Pradesh": [
-    "Anjaw", "Changlang", "Dibang Valley", "East Kameng", "East Siang", "Kamle", 
-    "Kra Daadi", "Kurung Kumey", "Lepa Rada", "Lohit", "Longding", "Lower Dibang Valley", 
-    "Lower Siang", "Lower Subansiri", "Namsai", "Pakke Kessang", "Papum Pare", 
-    "Shi Yomi", "Siang", "Tawang", "Tirap", "Upper Siang", "Upper Subansiri", "West Kameng", "West Siang"
+    "Anjaw", "Bichom", "Changlang", "Dibang Valley", "East Kameng", "East Siang",
+    "Itanagar Capital Complex", "Kamle", "Keyi Panyor", "Kra Daadi", "Kurung Kumey",
+    "Lepa Rada", "Lohit", "Longding", "Lower Dibang Valley", "Lower Siang",
+    "Lower Subansiri", "Namsai", "Pakke Kessang", "Papum Pare", "Shi Yomi",
+    "Siang", "Tawang", "Tirap", "Upper Siang", "Upper Subansiri", "West Kameng", "West Siang"
   ],
   "Assam": [
     "Baksa", "Barpeta", "Biswanath", "Bongaigaon", "Cachar", "Charaideo", "Chirang", 

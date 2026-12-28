@@ -1,5 +1,29 @@
 const { ALL_INDIA_STATES, POPULAR_DISTRICTS } = require("./indiaData");
 const escapeRegex = require("./escapeRegex");
+const {
+  AP_DISTRICT_ALIASES,
+  TELANGANA_FORMER_AP_DISTRICTS,
+  isIgnoredApMarket,
+  canonicalizeApMarket,
+  resolveApOwnerDistrict,
+  belongsToApDistrict,
+  getApMarketsForDistrict,
+  getApMarketAliases,
+  getApQueryDistrictsForMarket,
+  getApDataGovDistricts,
+  getApDataGovMarket,
+} = require("./apMandiCatalog");
+const {
+  ARUNACHAL_DISTRICT_ALIASES,
+  canonicalizeArunachalMarket,
+  resolveArunachalOwnerDistrict,
+  belongsToArunachalDistrict,
+  getArunachalMarketsForDistrict,
+  getArunachalMarketAliases,
+  getArunachalQueryDistrictsForMarket,
+  getArunachalDataGovDistricts,
+  getArunachalDataGovMarket,
+} = require("./arunachalMandiCatalog");
 
 const cleanLabel = (value) => {
   if (!value) return "";
@@ -160,21 +184,9 @@ const dedupeStates = (states = []) => {
 // DISTRICT ALIASES & CANONICALIZATION
 // ════════════════════════════════════════════════════════════════════════════
 
-const TELANGANA_FORMER_AP_DISTRICTS = new Set([
-  "adilabad",
-  "hyderabad",
-  "karimnagar",
-  "mahabubnagar",
-  "mahbubnagar",
-  "medak",
-  "nalgonda",
-  "nizamabad",
-  "rangareddy",
-  "warangal",
-  "khammam",
-]);
-
 const SCOPED_DISTRICT_ALIASES = {
+  "Andhra Pradesh": AP_DISTRICT_ALIASES,
+  "Arunachal Pradesh": ARUNACHAL_DISTRICT_ALIASES,
   "Chhattisgarh": {
     "Janjgir-Champa": ["Janjgir-Champa", "Janjgir"],
     "Kabirdham": ["Kabirdham", "Kawardha"],
@@ -335,19 +347,111 @@ const dedupeDistricts = (rawState, districts = []) => {
 // MARKET & COMMODITY CLEANING / DEDUPLICATION
 // ════════════════════════════════════════════════════════════════════════════
 
-const dedupeCleanList = (items = []) => {
+const COMMODITY_TYPO_RULES = [
+  [/\bCucumbar\b/gi, "Cucumber"],
+  [/\bCorriander\b/gi, "Coriander"],
+  [/\bCummin\b/gi, "Cumin"],
+  [/\bPersimon\b/gi, "Persimmon"],
+  [/\bRaddish\b/gi, "Radish"],
+  [/\bColacasia\b/gi, "Colocasia"],
+  [/\bBetal\b/gi, "Betel"],
+  [/\bRidgeguard\b/gi, "Ridge Gourd"],
+];
+
+const COMMODITY_ALIAS_GROUPS = {
+  "Betel Leaves": ["Betel Leaves", "Betal Leaves"],
+  "Colocasia": ["Colocasia", "Colacasia"],
+  "Coriander Seed": ["Coriander Seed", "Corriander seed", "Corriander Seed"],
+  "Cowpea (Lobia/Karamani)": ["Cowpea (Lobia/Karamani)", "Cowpea(Lobia/Karamani)"],
+  "Cucumber (Kheera)": ["Cucumber (Kheera)", "Cucumbar(Kheera)", "Cucumbar (Kheera)"],
+  "Cumin Seed (Jeera)": ["Cumin Seed (Jeera)", "Cummin Seed(Jeera)", "Cummin Seed (Jeera)"],
+  "French Beans (Frasbean)": ["French Beans (Frasbean)", "French Beans(Frasbean)"],
+  "Persimmon (Japani Fal)": ["Persimmon (Japani Fal)", "Persimon(Japani Fal)", "Persimon (Japani Fal)"],
+  "Radish": ["Radish", "Raddish"],
+  "Ridge Gourd (Tori)": ["Ridge Gourd (Tori)", "Ridgeguard(Tori)", "Ridgeguard (Tori)"],
+};
+
+// Preferred Data.gov.in raw commodity string when Agmarknet stores a legacy typo
+const DATAGOV_COMMODITY_EXACT = {
+  "Betel Leaves": "Betal Leaves",
+  "Colocasia": "Colacasia",
+  "Coriander Seed": "Corriander seed",
+  "Cucumber (Kheera)": "Cucumbar(Kheera)",
+  "Cumin Seed (Jeera)": "Cummin Seed(Jeera)",
+  "Persimmon (Japani Fal)": "Persimon(Japani Fal)",
+  "Radish": "Raddish",
+  "Ridge Gourd (Tori)": "Ridgeguard(Tori)",
+};
+
+const COMMODITY_KEY_TO_CANONICAL = new Map();
+const COMMODITY_ALIASES_BY_CANONICAL = new Map();
+
+for (const [canonCmd, aliases] of Object.entries(COMMODITY_ALIAS_GROUPS)) {
+  const bucket = new Set([canonCmd, ...aliases]);
+  COMMODITY_ALIASES_BY_CANONICAL.set(canonCmd, bucket);
+  for (const a of bucket) {
+    COMMODITY_KEY_TO_CANONICAL.set(normalizeKey(a), canonCmd);
+  }
+}
+
+const toCommodityTitleCase = (value) => {
+  const cleaned = cleanLabel(value);
+  if (!cleaned) return "";
+  // Title-case lower-start words (e.g. "Bitter gourd" -> "Bitter Gourd") without breaking F&V / hyphenated abbreviations
+  return cleaned.replace(/(^|[\s(/,-])([a-z])/g, (_, sep, ch) => `${sep}${ch.toUpperCase()}`);
+};
+
+const canonicalizeCommodity = (rawCommodity) => {
+  let formatted = toCommodityTitleCase(rawCommodity);
+  if (!formatted) return "";
+  for (const [re, replacement] of COMMODITY_TYPO_RULES) {
+    formatted = formatted.replace(re, replacement);
+  }
+  formatted = cleanLabel(formatted);
+  const k = normalizeKey(formatted);
+  if (k && COMMODITY_KEY_TO_CANONICAL.has(k)) {
+    return COMMODITY_KEY_TO_CANONICAL.get(k);
+  }
+  return formatted;
+};
+
+const getCommodityAliases = (rawCommodity) => {
+  const canon = canonicalizeCommodity(rawCommodity);
+  if (!canon) return [];
+  const bucket = COMMODITY_ALIASES_BY_CANONICAL.get(canon);
+  const aliases = bucket ? [...bucket] : [canon];
+  const compactParen = canon.replace(/\s+\(/g, "(");
+  if (compactParen !== canon && !aliases.includes(compactParen)) {
+    aliases.push(compactParen);
+  }
+  const raw = String(rawCommodity || "").trim();
+  if (raw && !aliases.includes(raw)) aliases.push(raw);
+  return [...new Set(aliases.filter(Boolean))];
+};
+
+const getDataGovCommodityQueries = (rawCommodity) => {
+  const canon = canonicalizeCommodity(rawCommodity);
+  if (!canon) return [];
+  const exact = DATAGOV_COMMODITY_EXACT[canon];
+  const aliases = getCommodityAliases(canon);
+  return [...new Set([exact, canon, ...aliases].filter(Boolean))];
+};
+
+const dedupeCommodities = (items = []) => {
   const byKey = new Map();
   for (const raw of items) {
-    const formatted = toCleanTitleCase(raw);
-    if (!formatted) continue;
-    const k = normalizeKey(formatted);
+    const canon = canonicalizeCommodity(raw);
+    if (!canon) continue;
+    const k = normalizeKey(canon);
     if (!k) continue;
     if (!byKey.has(k)) {
-      byKey.set(k, formatted);
+      byKey.set(k, canon);
     }
   }
   return [...byKey.values()].sort((a, b) => a.localeCompare(b));
 };
+
+const dedupeCleanList = (items = []) => dedupeCommodities(items);
 
 const SCOPED_MARKET_ALIASES = {
   "Himachal Pradesh|Una": {
@@ -399,11 +503,21 @@ for (const [scopeKey, groups] of Object.entries(SCOPED_MARKET_ALIASES)) {
   MARKET_SCOPE_ALIASES_BY_CANONICAL.set(scopeKey, aliasMap);
 }
 
+const isTelanganaFormerApDistrict = (rawDistrict) =>
+  TELANGANA_FORMER_AP_DISTRICTS.has(normalizeKey(rawDistrict));
+
 const canonicalizeMarket = (rawState, rawDistrict, rawMarket) => {
   const formatted = toCleanTitleCase(rawMarket);
   if (!formatted) return "";
   const canonState = canonicalizeState(rawState);
   const canonDist = canonicalizeDistrict(canonState, rawDistrict);
+  if (canonState === "Andhra Pradesh") {
+    if (isIgnoredApMarket(formatted, canonDist)) return "";
+    return canonicalizeApMarket(canonDist, rawMarket);
+  }
+  if (canonState === "Arunachal Pradesh") {
+    return canonicalizeArunachalMarket(canonDist, rawMarket);
+  }
   const scopeKey = `${canonState}|${canonDist}`;
   const keyMap = MARKET_SCOPE_KEY_TO_CANONICAL.get(scopeKey);
   const k = normalizeKey(formatted);
@@ -416,6 +530,12 @@ const canonicalizeMarket = (rawState, rawDistrict, rawMarket) => {
 const getMarketAliases = (rawState, rawDistrict, rawMarket) => {
   const canonState = canonicalizeState(rawState);
   const canonDist = canonicalizeDistrict(canonState, rawDistrict);
+  if (canonState === "Andhra Pradesh") {
+    return getApMarketAliases(canonDist, rawMarket);
+  }
+  if (canonState === "Arunachal Pradesh") {
+    return getArunachalMarketAliases(canonDist, rawMarket);
+  }
   const canonMkt = canonicalizeMarket(canonState, canonDist, rawMarket);
   if (!canonMkt) return [];
   const scopeKey = `${canonState}|${canonDist}`;
@@ -432,9 +552,17 @@ const getMarketAliases = (rawState, rawDistrict, rawMarket) => {
 };
 
 const dedupeMarkets = (rawState, rawDistrict, items = []) => {
+  const canonState = canonicalizeState(rawState);
+  const canonDist = canonicalizeDistrict(canonState, rawDistrict);
   const byKey = new Map();
   for (const raw of items) {
-    const canon = canonicalizeMarket(rawState, rawDistrict, raw);
+    if (canonState === "Andhra Pradesh" && canonDist && !belongsToApDistrict(canonDist, raw)) {
+      continue;
+    }
+    if (canonState === "Arunachal Pradesh" && canonDist && !belongsToArunachalDistrict(canonDist, raw)) {
+      continue;
+    }
+    const canon = canonicalizeMarket(canonState, canonDist, raw);
     if (!canon) continue;
     const k = normalizeKey(canon);
     if (!k) continue;
@@ -443,6 +571,68 @@ const dedupeMarkets = (rawState, rawDistrict, items = []) => {
     }
   }
   return [...byKey.values()].sort((a, b) => a.localeCompare(b));
+};
+
+const resolveStateOwnerDistrict = (rawState, rawDistrict, rawMarket) => {
+  const canonState = canonicalizeState(rawState);
+  const canonDist = canonicalizeDistrict(canonState, rawDistrict);
+  if (canonState === "Andhra Pradesh") return resolveApOwnerDistrict(canonDist, rawMarket);
+  if (canonState === "Arunachal Pradesh") return resolveArunachalOwnerDistrict(canonDist, rawMarket);
+  return canonDist;
+};
+
+const belongsToStateDistrict = (rawState, rawDistrict, rawMarket) => {
+  const canonState = canonicalizeState(rawState);
+  const canonDist = canonicalizeDistrict(canonState, rawDistrict);
+  if (canonState === "Andhra Pradesh") return belongsToApDistrict(canonDist, rawMarket);
+  if (canonState === "Arunachal Pradesh") return belongsToArunachalDistrict(canonDist, rawMarket);
+  return true;
+};
+
+const getDistrictAliasesForMarket = (rawState, rawDistrict, rawMarket = "") => {
+  const canonState = canonicalizeState(rawState);
+  const canonDist = canonicalizeDistrict(canonState, rawDistrict);
+  const baseAliases = getDistrictAliases(canonState, canonDist);
+  if (canonState === "Andhra Pradesh") {
+    return getApQueryDistrictsForMarket(canonDist, rawMarket, baseAliases);
+  }
+  if (canonState === "Arunachal Pradesh") {
+    return getArunachalQueryDistrictsForMarket(canonDist, rawMarket, baseAliases);
+  }
+  return baseAliases;
+};
+
+const getDataGovDistrictQueries = (rawState, rawDistrict) => {
+  const canonState = canonicalizeState(rawState);
+  const canonDist = canonicalizeDistrict(canonState, rawDistrict);
+  if (canonState === "Andhra Pradesh") {
+    return getApDataGovDistricts(canonDist);
+  }
+  if (canonState === "Arunachal Pradesh") {
+    return getArunachalDataGovDistricts(canonDist);
+  }
+  return [canonDist || rawDistrict].filter(Boolean);
+};
+
+const getDataGovMarketQuery = (rawState, rawDistrict, rawMarket) => {
+  const canonState = canonicalizeState(rawState);
+  const canonDist = canonicalizeDistrict(canonState, rawDistrict);
+  const canonMkt = canonicalizeMarket(canonState, canonDist, rawMarket);
+  if (canonState === "Andhra Pradesh") {
+    return getApDataGovMarket(canonDist, canonMkt);
+  }
+  if (canonState === "Arunachal Pradesh") {
+    return getArunachalDataGovMarket(canonDist, canonMkt);
+  }
+  return canonMkt || rawMarket;
+};
+
+const getCatalogExtraMarkets = (rawState, rawDistrict) => {
+  const canonState = canonicalizeState(rawState);
+  const canonDist = canonicalizeDistrict(canonState, rawDistrict);
+  if (canonState === "Andhra Pradesh") return getApMarketsForDistrict(canonDist);
+  if (canonState === "Arunachal Pradesh") return getArunachalMarketsForDistrict(canonDist);
+  return [];
 };
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -500,9 +690,11 @@ const kaggleDistrictsClean = (catalogObj, rawState) => {
   return dedupeDistricts(canonState, rawDistricts);
 };
 
-const resolveKaggleDistrictObjs = (catalogObj, rawState, rawDistrict) => {
+const resolveKaggleDistrictObjs = (catalogObj, rawState, rawDistrict, useLegacyParents = false) => {
   const canonState = canonicalizeState(rawState);
-  const distAliases = getDistrictAliases(canonState, rawDistrict);
+  const distAliases = useLegacyParents
+    ? getDistrictAliasesForMarket(canonState, rawDistrict, "")
+    : getDistrictAliases(canonState, rawDistrict);
   const stateBuckets = [...getKaggleDistrictBucketsForState(catalogObj, canonState)];
 
   if (canonState === "Telangana") {
@@ -523,7 +715,12 @@ const resolveKaggleDistrictObjs = (catalogObj, rawState, rawDistrict) => {
 
 const kaggleMarketsClean = (catalogObj, rawState, rawDistrict) => {
   if (isExcludedState(rawState)) return [];
-  const distObjs = resolveKaggleDistrictObjs(catalogObj, rawState, rawDistrict);
+  const distObjs = resolveKaggleDistrictObjs(
+    catalogObj,
+    rawState,
+    rawDistrict,
+    canonicalizeState(rawState) === "Andhra Pradesh"
+  );
   const rawMarkets = [];
   for (const dObj of distObjs) {
     rawMarkets.push(...Object.keys(dObj));
@@ -533,7 +730,12 @@ const kaggleMarketsClean = (catalogObj, rawState, rawDistrict) => {
 
 const kaggleCommoditiesClean = (catalogObj, rawState, rawDistrict, rawMarket) => {
   if (isExcludedState(rawState)) return [];
-  const distObjs = resolveKaggleDistrictObjs(catalogObj, rawState, rawDistrict);
+  const distObjs = resolveKaggleDistrictObjs(
+    catalogObj,
+    rawState,
+    rawDistrict,
+    canonicalizeState(rawState) === "Andhra Pradesh"
+  );
   const targetKeys = new Set(
     getMarketAliases(rawState, rawDistrict, rawMarket).map((m) => normalizeKey(m))
   );
@@ -556,15 +758,27 @@ module.exports = {
   buildRegexListFilter,
   EXCLUDED_STATE_REGEXES,
   isExcludedState,
+  isTelanganaFormerApDistrict,
   canonicalizeState,
   getStateAliases,
   dedupeStates,
   canonicalizeDistrict,
   getDistrictAliases,
+  getDistrictAliasesForMarket,
   dedupeDistricts,
   canonicalizeMarket,
   getMarketAliases,
   dedupeMarkets,
+  resolveApOwnerDistrict,
+  resolveStateOwnerDistrict,
+  belongsToStateDistrict,
+  canonicalizeCommodity,
+  getCommodityAliases,
+  getDataGovCommodityQueries,
+  dedupeCommodities,
+  getDataGovDistrictQueries,
+  getDataGovMarketQuery,
+  getCatalogExtraMarkets,
   dedupeCleanList,
   kaggleStatesClean,
   kaggleDistrictsClean,

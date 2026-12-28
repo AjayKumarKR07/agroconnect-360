@@ -23,22 +23,53 @@ const KAGGLE_CATALOG = require("../utils/kaggleCatalog.json");
 const {
   EXCLUDED_STATE_REGEXES,
   isExcludedState,
+  isTelanganaFormerApDistrict,
   canonicalizeState,
   canonicalizeDistrict,
   canonicalizeMarket,
+  canonicalizeCommodity,
+  resolveStateOwnerDistrict,
+  belongsToStateDistrict,
   getStateAliases,
-  getDistrictAliases,
+  getDistrictAliasesForMarket,
   getMarketAliases,
+  getDataGovDistrictQueries,
+  getCatalogExtraMarkets,
   buildRegexListFilter,
   dedupeStates,
   dedupeDistricts,
   dedupeMarkets,
-  dedupeCleanList,
+  dedupeCommodities,
   kaggleStatesClean,
   kaggleDistrictsClean,
   kaggleMarketsClean,
   kaggleCommoditiesClean,
 } = require("../utils/catalogNormalizer");
+
+const {
+  TELANGANA_FORMER_AP_DISTRICTS,
+} = require("../utils/apMandiCatalog");
+
+const EXCLUDED_TELANGANA_REGEXES = [...TELANGANA_FORMER_AP_DISTRICTS].map(
+  (k) => new RegExp(`^\\s*${k.split("").join("\\s*")}\\s*$`, "i")
+);
+// Compact exact regexes for common spaced forms too
+const buildApTelanganaExcludeRegexes = () => [
+  ...new Set([
+    ...EXCLUDED_TELANGANA_REGEXES,
+    /^\s*ranga\s*reddy\s*$/i,
+    /^\s*mahabub\s*nagar\s*$/i,
+    /^\s*mahbub\s*nagar\s*$/i,
+    /^\s*bhadradri\s*kothagudem\s*$/i,
+    /^\s*jayashankar\s*bhupalpally\s*$/i,
+    /^\s*jogulamba\s*gadwal\s*$/i,
+    /^\s*komaram\s*bheem\s*asifabad\s*$/i,
+    /^\s*medchal[\s-]*malkajgiri\s*$/i,
+    /^\s*rajanna\s*sircilla\s*$/i,
+    /^\s*warangal\s*(rural|urban)?\s*$/i,
+    /^\s*yadadri\s*bhuvanagiri\s*$/i,
+  ]),
+];
 
 const kaggleStates = () => kaggleStatesClean(KAGGLE_CATALOG);
 const kaggleDistricts = (state) => kaggleDistrictsClean(KAGGLE_CATALOG, state);
@@ -864,7 +895,7 @@ const getPriceMarkets =
         ) || state;
       const districtFilter =
         buildRegexListFilter(
-          getDistrictAliases(state, district)
+          getDistrictAliasesForMarket(state, district, "")
         ) || district;
 
       const markets =
@@ -955,7 +986,7 @@ const getPriceCommodities =
         ) || state;
       const districtFilter =
         buildRegexListFilter(
-          getDistrictAliases(state, district)
+          getDistrictAliasesForMarket(state, district, market)
         ) || district;
       const marketFilter =
         buildRegexListFilter(
@@ -977,7 +1008,7 @@ const getPriceCommodities =
       const cleanedCommodities =
         isExcludedState(state)
           ? []
-          : dedupeCleanList(commodities);
+          : dedupeCommodities(commodities);
 
       return res
         .status(200)
@@ -1130,9 +1161,10 @@ const getCatalogMarkets = async (req, res) => {
       console.log(`Hybrid markets failed for ${canonState}/${canonDistrict}`);
     }
 
-    // Fallback: Kaggle CSV catalog
+    // Fallback: Kaggle CSV catalog + canonical AP district markets
     const fromKaggle = kaggleMarkets(canonState, canonDistrict);
-    const combined = dedupeMarkets(canonState, canonDistrict, [...markets, ...fromKaggle]);
+    const extraMarkets = getCatalogExtraMarkets(canonState, canonDistrict);
+    const combined = dedupeMarkets(canonState, canonDistrict, [...markets, ...fromKaggle, ...extraMarkets]);
 
     return res.status(200).json({
       success: true,
@@ -1188,7 +1220,7 @@ const getCatalogCommodities = async (req, res) => {
 
     // Fallback: Kaggle CSV catalog
     const fromKaggle = kaggleCommodities(canonState, canonDistrict, canonMarket);
-    const combined = dedupeCleanList([...commodities, ...fromKaggle]);
+    const combined = dedupeCommodities([...commodities, ...fromKaggle]);
 
     return res.status(200).json({
       success: true,
@@ -1235,8 +1267,11 @@ const getDistrictInsights = async (req, res) => {
       });
     }
 
-    const stateFilter = buildRegexListFilter(getStateAliases(state)) || state;
-    const districtFilter = buildRegexListFilter(getDistrictAliases(state, district)) || district;
+    const canonState = canonicalizeState(state);
+    const canonDistrict = canonicalizeDistrict(canonState, district);
+    const stateFilter = buildRegexListFilter(getStateAliases(canonState)) || canonState;
+    const districtFilter =
+      buildRegexListFilter(getDistrictAliasesForMarket(canonState, canonDistrict, "")) || canonDistrict;
 
     let prices = await MarketPrice.find({
       state: stateFilter,
@@ -1247,9 +1282,10 @@ const getDistrictInsights = async (req, res) => {
     if (!prices.length) {
       try {
         console.log(`No local DB records for ${district}, ${state}. Fetching live data from data.gov.in...`);
+        const liveDistrict = getDataGovDistrictQueries(canonState, canonDistrict)[0] || canonDistrict;
         const liveRecords = await getLiveMandiPrices({
-          state,
-          district,
+          state: canonState,
+          district: liveDistrict,
           limit: 300,
         });
 
@@ -1301,13 +1337,18 @@ const getDistrictInsights = async (req, res) => {
 const grouped = {};
 
 prices.forEach((item) => {
-  const key = `${item.commodity}-${item.variety}-${item.market}`;
+  if (canonState === "Andhra Pradesh" && isTelanganaFormerApDistrict(item.district)) return;
+  if (!belongsToStateDistrict(canonState, canonDistrict, item.market)) return;
+  const cleanMkt = canonicalizeMarket(canonState, canonDistrict, item.market);
+  if (!cleanMkt) return;
+  const cleanCmd = canonicalizeCommodity(item.commodity) || item.commodity;
+  const key = `${cleanCmd}-${item.variety}-${cleanMkt}`;
 
   if (!grouped[key]) {
     grouped[key] = {
-      commodity: item.commodity,
+      commodity: cleanCmd,
       variety: item.variety,
-      market: item.market,
+      market: cleanMkt,
       maxPrice: item.maxPrice,
       minPrice: item.minPrice,
     };
@@ -1374,11 +1415,20 @@ const getMarketTrends = async (req, res) => {
       });
     }
 
+    const canonState = state ? canonicalizeState(state) : "";
+    const canonDistrict = district ? canonicalizeDistrict(canonState, district) : "";
+
     // Build a base match stage for filtering across canonical & legacy aliases
     const baseMatch = {};
-    if (state) baseMatch.state = buildRegexListFilter(getStateAliases(state));
+    if (canonState) baseMatch.state = buildRegexListFilter(getStateAliases(canonState));
     else baseMatch.state = { $nin: EXCLUDED_STATE_REGEXES };
-    if (district) baseMatch.district = buildRegexListFilter(getDistrictAliases(state, district));
+    if (canonDistrict) {
+      baseMatch.district = buildRegexListFilter(
+        getDistrictAliasesForMarket(canonState, canonDistrict, "")
+      );
+    } else if (canonState === "Andhra Pradesh") {
+      baseMatch.district = { $nin: buildApTelanganaExcludeRegexes() };
+    }
     const matchStage = Object.keys(baseMatch).length > 0 ? [{ $match: baseMatch }] : [];
 
     // Top Highest Price Crops
@@ -1456,12 +1506,12 @@ const getMarketTrends = async (req, res) => {
       ...matchStage,
       {
         $group: {
-          _id: "$market",
+          _id: { market: "$market", district: "$district", state: "$state" },
           records: { $sum: 1 },
         },
       },
       { $sort: { records: -1 } },
-      { $limit: 10 },
+      { $limit: 40 },
     ]);
 
     // District Statistics
@@ -1469,7 +1519,7 @@ const getMarketTrends = async (req, res) => {
       ...matchStage,
       {
         $group: {
-          _id: "$district",
+          _id: { district: "$district", state: "$state" },
           commodities: { $addToSet: "$commodity" },
           markets: { $addToSet: "$market" },
           avgPrice: { $avg: "$modalPrice" },
@@ -1477,13 +1527,13 @@ const getMarketTrends = async (req, res) => {
       },
       {
         $project: {
-          district: "$_id",
-          cropCount: { $size: "$commodities" },
-          marketCount: { $size: "$markets" },
+          state: "$_id.state",
+          district: "$_id.district",
+          commodities: 1,
+          markets: 1,
           avgPrice: 1,
         },
       },
-      { $sort: { cropCount: -1 } },
     ]);
 
     // Latest Prices
@@ -1495,14 +1545,98 @@ const getMarketTrends = async (req, res) => {
       )
       .lean();
 
+    const cleanTrendEntry = (entry) => {
+      const st = canonState || canonicalizeState(entry.state);
+      let d = canonicalizeDistrict(st, entry.district);
+      if (st === "Andhra Pradesh" && isTelanganaFormerApDistrict(d)) return null;
+      if (canonDistrict && !belongsToStateDistrict(st, canonDistrict, entry.market)) return null;
+      d = resolveStateOwnerDistrict(st, d, entry.market);
+      const m = canonicalizeMarket(st, d, entry.market);
+      if (!m) return null;
+      const c = canonicalizeCommodity(entry.commodity) || entry.commodity;
+      return { ...entry, commodity: c, district: d, market: m };
+    };
+
+    const cleanTopHighest = topHighest.map(cleanTrendEntry).filter(Boolean);
+    const cleanTopLowest = topLowest.map(cleanTrendEntry).filter(Boolean);
+    const cleanLatestPrices = latestPrices.map(cleanTrendEntry).filter(Boolean);
+
+    const cmdAgg = new Map();
+    for (const row of commodityAverage) {
+      const c = canonicalizeCommodity(row._id) || row._id;
+      if (!c) continue;
+      const recs = row.records || 0;
+      const prev = cmdAgg.get(c) || { sum: 0, records: 0 };
+      prev.sum += (row.averagePrice || 0) * recs;
+      prev.records += recs;
+      cmdAgg.set(c, prev);
+    }
+    const cleanCommodityAverage = [...cmdAgg.entries()]
+      .map(([_id, v]) => ({
+        _id,
+        averagePrice: v.records ? v.sum / v.records : 0,
+        records: v.records,
+      }))
+      .sort((a, b) => b.averagePrice - a.averagePrice)
+      .slice(0, 20);
+
+    const mktAgg = new Map();
+    for (const row of marketStats) {
+      const st = canonState || canonicalizeState(row._id?.state);
+      let d = canonicalizeDistrict(st, row._id?.district);
+      if (st === "Andhra Pradesh" && isTelanganaFormerApDistrict(d)) continue;
+      if (canonDistrict && !belongsToStateDistrict(st, canonDistrict, row._id?.market)) continue;
+      d = resolveStateOwnerDistrict(st, d, row._id?.market);
+      const m = canonicalizeMarket(st, d, row._id?.market);
+      if (!m) continue;
+      mktAgg.set(m, (mktAgg.get(m) || 0) + (row.records || 0));
+    }
+    const cleanMarketStats = [...mktAgg.entries()]
+      .map(([_id, records]) => ({ _id, records }))
+      .sort((a, b) => b.records - a.records)
+      .slice(0, 10);
+
+    const distAgg = new Map();
+    for (const row of districtStats) {
+      const st = canonState || canonicalizeState(row.state);
+      const d = canonicalizeDistrict(st, row.district);
+      if (st === "Andhra Pradesh" && isTelanganaFormerApDistrict(d)) continue;
+      const cmds = new Set(dedupeCommodities(row.commodities || []));
+      const mkts = dedupeMarkets(st, d, row.markets || []);
+      if (!distAgg.has(d)) {
+        distAgg.set(d, {
+          district: d,
+          commodities: cmds,
+          markets: new Set(mkts),
+          priceSum: (row.avgPrice || 0),
+          buckets: 1,
+        });
+      } else {
+        const prev = distAgg.get(d);
+        for (const c of cmds) prev.commodities.add(c);
+        for (const mk of mkts) prev.markets.add(mk);
+        prev.priceSum += row.avgPrice || 0;
+        prev.buckets += 1;
+      }
+    }
+    const cleanDistrictStats = [...distAgg.values()]
+      .map((entry) => ({
+        _id: entry.district,
+        district: entry.district,
+        cropCount: entry.commodities.size,
+        marketCount: entry.markets.size,
+        avgPrice: entry.buckets ? entry.priceSum / entry.buckets : 0,
+      }))
+      .sort((a, b) => b.cropCount - a.cropCount);
+
     return res.status(200).json({
       success: true,
-      topHighest,
-      topLowest,
-      commodityAverage,
-      marketStats,
-      districtStats,
-      latestPrices,
+      topHighest: cleanTopHighest,
+      topLowest: cleanTopLowest,
+      commodityAverage: cleanCommodityAverage,
+      marketStats: cleanMarketStats,
+      districtStats: cleanDistrictStats,
+      latestPrices: cleanLatestPrices,
     });
 
   } catch (error) {

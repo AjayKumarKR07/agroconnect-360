@@ -38,6 +38,10 @@ const {
   dedupeDistricts,
   dedupeMarkets,
   dedupeCleanList,
+  dedupeCommodities,
+  getDataGovCommodityQueries,
+  getDataGovDistrictQueries,
+  getDataGovMarketQuery,
   kaggleStatesClean,
   kaggleDistrictsClean,
   kaggleMarketsClean,
@@ -142,6 +146,100 @@ describe("Catalog normalization & region removal helpers", () => {
     expect(tsFromKaggle).toContain("Warangal");
   });
 
+  test("normalizes all 28 Andhra Pradesh districts and removes old/repeated/Telangana entries", () => {
+    const apCleaned = dedupeDistricts("Andhra Pradesh", [
+      "Anantapur",
+      "Ananthapuramu",
+      "Chittor",
+      "Chittoor",
+      "Cuddapah",
+      "Kadapa",
+      "YSR Kadapa",
+      "Nellore",
+      "SPSR Nellore",
+      "Sri Potti Sriramulu Nellore",
+      "Vijayanagaram",
+      "Vizianagaram",
+      "Dr.B.R.A.Konaseema",
+      "Dr. B.R. Ambedkar Konaseema",
+      "Tirupathi",
+      "Tirupati",
+      "Anakapally",
+      "Anakapalli",
+      "Markapuram",
+      "Polavaram",
+      "Adilabad",
+      "Hyderabad",
+      "Karimnagar",
+      "Mahbubnagar",
+      "Medak",
+      "Nalgonda",
+      "Warangal",
+    ]);
+
+    expect(apCleaned).toEqual([
+      "Anakapalli",
+      "Ananthapuramu",
+      "Chittoor",
+      "Dr. B.R. Ambedkar Konaseema",
+      "Markapuram",
+      "Polavaram",
+      "Sri Potti Sriramulu Nellore",
+      "Tirupati",
+      "Vizianagaram",
+      "YSR Kadapa",
+    ]);
+
+    // Ananthapuramu removes Sri Sathya Sai markets, RBZ counters, and merges RAYADURG APMC
+    expect(
+      dedupeMarkets("Andhra Pradesh", "Ananthapuramu", [
+        "Anantapur",
+        "Anantapur APMC",
+        "Gooti",
+        "RAYADURG APMC",
+        "Rayadurg",
+        "Dharmavaram",
+        "Hindupur",
+        "Kadiri",
+        "P. Ramacharyulu Park,RBZ",
+      ])
+    ).toEqual(["Anantapur", "Gooty", "Rayadurg"]);
+
+    // Annamayya merges Vayalapadu/Valmikipuram APMC, Madanapalli/Madanapalli APMC, B.Kothakota H/Q
+    expect(
+      dedupeMarkets("Andhra Pradesh", "Annamayya", [
+        "B.Kothakota H/Q Angallu",
+        "Madanapalli",
+        "Madanapalli APMC",
+        "Vayalapadu",
+        "Valmikipuram APMC",
+      ])
+    ).toEqual(["B. Kothakota (Angallu)", "Madanapalle", "Valmikipuram"]);
+
+    // Kurnool strips APMC duplicates, RBZ rows, and Nandyal's moved markets
+    expect(
+      dedupeMarkets("Andhra Pradesh", "Kurnool", [
+        "Adoni",
+        "Adoni APMC",
+        "Kurnool",
+        "Kurnool APMC",
+        "Kurnool(Rythu Bazar)",
+        "A.A.Nagar,Kurnool,RBZ",
+        "Allagadda",
+        "Atmakur",
+        "Nandyal",
+        "Pattikonda",
+        "Pattikonda APMC",
+      ])
+    ).toEqual(["Adoni", "Kurnool", "Pattikonda"]);
+
+    // Tiruvuru moved to NTR cleanly in Kaggle catalog
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Andhra Pradesh", "NTR")).toContain("Tiruvuru");
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Andhra Pradesh", "Krishna")).not.toContain("Tiruvuru");
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Andhra Pradesh", "Krishna")).not.toContain("Krishna");
+    expect(kaggleCommoditiesClean(KAGGLE_CATALOG, "Andhra Pradesh", "NTR", "Tiruvuru")).toEqual(["Rice"]);
+  });
+
   test("cleans spacing & deduplicates market and commodity names", () => {
     const markets = dedupeCleanList([
       "Kurichi(Uzhavar Sandhai )",
@@ -182,6 +280,83 @@ describe("Catalog normalization & region removal helpers", () => {
 
     const katpadiCmds = kaggleCommoditiesClean(KAGGLE_CATALOG, "Tamil Nadu", "Vellore", "Katpadi (Uzhavar Sandhai)");
     expect(katpadiCmds.length).toBeGreaterThan(0);
+  });
+
+  test("normalizes Arunachal Pradesh 28 districts, 11 APMCs, and misspelled/repeated commodities", () => {
+    const arDists = dedupeDistricts("Arunachal Pradesh", [
+      "Papum Pore",
+      "Papum Pare",
+      "Lepa-Rada",
+      "Lepa Rada",
+      "Pakke-Kessang",
+      "Pakke Kessang",
+      "Shi-Yomi",
+      "Shi Yomi",
+      "Upper Dibang Valley",
+      "Dibang Valley",
+      "Bichom",
+      "Keyi Panyor",
+      "Itanagar Capital Complex",
+    ]);
+    expect(arDists).toEqual([
+      "Bichom",
+      "Dibang Valley",
+      "Itanagar Capital Complex",
+      "Keyi Panyor",
+      "Lepa Rada",
+      "Pakke Kessang",
+      "Papum Pare",
+      "Shi Yomi",
+    ]);
+
+    expect(
+      dedupeMarkets("Arunachal Pradesh", "East Siang", ["Pasighat", "Pasighat APMC"])
+    ).toEqual(["Pasighat"]);
+    expect(
+      dedupeMarkets("Arunachal Pradesh", "Lower Subansiri", ["Ziro", "Ziro APMC"])
+    ).toEqual(["Ziro"]);
+    expect(
+      dedupeMarkets("Arunachal Pradesh", "West Siang", ["Along", "Along APMC", "Aalo"])
+    ).toEqual(["Aalo"]);
+    expect(
+      dedupeMarkets("Arunachal Pradesh", "Papum Pare", ["Naharlagun"])
+    ).toEqual([]);
+    expect(
+      dedupeMarkets("Arunachal Pradesh", "Itanagar Capital Complex", ["Naharlagun"])
+    ).toEqual(["Naharlagun"]);
+
+    expect(getDataGovDistrictQueries("Arunachal Pradesh", "Itanagar Capital Complex")[0]).toBe("Papum Pore");
+    expect(getDataGovMarketQuery("Arunachal Pradesh", "West Siang", "Aalo")).toBe("Along");
+
+    const arCmds = dedupeCommodities([
+      "Cucumbar(Kheera)",
+      "Corriander seed",
+      "Cummin Seed(Jeera)",
+      "Persimon(Japani Fal)",
+      "Raddish",
+      "Colacasia",
+      "Betal Leaves",
+      "Ridgeguard(Tori)",
+      "Bitter gourd",
+      "French Beans(Frasbean)",
+      "French Beans (Frasbean)",
+      "Cowpea(Lobia/Karamani)",
+      "Cowpea (Lobia/Karamani)",
+    ]);
+    expect(arCmds).toEqual([
+      "Betel Leaves",
+      "Bitter Gourd",
+      "Colocasia",
+      "Coriander Seed",
+      "Cowpea (Lobia/Karamani)",
+      "Cucumber (Kheera)",
+      "Cumin Seed (Jeera)",
+      "French Beans (Frasbean)",
+      "Persimmon (Japani Fal)",
+      "Radish",
+      "Ridge Gourd (Tori)",
+    ]);
+    expect(getDataGovCommodityQueries("Cucumber (Kheera)")[0]).toBe("Cucumbar(Kheera)");
   });
 });
 
@@ -278,5 +453,136 @@ describe("Price Catalog & Options HTTP endpoints", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.states).toEqual(["Chhattisgarh", "Karnataka"]);
+  });
+
+  test("GET /api/prices/catalog/districts & markets for Andhra Pradesh remove old/repeated entries across all 28 districts", async () => {
+    MandiCatalog.distinct = jest.fn().mockResolvedValue([
+      "Anantapur",
+      "Chittor",
+      "Cuddapah",
+      "Nellore",
+      "Vijayanagaram",
+      "East Godavari",
+      "Guntur",
+      "Krishna",
+      "Kurnool",
+      "Prakasam",
+      "Srikakulam",
+      "Visakhapatnam",
+      "West Godavari",
+    ]);
+
+    const distRes = await request(app)
+      .get("/api/prices/catalog/districts?state=Andhra%20Pradesh")
+      .set("Authorization", "Bearer token");
+
+    expect(distRes.status).toBe(200);
+    expect(distRes.body.districts).toHaveLength(28);
+    for (const oldName of ["Anantapur", "Chittor", "Cuddapah", "Nellore", "Vijayanagaram", "Hyderabad"]) {
+      expect(distRes.body.districts).not.toContain(oldName);
+    }
+    expect(distRes.body.districts).toContain("Markapuram");
+    expect(distRes.body.districts).toContain("Polavaram");
+
+    MandiCatalog.distinct = jest.fn().mockResolvedValue([
+      "Adoni",
+      "Adoni APMC",
+      "Allagadda",
+      "Kurnool",
+      "Kurnool APMC",
+      "Nandyal",
+      "Nandyal APMC",
+      "Pattikonda",
+      "Pattikonda APMC",
+      "Kurnool(Rythu Bazar)",
+    ]);
+
+    const mktRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Andhra%20Pradesh&district=Kurnool")
+      .set("Authorization", "Bearer token");
+
+    expect(mktRes.status).toBe(200);
+    expect(mktRes.body.markets).toEqual([
+      "Adoni",
+      "Alur",
+      "Kodumur",
+      "Kurnool",
+      "Mantralayam",
+      "Pattikonda",
+      "Yemmiganur",
+    ]);
+
+    MandiCatalog.distinct = jest.fn().mockResolvedValue(["Markapur APMC", "Cumbum(AP)", "Ongole"]);
+
+    const markapurRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Andhra%20Pradesh&district=Markapuram")
+      .set("Authorization", "Bearer token");
+
+    expect(markapurRes.status).toBe(200);
+    expect(markapurRes.body.markets).toEqual([
+      "Cumbum",
+      "Giddalur",
+      "Kanigiri",
+      "Markapur",
+      "Podili",
+      "Yerragondapalem",
+    ]);
+  });
+
+  test("GET /api/prices/catalog/* for Arunachal Pradesh returns 28 clean districts, deduplicated markets, and clean commodities", async () => {
+    MandiCatalog.distinct = jest.fn().mockResolvedValue([
+      "Papum Pore",
+      "Papum Pare",
+      "East Siang",
+      "Lower Subansiri",
+      "Upper Dibang Valley",
+    ]);
+
+    const distRes = await request(app)
+      .get("/api/prices/catalog/districts?state=Arunachal%20Pradesh")
+      .set("Authorization", "Bearer token");
+
+    expect(distRes.status).toBe(200);
+    expect(distRes.body.districts).toHaveLength(28);
+    expect(distRes.body.districts).not.toContain("Papum Pore");
+    expect(distRes.body.districts).not.toContain("Upper Dibang Valley");
+    expect(distRes.body.districts).toContain("Bichom");
+    expect(distRes.body.districts).toContain("Keyi Panyor");
+    expect(distRes.body.districts).toContain("Itanagar Capital Complex");
+
+    MandiCatalog.distinct = jest
+      .fn()
+      .mockResolvedValueOnce(["Pasighat", "Pasighat APMC"])
+      .mockResolvedValueOnce(["Naharlagun"])
+      .mockResolvedValueOnce([
+        "French Beans(Frasbean)",
+        "French Beans (Frasbean)",
+        "Cucumbar(Kheera)",
+        "Raddish",
+        "Bitter gourd",
+      ]);
+
+    const pasighatRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Arunachal%20Pradesh&district=East%20Siang")
+      .set("Authorization", "Bearer token");
+    expect(pasighatRes.status).toBe(200);
+    expect(pasighatRes.body.markets).toEqual(["Pasighat"]);
+
+    const papumRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Arunachal%20Pradesh&district=Papum%20Pare")
+      .set("Authorization", "Bearer token");
+    expect(papumRes.status).toBe(200);
+    expect(papumRes.body.markets).toEqual([]);
+
+    const cmdRes = await request(app)
+      .get("/api/prices/catalog/commodities?state=Arunachal%20Pradesh&district=East%20Siang&market=Pasighat")
+      .set("Authorization", "Bearer token");
+    expect(cmdRes.status).toBe(200);
+    expect(cmdRes.body.commodities).toEqual([
+      "Bitter Gourd",
+      "Cucumber (Kheera)",
+      "French Beans (Frasbean)",
+      "Radish",
+    ]);
   });
 });

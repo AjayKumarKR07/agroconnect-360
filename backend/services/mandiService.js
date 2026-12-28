@@ -37,7 +37,7 @@ const FALLBACK_RECORDS = {
     { state: "Karnataka", district: "Bengaluru", market: "Yeshwanthpur", commodity: "Tomato", variety: "Local", min_price: "1200", max_price: "2800", modal_price: "2000", arrival_date: TODAY },
     { state: "Karnataka", district: "Mysuru", market: "Mysuru", commodity: "Tomato", variety: "Hybrid", min_price: "1500", max_price: "3000", modal_price: "2200", arrival_date: TODAY },
     { state: "Maharashtra", district: "Nashik", market: "Lasalgaon", commodity: "Tomato", variety: "Local", min_price: "1000", max_price: "2500", modal_price: "1800", arrival_date: TODAY },
-    { state: "Andhra Pradesh", district: "Chittoor", market: "Madanapalle", commodity: "Tomato", variety: "Hybrid", min_price: "1100", max_price: "2600", modal_price: "1900", arrival_date: TODAY },
+    { state: "Andhra Pradesh", district: "Annamayya", market: "Madanapalle", commodity: "Tomato", variety: "Hybrid", min_price: "1100", max_price: "2600", modal_price: "1900", arrival_date: TODAY },
   ],
   onion: [
     { state: "Maharashtra", district: "Nashik", market: "Lasalgaon", commodity: "Onion", variety: "Local", min_price: "800", max_price: "2200", modal_price: "1500", arrival_date: TODAY },
@@ -57,7 +57,7 @@ const FALLBACK_RECORDS = {
   rice: [
     { state: "Punjab", district: "Amritsar", market: "Amritsar", commodity: "Rice", variety: "Basmati", min_price: "3500", max_price: "5500", modal_price: "4500", arrival_date: TODAY },
     { state: "West Bengal", district: "Bardhaman", market: "Kolkata", commodity: "Rice", variety: "Local", min_price: "2200", max_price: "3200", modal_price: "2700", arrival_date: TODAY },
-    { state: "Andhra Pradesh", district: "Krishna", market: "Vijayawada", commodity: "Rice", variety: "Sona Masuri", min_price: "2800", max_price: "4000", modal_price: "3400", arrival_date: TODAY },
+    { state: "Andhra Pradesh", district: "NTR", market: "Vijayawada", commodity: "Rice", variety: "Sona Masuri", min_price: "2800", max_price: "4000", modal_price: "3400", arrival_date: TODAY },
   ],
   maize: [
     { state: "Karnataka", district: "Davangere", market: "Davangere", commodity: "Maize", variety: "Local", min_price: "1500", max_price: "2200", modal_price: "1850", arrival_date: TODAY },
@@ -66,13 +66,13 @@ const FALLBACK_RECORDS = {
   ],
   mango: [
     { state: "Karnataka", district: "Bengaluru", market: "Yeshwanthpur", commodity: "Mango", variety: "Alphonso", min_price: "4000", max_price: "8000", modal_price: "6000", arrival_date: TODAY },
-    { state: "Andhra Pradesh", district: "Krishna", market: "Vijayawada", commodity: "Mango", variety: "Banganapalli", min_price: "3000", max_price: "6000", modal_price: "4500", arrival_date: TODAY },
+    { state: "Andhra Pradesh", district: "NTR", market: "Vijayawada", commodity: "Mango", variety: "Banganapalli", min_price: "3000", max_price: "6000", modal_price: "4500", arrival_date: TODAY },
     { state: "Maharashtra", district: "Ratnagiri", market: "Ratnagiri", commodity: "Mango", variety: "Alphonso", min_price: "5000", max_price: "10000", modal_price: "7500", arrival_date: TODAY },
   ],
   banana: [
     { state: "Tamil Nadu", district: "Theni", market: "Theni", commodity: "Banana", variety: "Cavendish", min_price: "800", max_price: "2000", modal_price: "1400", arrival_date: TODAY },
     { state: "Karnataka", district: "Bengaluru", market: "Yeshwanthpur", commodity: "Banana", variety: "Local", min_price: "700", max_price: "1800", modal_price: "1250", arrival_date: TODAY },
-    { state: "Andhra Pradesh", district: "Krishna", market: "Vijayawada", commodity: "Banana", variety: "Red Banana", min_price: "1200", max_price: "2500", modal_price: "1850", arrival_date: TODAY },
+    { state: "Andhra Pradesh", district: "NTR", market: "Vijayawada", commodity: "Banana", variety: "Red Banana", min_price: "1200", max_price: "2500", modal_price: "1850", arrival_date: TODAY },
   ],
   cotton: [
     { state: "Gujarat", district: "Surendranagar", market: "Surendranagar", commodity: "Cotton", variety: "Long Staple", min_price: "5500", max_price: "7500", modal_price: "6500", arrival_date: TODAY },

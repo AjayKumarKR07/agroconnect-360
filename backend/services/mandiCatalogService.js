@@ -14,11 +14,19 @@ const {
 );
 
 const {
+  getDataGovDistrictQueries,
+  getDataGovMarketQuery,
   dedupeStates,
   dedupeDistricts,
   dedupeMarkets,
-  dedupeCleanList,
+  dedupeCommodities,
 } = require("../utils/catalogNormalizer");
+
+const getPrimaryDataGovDistrict = (state, district) =>
+  getDataGovDistrictQueries(state, district)[0] || district;
+
+const getPrimaryDataGovMarket = (state, district, market) =>
+  getDataGovMarketQuery(state, district, market) || market;
 
 const MandiCatalogSyncStatus = require(
   "../models/MandiCatalogSyncStatus"
@@ -290,7 +298,7 @@ const uniqueSorted = (
   if (field === "State") return dedupeStates(values);
   if (field === "District" && state) return dedupeDistricts(state, values);
   if (field === "Market") return dedupeMarkets(state, district, values);
-  return dedupeCleanList(values);
+  return dedupeCommodities(values);
 };
 
 
@@ -406,7 +414,7 @@ const getGovernmentMarkets =
       await requestAllGovernmentData(
         {
           State: state,
-          District: district,
+          District: getPrimaryDataGovDistrict(state, district),
         },
         10000
       );
@@ -456,8 +464,8 @@ const getGovernmentCommodities =
       await requestAllGovernmentData(
         {
           State: state,
-          District: district,
-          Market: market,
+          District: getPrimaryDataGovDistrict(state, district),
+          Market: getPrimaryDataGovMarket(state, district, market),
         },
         10000
       );
@@ -707,7 +715,10 @@ const getHybridMarkets = async (
         );
 
         const syncPromise = requestAllGovernmentData(
-          { State: state, District: district },
+          {
+            State: state,
+            District: getPrimaryDataGovDistrict(state, district),
+          },
           10000
         )
           .then(async (data) => {
@@ -764,7 +775,10 @@ const getHybridMarkets = async (
     );
 
     const syncPromise = requestAllGovernmentData(
-      { State: state, District: district },
+      {
+        State: state,
+        District: getPrimaryDataGovDistrict(state, district),
+      },
       10000
     )
       .then(async (data) => {
@@ -856,7 +870,11 @@ const getHybridCommodities = async (
         );
 
         const syncPromise = requestAllGovernmentData(
-          { State: state, District: district, Market: market },
+          {
+            State: state,
+            District: getPrimaryDataGovDistrict(state, district),
+            Market: getPrimaryDataGovMarket(state, district, market),
+          },
           10000
         )
           .then(async (data) => {
@@ -908,7 +926,11 @@ const getHybridCommodities = async (
     );
 
     const syncPromise = requestAllGovernmentData(
-      { State: state, District: district, Market: market },
+      {
+        State: state,
+        District: getPrimaryDataGovDistrict(state, district),
+        Market: getPrimaryDataGovMarket(state, district, market),
+      },
       10000
     )
       .then(async (data) => {

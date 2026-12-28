@@ -8,12 +8,79 @@ const {
 
 const MarketPrice = require("../models/MarketPrice");
 const {
+  canonicalizeState,
+  canonicalizeDistrict,
+  canonicalizeMarket,
+  canonicalizeCommodity,
   getStateAliases,
-  getDistrictAliases,
+  getDistrictAliasesForMarket,
+  getDataGovDistrictQueries,
+  getDataGovMarketQuery,
+  getDataGovCommodityQueries,
   getMarketAliases,
+  getCommodityAliases,
   buildFlexibleRegex,
   buildRegexListFilter,
 } = require("../utils/catalogNormalizer");
+
+const fetchGovernmentHistoryWithAliases = async ({
+  state,
+  district,
+  market,
+  commodity,
+  limit = 1000,
+}) => {
+  const canonState = canonicalizeState(state);
+  const canonDist = canonicalizeDistrict(canonState, district);
+  const canonMkt = canonicalizeMarket(canonState, canonDist, market);
+  const canonCmd = canonicalizeCommodity(commodity);
+
+  const dgDistricts = getDataGovDistrictQueries(canonState, canonDist);
+  const primaryDist = dgDistricts[0] || canonDist || district;
+  const fallbackDist = dgDistricts[1] || primaryDist;
+
+  const dgPrimaryMkt = getDataGovMarketQuery(canonState, canonDist, canonMkt) || market;
+  const mktAliases = getMarketAliases(canonState, canonDist, canonMkt);
+  const fallbackMkt =
+    mktAliases.find((m) => m !== dgPrimaryMkt && !/\bAPMC\b/i.test(m)) ||
+    mktAliases.find((m) => m !== dgPrimaryMkt) ||
+    canonMkt;
+
+  const dgCommodities = getDataGovCommodityQueries(canonCmd);
+  const primaryCmd = dgCommodities[0] || canonCmd || commodity;
+  const fallbackCmd = dgCommodities[1] || canonCmd || commodity;
+
+  const attempts = [[primaryDist, dgPrimaryMkt, primaryCmd]];
+  if (fallbackDist !== primaryDist || fallbackMkt !== dgPrimaryMkt || fallbackCmd !== primaryCmd) {
+    attempts.push([fallbackDist, fallbackMkt, fallbackCmd]);
+  }
+  if (primaryDist === fallbackDist && fallbackMkt !== dgPrimaryMkt && fallbackCmd === primaryCmd) {
+    // Same district, alternate market spelling
+    attempts[1] = [primaryDist, fallbackMkt, primaryCmd];
+  } else if (primaryCmd !== fallbackCmd) {
+    attempts.push([primaryDist, dgPrimaryMkt, canonCmd]);
+  }
+
+  let best = { records: [] };
+  const seenKeys = new Set();
+  for (const [qDist, qMkt, qCmd] of attempts) {
+    const key = `${qDist}|${qMkt}|${qCmd}`;
+    if (seenKeys.has(key)) continue;
+    seenKeys.add(key);
+    const res = await fetchHistoricalPrices({
+      state: canonState || state,
+      district: qDist,
+      market: qMkt,
+      commodity: qCmd,
+      limit,
+    });
+    if ((res?.records?.length || 0) > best.records.length) {
+      best = res;
+    }
+    if ((res?.records?.length || 0) >= MIN_RECORDS) break;
+  }
+  return best;
+};
 
 
 const MIN_RECORDS = 10;
@@ -263,9 +330,12 @@ const generateDynamicPrediction = async ({
 }) => {
   const mongoQuery = {
     state: buildRegexListFilter(getStateAliases(state)) || state,
-    district: buildRegexListFilter(getDistrictAliases(state, district)) || district,
+    district: buildRegexListFilter(getDistrictAliasesForMarket(state, district, market)) || district,
     market: buildRegexListFilter(getMarketAliases(state, district, market)) || market,
-    commodity: buildFlexibleRegex(commodity) || commodity,
+    commodity:
+      buildRegexListFilter(getCommodityAliases(commodity)) ||
+      buildFlexibleRegex(commodity) ||
+      commodity,
   };
 
   // ----------------------------------------
@@ -382,7 +452,7 @@ if (
   // ========================================
 
   const governmentData =
-    await fetchHistoricalPrices({
+    await fetchGovernmentHistoryWithAliases({
       state,
       district,
       market,
