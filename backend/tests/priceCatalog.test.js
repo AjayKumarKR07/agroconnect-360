@@ -36,10 +36,12 @@ const {
   canonicalizeState,
   dedupeStates,
   dedupeDistricts,
+  dedupeMarkets,
   dedupeCleanList,
   kaggleStatesClean,
   kaggleDistrictsClean,
   kaggleMarketsClean,
+  kaggleCommoditiesClean,
 } = require("../utils/catalogNormalizer");
 const { ALL_INDIA_STATES } = require("../utils/indiaData");
 const KAGGLE_CATALOG = require("../utils/kaggleCatalog.json");
@@ -156,6 +158,30 @@ describe("Catalog normalization & region removal helpers", () => {
 
     const bangaloreMarkets = kaggleMarketsClean(KAGGLE_CATALOG, "Karnataka", "Bengaluru Urban");
     expect(bangaloreMarkets).toContain("Binny Mill (F&V), Bangalore");
+    expect(bangaloreMarkets).toContain("Doddaballapur");
+    expect(bangaloreMarkets).not.toContain("Doddaballa Pur");
+
+    expect(
+      dedupeMarkets("Himachal Pradesh", "Una", ["Santoshgarah", "Santoshgarh"])
+    ).toEqual(["Santoshgarh"]);
+    expect(
+      dedupeMarkets("Madhya Pradesh", "Chhindwara", ["Chindwara (F&V)", "Chhindwara (F&V)"])
+    ).toEqual(["Chhindwara (F&V)"]);
+    expect(
+      dedupeMarkets("Madhya Pradesh", "Jabalpur", ["Sehora", "Sihora"])
+    ).toEqual(["Sihora"]);
+    expect(
+      dedupeMarkets("Madhya Pradesh", "Sheopur", ["Syopurkalan (F&V)", "Sheopurkalan (F&V)"])
+    ).toEqual(["Sheopurkalan (F&V)"]);
+    expect(
+      dedupeMarkets("Tamil Nadu", "Tiruvarur", ["Mannarkudi", "Mannargudi", "Mannargudi Ii (Uzhavar Sandhai)"])
+    ).toEqual(["Mannargudi", "Mannargudi II (Uzhavar Sandhai)"]);
+    expect(
+      dedupeMarkets("Tamil Nadu", "Vellore", ["Katpadi(Uzhavar Santhai)", "Katpadi (Uzhavar Sandhai)"])
+    ).toEqual(["Katpadi (Uzhavar Sandhai)"]);
+
+    const katpadiCmds = kaggleCommoditiesClean(KAGGLE_CATALOG, "Tamil Nadu", "Vellore", "Katpadi (Uzhavar Sandhai)");
+    expect(katpadiCmds.length).toBeGreaterThan(0);
   });
 });
 

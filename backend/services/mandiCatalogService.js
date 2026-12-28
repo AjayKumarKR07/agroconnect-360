@@ -16,6 +16,7 @@ const {
 const {
   dedupeStates,
   dedupeDistricts,
+  dedupeMarkets,
   dedupeCleanList,
 } = require("../utils/catalogNormalizer");
 
@@ -282,11 +283,13 @@ console.log(
 const uniqueSorted = (
   records,
   field,
-  state = ""
+  state = "",
+  district = ""
 ) => {
   const values = records.map((record) => record[field]).filter(Boolean);
   if (field === "State") return dedupeStates(values);
   if (field === "District" && state) return dedupeDistricts(state, values);
+  if (field === "Market") return dedupeMarkets(state, district, values);
   return dedupeCleanList(values);
 };
 
@@ -411,7 +414,9 @@ const getGovernmentMarkets =
     const markets =
       uniqueSorted(
         data.records || [],
-        "Market"
+        "Market",
+        state,
+        district
       );
 
     setCached(

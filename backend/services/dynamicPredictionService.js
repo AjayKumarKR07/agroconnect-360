@@ -10,6 +10,7 @@ const MarketPrice = require("../models/MarketPrice");
 const {
   getStateAliases,
   getDistrictAliases,
+  getMarketAliases,
   buildFlexibleRegex,
   buildRegexListFilter,
 } = require("../utils/catalogNormalizer");
@@ -263,7 +264,7 @@ const generateDynamicPrediction = async ({
   const mongoQuery = {
     state: buildRegexListFilter(getStateAliases(state)) || state,
     district: buildRegexListFilter(getDistrictAliases(state, district)) || district,
-    market: buildFlexibleRegex(market) || market,
+    market: buildRegexListFilter(getMarketAliases(state, district, market)) || market,
     commodity: buildFlexibleRegex(commodity) || commodity,
   };
 

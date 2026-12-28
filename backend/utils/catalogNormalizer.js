@@ -5,9 +5,13 @@ const cleanLabel = (value) => {
   if (!value) return "";
   return String(value)
     .replace(/\s*,\s*/g, ", ")
+    .replace(/\.([A-Za-z])/g, ". $1")
     .replace(/\(\s+/g, "(")
     .replace(/\s+\)/g, ")")
     .replace(/([^\s(])\(/g, "$1 (")
+    .replace(/Uzhavar\s+Santhai/gi, "Uzhavar Sandhai")
+    .replace(/\bIi\b/g, "II")
+    .replace(/\bIii\b/g, "III")
     .replace(/\s+/g, " ")
     .trim();
 };
@@ -345,6 +349,102 @@ const dedupeCleanList = (items = []) => {
   return [...byKey.values()].sort((a, b) => a.localeCompare(b));
 };
 
+const SCOPED_MARKET_ALIASES = {
+  "Himachal Pradesh|Una": {
+    "Santoshgarh": ["Santoshgarh", "Santoshgarah"],
+  },
+  "Karnataka|Bengaluru Urban": {
+    "Doddaballapur": ["Doddaballapur", "Doddaballa Pur"],
+  },
+  "Madhya Pradesh|Chhindwara": {
+    "Chhindwara (F&V)": ["Chhindwara (F&V)", "Chindwara (F&V)"],
+  },
+  "Madhya Pradesh|Jabalpur": {
+    "Sihora": ["Sihora", "Sehora"],
+  },
+  "Madhya Pradesh|Sheopur": {
+    "Sheopurkalan (F&V)": ["Sheopurkalan (F&V)", "Syopurkalan (F&V)"],
+  },
+  "Tamil Nadu|Tiruvarur": {
+    "Mannargudi": ["Mannargudi", "Mannarkudi"],
+    "Mannargudi II (Uzhavar Sandhai)": [
+      "Mannargudi II (Uzhavar Sandhai)",
+      "Mannargudi Ii (Uzhavar Sandhai)",
+    ],
+  },
+  "Tamil Nadu|Vellore": {
+    "Katpadi (Uzhavar Sandhai)": [
+      "Katpadi (Uzhavar Sandhai)",
+      "Katpadi (Uzhavar Santhai)",
+      "Katpadi(Uzhavar Santhai)",
+    ],
+  },
+};
+
+const MARKET_SCOPE_KEY_TO_CANONICAL = new Map();
+const MARKET_SCOPE_ALIASES_BY_CANONICAL = new Map();
+
+for (const [scopeKey, groups] of Object.entries(SCOPED_MARKET_ALIASES)) {
+  const keyMap = new Map();
+  const aliasMap = new Map();
+  for (const [canonMkt, aliases] of Object.entries(groups)) {
+    const bucket = new Set([canonMkt]);
+    for (const a of aliases) {
+      keyMap.set(normalizeKey(a), canonMkt);
+      bucket.add(a);
+    }
+    aliasMap.set(canonMkt, bucket);
+  }
+  MARKET_SCOPE_KEY_TO_CANONICAL.set(scopeKey, keyMap);
+  MARKET_SCOPE_ALIASES_BY_CANONICAL.set(scopeKey, aliasMap);
+}
+
+const canonicalizeMarket = (rawState, rawDistrict, rawMarket) => {
+  const formatted = toCleanTitleCase(rawMarket);
+  if (!formatted) return "";
+  const canonState = canonicalizeState(rawState);
+  const canonDist = canonicalizeDistrict(canonState, rawDistrict);
+  const scopeKey = `${canonState}|${canonDist}`;
+  const keyMap = MARKET_SCOPE_KEY_TO_CANONICAL.get(scopeKey);
+  const k = normalizeKey(formatted);
+  if (keyMap && keyMap.has(k)) {
+    return keyMap.get(k);
+  }
+  return formatted;
+};
+
+const getMarketAliases = (rawState, rawDistrict, rawMarket) => {
+  const canonState = canonicalizeState(rawState);
+  const canonDist = canonicalizeDistrict(canonState, rawDistrict);
+  const canonMkt = canonicalizeMarket(canonState, canonDist, rawMarket);
+  if (!canonMkt) return [];
+  const scopeKey = `${canonState}|${canonDist}`;
+  const bucket = MARKET_SCOPE_ALIASES_BY_CANONICAL.get(scopeKey)?.get(canonMkt);
+  const aliases = bucket ? [...bucket] : [canonMkt];
+  const rawCleaned = String(rawMarket || "").trim();
+  if (rawCleaned && !aliases.includes(rawCleaned)) {
+    aliases.push(rawCleaned);
+  }
+  if (/Sandhai/i.test(canonMkt)) {
+    aliases.push(canonMkt.replace(/Sandhai/gi, "Santhai"));
+  }
+  return [...new Set(aliases.filter(Boolean))];
+};
+
+const dedupeMarkets = (rawState, rawDistrict, items = []) => {
+  const byKey = new Map();
+  for (const raw of items) {
+    const canon = canonicalizeMarket(rawState, rawDistrict, raw);
+    if (!canon) continue;
+    const k = normalizeKey(canon);
+    if (!k) continue;
+    if (!byKey.has(k)) {
+      byKey.set(k, canon);
+    }
+  }
+  return [...byKey.values()].sort((a, b) => a.localeCompare(b));
+};
+
 // ════════════════════════════════════════════════════════════════════════════
 // KAGGLE CATALOG LOOKUP WITH STATE/DISTRICT ALIAS SUPPORT
 // ════════════════════════════════════════════════════════════════════════════
@@ -428,17 +528,19 @@ const kaggleMarketsClean = (catalogObj, rawState, rawDistrict) => {
   for (const dObj of distObjs) {
     rawMarkets.push(...Object.keys(dObj));
   }
-  return dedupeCleanList(rawMarkets);
+  return dedupeMarkets(rawState, rawDistrict, rawMarkets);
 };
 
 const kaggleCommoditiesClean = (catalogObj, rawState, rawDistrict, rawMarket) => {
   if (isExcludedState(rawState)) return [];
   const distObjs = resolveKaggleDistrictObjs(catalogObj, rawState, rawDistrict);
-  const targetMarketKey = normalizeKey(rawMarket);
+  const targetKeys = new Set(
+    getMarketAliases(rawState, rawDistrict, rawMarket).map((m) => normalizeKey(m))
+  );
   const rawCommodities = [];
   for (const dObj of distObjs) {
     for (const mKey of Object.keys(dObj)) {
-      if (normalizeKey(mKey) === targetMarketKey) {
+      if (targetKeys.has(normalizeKey(mKey))) {
         rawCommodities.push(...(dObj[mKey] || []));
       }
     }
@@ -460,6 +562,9 @@ module.exports = {
   canonicalizeDistrict,
   getDistrictAliases,
   dedupeDistricts,
+  canonicalizeMarket,
+  getMarketAliases,
+  dedupeMarkets,
   dedupeCleanList,
   kaggleStatesClean,
   kaggleDistrictsClean,

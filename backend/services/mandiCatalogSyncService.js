@@ -6,12 +6,14 @@ const {
   isExcludedState,
   canonicalizeState,
   canonicalizeDistrict,
+  canonicalizeMarket,
   getStateAliases,
   getDistrictAliases,
-  buildFlexibleRegex,
+  getMarketAliases,
   buildRegexListFilter,
   dedupeStates,
   dedupeDistricts,
+  dedupeMarkets,
   dedupeCleanList,
 } = require("../utils/catalogNormalizer");
 
@@ -57,7 +59,9 @@ const syncCatalogRecords = async (
       record.District || record.district
     );
 
-    const market = cleanValue(
+    const market = canonicalizeMarket(
+      state,
+      district,
       record.Market || record.market
     );
 
@@ -216,7 +220,7 @@ const getLocalMarkets = async (
       }
     );
 
-  return dedupeCleanList(markets);
+  return dedupeMarkets(state, district, markets);
 };
 
 
@@ -239,7 +243,9 @@ const getLocalCommodities = async (
       getDistrictAliases(state, district)
     ) || district;
   const marketFilter =
-    buildFlexibleRegex(market) || market;
+    buildRegexListFilter(
+      getMarketAliases(state, district, market)
+    ) || market;
 
   const commodities =
     await MandiCatalog.distinct(
