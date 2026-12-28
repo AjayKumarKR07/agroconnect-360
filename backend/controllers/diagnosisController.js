@@ -44,7 +44,9 @@ const createDiagnosis = async (req, res) => {
       symptoms,
     } = req.body;
 
-    if (!cropName) {
+    const trimmedCropName = typeof cropName === "string" ? cropName.trim() : "";
+
+    if (!trimmedCropName) {
       return res.status(400).json({
         success: false,
         message: "Crop name is required",
@@ -69,9 +71,9 @@ const diagnosis =
   await Diagnosis.create({
     farmer: req.user._id,
 
-    cropName,
+    cropName: trimmedCropName,
 
-    symptoms: symptoms || "",
+    symptoms: typeof symptoms === "string" ? symptoms.trim() : "",
 
     image: {
       url: uploadResult.secure_url,
@@ -93,7 +95,7 @@ try {
       mimeType:
         req.file.mimetype,
 
-      cropName,
+      cropName: trimmedCropName,
 
       symptoms:
         symptoms || "",

@@ -1,6 +1,7 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { API_URL } from "../../config/api";
 import { DS } from "../../styles/ds";
+import { focusFirstInvalidField } from "../../utils/formValidation";
 import {
   Thermometer, CloudRain, CalendarDays, Bot, Sprout, CloudLightning,
   Snowflake, CloudFog, Cloud, Sun, CloudSun, Droplets, Wind, Eye,
@@ -352,7 +353,9 @@ export default function Weather() {
   const [forecast, setForecast] = useState(null);
   const [loading, setLoading] = useState(false);
   const [fcLoading, setFcLoading] = useState(false);
+  const formRef = useRef(null);
   const [error, setError] = useState("");
+  const [fieldError, setFieldError] = useState("");
   const [tab, setTab] = useState(0);
   const [selDay, setSelDay] = useState(0);
 
@@ -389,7 +392,16 @@ export default function Weather() {
 
   useEffect(() => { doSearch(searchCity); }, []);
 
-  const handleSearch = (e) => { e.preventDefault(); doSearch(searchCity); };
+  const handleSearch = (e) => {
+    e.preventDefault();
+    if (!searchCity.trim()) {
+      setFieldError("Please enter a city or district name");
+      focusFirstInvalidField(formRef.current, "city");
+      return;
+    }
+    setFieldError("");
+    doSearch(searchCity);
+  };
 
   const activeDays = tab === 2 ? forecast?.forecast15 : forecast?.forecast7;
 
@@ -405,11 +417,21 @@ export default function Weather() {
         </div>
       </div>
 
-      <form onSubmit={handleSearch} style={{ display: "flex", gap: 10, marginBottom: 28, maxWidth: 480 }}>
-        <input className="field-input" placeholder="Enter city or district…" value={searchCity} onChange={(e) => setSearchCity(e.target.value)} style={{ flex: 1 }} />
-        <button type="submit" className="btn-green" disabled={loading || fcLoading} id="weather-search-btn" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-          {loading || fcLoading ? "…" : <><Search size={15} /> Search</>}
-        </button>
+      <form ref={formRef} onSubmit={handleSearch} noValidate style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 28, maxWidth: 480 }}>
+        <div style={{ display: "flex", gap: 10 }}>
+          <input
+            name="city"
+            className={`field-input${fieldError ? " field-input-error" : ""}`}
+            placeholder="Enter city or district…"
+            value={searchCity}
+            onChange={(e) => { setSearchCity(e.target.value); if (fieldError) setFieldError(""); }}
+            style={{ flex: 1 }}
+          />
+          <button type="submit" className="btn-green" disabled={loading || fcLoading} id="weather-search-btn" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            {loading || fcLoading ? "…" : <><Search size={15} /> Search</>}
+          </button>
+        </div>
+        {fieldError && <div className="field-error-text">{fieldError}</div>}
       </form>
 
       {error && <div className="alert-error" style={{ display: "flex", alignItems: "center", gap: 6 }}><AlertTriangle size={15} /> {error}</div>}

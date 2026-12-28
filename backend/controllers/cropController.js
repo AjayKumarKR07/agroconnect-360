@@ -264,9 +264,20 @@ const updateCrop = async (req, res) => {
           });
         }
         crop[field] = num;
+      } else if (field === "sowingDate" || field === "harvestDate") {
+        crop[field] = req.body[field] === "" ? null : req.body[field];
+      } else if (field === "description") {
+        crop[field] = String(req.body[field]).trim();
       } else {
         crop[field] = req.body[field];
       }
+    }
+
+    if (crop.sowingDate && crop.harvestDate && new Date(crop.harvestDate) < new Date(crop.sowingDate)) {
+      return res.status(400).json({
+        success: false,
+        message: "Harvest date cannot be before sowing date",
+      });
     }
 
     // ======================================

@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { API_URL } from "../config/api";
+import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../utils/formValidation";
 import {
   BarChart3,
   Stethoscope,
@@ -33,16 +34,32 @@ const STATS = [
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
+  const formRef = useRef(null);
 
   const [email, setEmail] = useState(location.state?.registeredEmail || "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [successMsg, setSuccessMsg] = useState(location.state?.message || "");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const { valid, errors, firstInvalidKey } = validateFields({ email, password }, {
+      email: {
+        required: "Please enter your email address",
+        custom: (val) => (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(val || "").trim()) ? "Please enter a valid email address" : ""),
+      },
+      password: { required: "Please enter your password" },
+    });
+    if (!valid) {
+      setFieldErrors(errors);
+      setError(errors[firstInvalidKey] || "Please fill in your email and password.");
+      focusFirstInvalidField(formRef.current, firstInvalidKey);
+      return;
+    }
+    setFieldErrors({});
     setLoading(true);
     setError("");
     setSuccessMsg("");
@@ -51,7 +68,7 @@ export default function Login() {
       const response = await fetch(`${API_URL}/api/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: email.trim(), password }),
       });
 
       const data = await response.json();
@@ -482,7 +499,13 @@ export default function Login() {
               </div>
             )}
 
-            <form className="auth-form" onSubmit={handleSubmit}>
+            <form
+              ref={formRef}
+              className="auth-form"
+              onSubmit={handleSubmit}
+              onKeyDown={(e) => handleEnterNextField(e, ["email", "password"])}
+              noValidate
+            >
               <div>
                 <label className="auth-label" htmlFor="login-email">
                   Email Address
@@ -493,16 +516,22 @@ export default function Login() {
                   </span>
                   <input
                     id="login-email"
+                    name="email"
                     type="email"
                     required
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: "" }));
+                      if (error) setError("");
+                    }}
                     placeholder="name@example.com"
-                    className={`auth-input ${error ? "has-error" : ""}`}
+                    className={`auth-input ${error || fieldErrors.email ? "has-error field-input-error" : ""}`}
                     autoComplete="email"
                     autoFocus
                   />
                 </div>
+                {fieldErrors.email && <div className="field-error-text">{fieldErrors.email}</div>}
               </div>
 
               <div>
@@ -515,12 +544,17 @@ export default function Login() {
                   </span>
                   <input
                     id="login-password"
+                    name="password"
                     type={showPassword ? "text" : "password"}
                     required
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: "" }));
+                      if (error) setError("");
+                    }}
                     placeholder="Enter your password"
-                    className={`auth-input ${error ? "has-error" : ""}`}
+                    className={`auth-input ${error || fieldErrors.password ? "has-error field-input-error" : ""}`}
                     autoComplete="current-password"
                     style={{ paddingRight: 42 }}
                   />
@@ -534,13 +568,14 @@ export default function Login() {
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
+                {fieldErrors.password && <div className="field-error-text">{fieldErrors.password}</div>}
               </div>
 
               <button
                 id="login-btn"
                 type="submit"
                 className="auth-submit"
-                disabled={loading || !email || !password}
+                disabled={loading}
               >
                 {loading ? (
                   <>

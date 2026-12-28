@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLocation, useNavigate, Link } from "react-router-dom";
 import { API_URL } from "../config/api";
 import { Wheat, ShoppingCart, Ship, Settings, Sprout, AlertTriangle, Check } from "lucide-react";
+import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../utils/formValidation";
 
 const ROLES = [
   {
@@ -59,10 +60,12 @@ export default function RoleSelection() {
 
   const isNewUser = location.state?.isNewUser ?? (!savedUser?.name && !savedUser?.email && !savedUser?.role);
 
+  const formRef = useRef(null);
   const [selectedRole, setSelectedRole] = useState(savedUser.role || "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [step, setStep] = useState("role"); // "role" | "profile"
+  const [fieldErrors, setFieldErrors] = useState({});
 
   // Profile fields (only for new users)
   const [form, setForm] = useState({
@@ -75,6 +78,8 @@ export default function RoleSelection() {
     const { name, value } = e.target;
     const sanitized = name === "phone" ? value.replace(/\D/g, "").slice(0, 10) : value;
     setForm((p) => ({ ...p, [name]: sanitized }));
+    if (fieldErrors[name]) setFieldErrors((p) => ({ ...p, [name]: "" }));
+    if (error) setError("");
   };
 
   // Navigate to the right dashboard for a given role
@@ -111,7 +116,26 @@ export default function RoleSelection() {
     const role = roleId || selectedRole;
     if (!role) { setError("Please select a role to continue."); return; }
 
-    const payload = profileOverride || form;
+    if (!profileOverride) {
+      const { valid, errors, firstInvalidKey } = validateFields(form, {
+        name: { required: "Please fill in your full name" },
+        phone: { required: "Please enter your 10-digit mobile number", phone: true },
+        location: { required: "Please fill in your city or district" },
+      });
+      if (!valid) {
+        setFieldErrors(errors);
+        setError(errors[firstInvalidKey] || "Please fill in all required details.");
+        focusFirstInvalidField(formRef.current, firstInvalidKey);
+        return;
+      }
+      setFieldErrors({});
+    }
+
+    const payload = profileOverride || {
+      name: form.name.trim(),
+      phone: form.phone.trim(),
+      location: form.location.trim(),
+    };
 
     setLoading(true); setError("");
     try {
@@ -392,19 +416,27 @@ export default function RoleSelection() {
 
               {error && <div className="rs-error"><AlertTriangle size={14} strokeWidth={2} style={{ flexShrink: 0, marginRight: 4 }} />{error}</div>}
 
-              <form onSubmit={(e) => { e.preventDefault(); handleRoleSave(); }}>
+              <form
+                ref={formRef}
+                onSubmit={(e) => { e.preventDefault(); handleRoleSave(); }}
+                onKeyDown={(e) => handleEnterNextField(e, ["name", "phone", "location"])}
+                noValidate
+              >
                 <div className="rs-fields">
                   <div>
                     <label className="rs-label">Full Name *</label>
-                    <input className="rs-input" name="name" required value={form.name} onChange={handleChange} placeholder="Enter your full name" />
+                    <input className={`rs-input${fieldErrors.name ? " field-input-error" : ""}`} name="name" required value={form.name} onChange={handleChange} placeholder="Enter your full name" />
+                    {fieldErrors.name && <div className="field-error-text">{fieldErrors.name}</div>}
                   </div>
                   <div>
                     <label className="rs-label">Mobile Number *</label>
-                    <input className="rs-input" name="phone" type="tel" required value={form.phone} onChange={handleChange} placeholder="9876543210" maxLength={10} />
+                    <input className={`rs-input${fieldErrors.phone ? " field-input-error" : ""}`} name="phone" type="tel" required value={form.phone} onChange={handleChange} placeholder="9876543210" maxLength={10} />
+                    {fieldErrors.phone && <div className="field-error-text">{fieldErrors.phone}</div>}
                   </div>
                   <div>
                     <label className="rs-label">City / District *</label>
-                    <input className="rs-input" name="location" required value={form.location} onChange={handleChange} placeholder="e.g. Bengaluru, Karnataka" />
+                    <input className={`rs-input${fieldErrors.location ? " field-input-error" : ""}`} name="location" required value={form.location} onChange={handleChange} placeholder="e.g. Bengaluru, Karnataka" />
+                    {fieldErrors.location && <div className="field-error-text">{fieldErrors.location}</div>}
                   </div>
                 </div>
 

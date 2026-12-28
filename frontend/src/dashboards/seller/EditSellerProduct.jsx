@@ -78,19 +78,53 @@ export default function EditSellerProduct() {
     if (error) setError("");
   };
 
+  const handleImageChange = (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(f.type)) {
+      const msg = "Please select a JPG, PNG or WEBP image.";
+      setError(msg);
+      setFieldErrors(p => ({ ...p, image: msg }));
+      e.target.value = "";
+      return;
+    }
+    if (f.size > 5 * 1024 * 1024) {
+      const msg = "Image must be smaller than 5 MB.";
+      setError(msg);
+      setFieldErrors(p => ({ ...p, image: msg }));
+      e.target.value = "";
+      return;
+    }
+    if (preview && preview.startsWith("blob:")) URL.revokeObjectURL(preview);
+    setImage(f);
+    setPreview(URL.createObjectURL(f));
+    setFieldErrors(p => ({ ...p, image: "" }));
+    setError("");
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const { valid, errors, firstInvalidKey } = validateFields(form, {
+    const { errors, firstInvalidKey } = validateFields(form, {
       name: { required: "Please fill in the product name" },
       category: { required: "Please select a category" },
       unit: { required: "Please select a unit" },
       price: { required: "Please enter the price", positiveNumber: "Price must be greater than ₹0" },
       stock: { required: "Please enter available stock", nonNegativeNumber: "Stock cannot be negative" },
     });
-    if (!valid) {
-      setFieldErrors(errors);
-      setError(errors[firstInvalidKey] || "Please fill in all required fields.");
-      focusFirstInvalidField(formRef.current, firstInvalidKey);
+    const allErrors = { ...errors };
+    let firstKey = firstInvalidKey;
+    if (!image && !preview) {
+      allErrors.image = "Please upload a product photo";
+      if (!firstKey) firstKey = "image";
+    }
+    if (Object.keys(allErrors).length > 0) {
+      setFieldErrors(allErrors);
+      setError(
+        allErrors.image && Object.keys(errors).length === 0
+          ? "Please upload a product photo before saving changes."
+          : allErrors[firstKey] || "Please fill in all required fields."
+      );
+      focusFirstInvalidField(formRef.current, firstKey);
       return;
     }
     setFieldErrors({});
@@ -161,25 +195,23 @@ export default function EditSellerProduct() {
           >
 
             {/* Image */}
-            <div>
-              <label className="field-label">Product Photo</label>
+            <div data-field="image" tabIndex={-1}>
+              <label className="field-label">Product Photo *</label>
               {preview
                 ? <div style={{ position: "relative" }}>
                     <img src={preview} alt="preview" style={{ width: "100%", height: 200, objectFit: "cover", borderRadius: 12, border: "1px solid var(--border)" }} />
-                    <button type="button" onClick={() => { setImage(null); setPreview(""); }}
-                      style={{ position: "absolute", top: 8, right: 8, background: "rgba(239,68,68,0.85)", border: "none", borderRadius: 8, padding: "4px 10px", color: "#0f172a", cursor: "pointer", fontSize: 12, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                    <button type="button" onClick={() => { if (preview.startsWith("blob:")) URL.revokeObjectURL(preview); setImage(null); setPreview(""); }}
+                      style={{ position: "absolute", top: 8, right: 8, background: "rgba(239,68,68,0.9)", border: "none", borderRadius: 8, padding: "4px 10px", color: "#ffffff", cursor: "pointer", fontSize: 12, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}>
                       <X size={14} /> Remove
                     </button>
                   </div>
-                : <label style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "28px 16px", borderRadius: 12, border: "2px dashed var(--border2)", background: "var(--surface)", cursor: "pointer" }}>
-                    <Camera size={36} color="var(--text2)" />
-                    <span style={{ fontSize: 13, color: "var(--text2)" }}>Click to upload a new image</span>
-                    <input type="file" accept="image/*" style={{ display: "none" }} onChange={e => {
-                      const f = e.target.files?.[0];
-                      if (f) { setImage(f); setPreview(URL.createObjectURL(f)); }
-                    }} />
+                : <label style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "28px 16px", borderRadius: 12, border: `2px dashed ${fieldErrors.image ? "#dc2626" : "var(--border2)"}`, background: fieldErrors.image ? "rgba(239,68,68,0.03)" : "var(--surface)", cursor: "pointer" }}>
+                    <Camera size={36} color={fieldErrors.image ? "#dc2626" : "var(--text2)"} />
+                    <span style={{ fontSize: 13, color: "var(--text2)", textAlign: "center" }}>Click to upload a new image<br /><span style={{ fontSize: 11 }}>JPG, PNG, WEBP — max 5MB</span></span>
+                    <input type="file" accept="image/jpeg,image/png,image/webp" style={{ display: "none" }} onChange={handleImageChange} />
                   </label>
               }
+              {fieldErrors.image && <div className="field-error-text">{fieldErrors.image}</div>}
             </div>
 
             {/* Name */}

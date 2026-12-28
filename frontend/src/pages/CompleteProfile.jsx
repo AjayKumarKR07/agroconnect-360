@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLocation, useNavigate, Link } from "react-router-dom";
 import { API_URL } from "../config/api";
 import { Wheat, ShoppingCart, Ship, Sprout, AlertTriangle, ArrowRight } from "lucide-react";
+import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../utils/formValidation";
 
 const ROLES = [
   { id: "farmer",   Icon: Wheat,        color: "#16a34a", label: "Farmer",          desc: "Produce and sell agricultural products directly to buyers" },
@@ -14,8 +15,10 @@ export default function CompleteProfile() {
   const navigate = useNavigate();
   const email = location.state?.email || "";
 
+  const formRef = useRef(null);
   const [role, setRole] = useState("farmer");
   const [form, setForm] = useState({ name: "", phone: "", district: "", state: "" });
+  const [fieldErrors, setFieldErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -23,19 +26,41 @@ export default function CompleteProfile() {
     const { name, value } = e.target;
     const sanitized = name === "phone" ? value.replace(/\D/g, "").slice(0, 10) : value;
     setForm((p) => ({ ...p, [name]: sanitized }));
+    if (fieldErrors[name]) setFieldErrors((p) => ({ ...p, [name]: "" }));
+    if (error) setError("");
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const { valid, errors, firstInvalidKey } = validateFields(form, {
+      name: { required: "Please fill in your full name" },
+      phone: { required: "Please enter your 10-digit mobile number", phone: true },
+      district: { required: "Please fill in your district" },
+      state: { required: "Please fill in your state" },
+    });
+    if (!valid) {
+      setFieldErrors(errors);
+      setError(errors[firstInvalidKey] || "Please fill in all required fields.");
+      focusFirstInvalidField(formRef.current, firstInvalidKey);
+      return;
+    }
+    setFieldErrors({});
     setLoading(true); setError("");
     try {
       const token = localStorage.getItem("agroconnect_token");
       if (!token) { navigate("/login"); return; }
-      const locationStr = [form.district, form.state].filter(Boolean).join(", ");
+      const locationStr = [form.district.trim(), form.state.trim()].filter(Boolean).join(", ");
       const r = await fetch(`${API_URL}/api/profile/complete`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ ...form, location: locationStr, role }),
+        body: JSON.stringify({
+          name: form.name.trim(),
+          phone: form.phone.trim(),
+          district: form.district.trim(),
+          state: form.state.trim(),
+          location: locationStr,
+          role,
+        }),
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.message || "Unable to complete profile");
@@ -163,24 +188,33 @@ export default function CompleteProfile() {
           </div>
 
           {/* Form fields */}
-          <form onSubmit={handleSubmit}>
+          <form
+            ref={formRef}
+            onSubmit={handleSubmit}
+            onKeyDown={(e) => handleEnterNextField(e, ["name", "phone", "district", "state"])}
+            noValidate
+          >
             <div className="cp-fields">
               <div>
                 <label className="cp-field-label">Full Name *</label>
-                <input name="name" required value={form.name} onChange={handleChange} placeholder="Enter your full name" className="cp-input" />
+                <input name="name" required value={form.name} onChange={handleChange} placeholder="Enter your full name" className={`cp-input${fieldErrors.name ? " field-input-error" : ""}`} />
+                {fieldErrors.name && <div className="field-error-text">{fieldErrors.name}</div>}
               </div>
               <div>
                 <label className="cp-field-label">Mobile Number *</label>
-                <input name="phone" type="tel" required value={form.phone} onChange={handleChange} placeholder="9876543210" maxLength={10} className="cp-input" />
+                <input name="phone" type="tel" required value={form.phone} onChange={handleChange} placeholder="9876543210" maxLength={10} className={`cp-input${fieldErrors.phone ? " field-input-error" : ""}`} />
+                {fieldErrors.phone && <div className="field-error-text">{fieldErrors.phone}</div>}
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
                 <div>
                   <label className="cp-field-label">District *</label>
-                  <input name="district" required value={form.district} onChange={handleChange} placeholder="e.g. Bengaluru Urban" className="cp-input" />
+                  <input name="district" required value={form.district} onChange={handleChange} placeholder="e.g. Bengaluru Urban" className={`cp-input${fieldErrors.district ? " field-input-error" : ""}`} />
+                  {fieldErrors.district && <div className="field-error-text">{fieldErrors.district}</div>}
                 </div>
                 <div>
                   <label className="cp-field-label">State *</label>
-                  <input name="state" required value={form.state} onChange={handleChange} placeholder="e.g. Karnataka" className="cp-input" />
+                  <input name="state" required value={form.state} onChange={handleChange} placeholder="e.g. Karnataka" className={`cp-input${fieldErrors.state ? " field-input-error" : ""}`} />
+                  {fieldErrors.state && <div className="field-error-text">{fieldErrors.state}</div>}
                 </div>
               </div>
             </div>

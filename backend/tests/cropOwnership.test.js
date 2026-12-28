@@ -186,6 +186,79 @@ describe("DELETE /api/crops/:id — ownership enforcement", () => {
 });
 
 // ════════════════════════════════════════════════════════════════════════════
+// CROP EDIT & IMAGE UPLOAD
+// ════════════════════════════════════════════════════════════════════════════
+describe("PUT /api/crops/:id — validation & image upload", () => {
+  test("200 — farmer can update crop details and upload a new photo", async () => {
+    const ownedCrop = mockCrop(FARMER_ID);
+    ownedCrop.image = { url: "", publicId: "" };
+    Crop.findOne = jest.fn().mockResolvedValue(ownedCrop);
+
+    const fakePng = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const res = await request(app)
+      .put(`/api/crops/${CROP_ID}`)
+      .set("Authorization", "Bearer token")
+      .field("name", "Fresh Apple")
+      .field("quantity", "250")
+      .field("price", "65")
+      .field("location", "Bengaluru")
+      .attach("image", fakePng, { filename: "apple.png", contentType: "image/png" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(ownedCrop.name).toBe("Fresh Apple");
+    expect(ownedCrop.image.url).toBe("https://res.cloudinary.com/test/image.jpg");
+    expect(ownedCrop.save).toHaveBeenCalled();
+  });
+
+  test("400 — rejects whitespace-only name, non-positive quantity/price, or invalid dates on update", async () => {
+    const ownedCrop = mockCrop(FARMER_ID);
+    Crop.findOne = jest.fn().mockResolvedValue(ownedCrop);
+
+    const badName = await request(app)
+      .put(`/api/crops/${CROP_ID}`)
+      .set("Authorization", "Bearer token")
+      .field("name", "   ");
+
+    expect(badName.status).toBe(400);
+    expect(ownedCrop.save).not.toHaveBeenCalled();
+
+    const badQty = await request(app)
+      .put(`/api/crops/${CROP_ID}`)
+      .set("Authorization", "Bearer token")
+      .field("quantity", "0");
+
+    expect(badQty.status).toBe(400);
+
+    const badDates = await request(app)
+      .put(`/api/crops/${CROP_ID}`)
+      .set("Authorization", "Bearer token")
+      .field("sowingDate", "2026-06-10")
+      .field("harvestDate", "2026-06-01");
+
+    expect(badDates.status).toBe(400);
+    expect(badDates.body.message).toMatch(/harvest date/i);
+  });
+
+  test("400 — Multer rejects invalid non-image file types with JSON error", async () => {
+    const res = await request(app)
+      .post("/api/crops")
+      .set("Authorization", "Bearer token")
+      .field("name", "Tomato")
+      .field("category", "Vegetables")
+      .field("quantity", "100")
+      .field("unit", "kg")
+      .field("price", "50")
+      .field("location", "Bangalore")
+      .attach("image", Buffer.from("not an image"), { filename: "note.txt", contentType: "text/plain" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+    expect(res.body.message).toMatch(/jpg, png and webp/i);
+  });
+});
+
+// ════════════════════════════════════════════════════════════════════════════
 // UNAUTHENTICATED ACCESS
 // ════════════════════════════════════════════════════════════════════════════
 describe("Protected crop routes — unauthenticated", () => {

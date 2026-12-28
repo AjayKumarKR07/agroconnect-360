@@ -62,7 +62,14 @@ const createExportShipment = async (req, res) => {
   try {
     const { containerNo, vessel, cargo, quantityTons, portOfOrigin, destPort, destinationCountry, etd, eta, pricePerTon } = req.body;
 
-    if (!containerNo || !vessel || !cargo || !portOfOrigin || !destPort || !destinationCountry) {
+    const cNo   = typeof containerNo === "string" ? containerNo.trim() : "";
+    const vsl   = typeof vessel === "string" ? vessel.trim() : "";
+    const crg   = typeof cargo === "string" ? cargo.trim() : "";
+    const pol   = typeof portOfOrigin === "string" ? portOfOrigin.trim() : "";
+    const pod   = typeof destPort === "string" ? destPort.trim() : "";
+    const ctry  = typeof destinationCountry === "string" ? destinationCountry.trim() : "";
+
+    if (!cNo || !vsl || !crg || !pol || !pod || !ctry) {
       return res.status(400).json({ success: false, message: "All shipment details are required" });
     }
 
@@ -72,13 +79,13 @@ const createExportShipment = async (req, res) => {
 
     const shipment = await ExportShipment.create({
       exporter: req.user._id,
-      containerNo,
-      vessel,
-      cargo,
+      containerNo: cNo,
+      vessel: vsl,
+      cargo: crg,
       quantityTons: qty,
-      portOfOrigin,
-      destPort,
-      destinationCountry,
+      portOfOrigin: pol,
+      destPort: pod,
+      destinationCountry: ctry,
       status: "cfs_cold_storage",
       statusStep: 1,
       etd: etd ? new Date(etd) : new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),

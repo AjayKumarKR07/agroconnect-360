@@ -47,14 +47,30 @@ export default function EditCrop() {
   const handleImageChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!["image/jpeg","image/png","image/webp"].includes(file.type)) { setError("Please select a JPG, PNG or WEBP image."); return; }
-    if (file.size > 5 * 1024 * 1024) { setError("Image must be smaller than 5 MB."); return; }
-    setImage(file); setImagePreview(URL.createObjectURL(file)); setError("");
+    if (!["image/jpeg","image/png","image/webp"].includes(file.type)) {
+      const msg = "Please select a JPG, PNG or WEBP image.";
+      setError(msg);
+      setFieldErrors((p) => ({ ...p, image: msg }));
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      const msg = "Image must be smaller than 5 MB.";
+      setError(msg);
+      setFieldErrors((p) => ({ ...p, image: msg }));
+      e.target.value = "";
+      return;
+    }
+    if (imagePreview && imagePreview.startsWith("blob:")) URL.revokeObjectURL(imagePreview);
+    setImage(file);
+    setImagePreview(URL.createObjectURL(file));
+    setError("");
+    setFieldErrors((p) => ({ ...p, image: "" }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const { valid, errors, firstInvalidKey } = validateFields(form, {
+    const { errors, firstInvalidKey } = validateFields(form, {
       name:     { required: "Please fill in this field" },
       category: { required: "Please select a category" },
       quantity: { required: "Please fill in this field", positiveNumber: "Quantity must be greater than 0" },
@@ -68,26 +84,45 @@ export default function EditCrop() {
             : "",
       },
     });
-    if (!valid) {
-      setFieldErrors(errors);
-      setError("Please fill all required crop details before saving.");
-      focusFirstInvalidField(formRef.current, firstInvalidKey);
+
+    const allErrors = { ...errors };
+    let firstKey = firstInvalidKey;
+    if (!image && !imagePreview) {
+      allErrors.image = "Please upload a crop photo";
+      if (!firstKey) firstKey = "image";
+    }
+
+    if (Object.keys(allErrors).length > 0) {
+      setFieldErrors(allErrors);
+      setError(
+        allErrors.image && Object.keys(errors).length === 0
+          ? "Please upload a crop photo before saving changes."
+          : "Please fill all required crop details and upload a crop photo before saving."
+      );
+      focusFirstInvalidField(formRef.current, firstKey);
       return;
     }
 
     setSaving(true); setError(""); setFieldErrors({});
     try {
       const token = localStorage.getItem("agroconnect_token");
+      const fd = new FormData();
+      fd.append("name", form.name.trim());
+      fd.append("category", form.category);
+      fd.append("quantity", String(Number(form.quantity)));
+      fd.append("unit", form.unit);
+      fd.append("price", String(Number(form.price)));
+      fd.append("location", form.location.trim());
+      fd.append("status", form.status);
+      fd.append("description", form.description.trim());
+      fd.append("sowingDate", form.sowingDate || "");
+      fd.append("harvestDate", form.harvestDate || "");
+      if (image) fd.append("image", image);
+
       const r = await fetch(`${API_URL}/api/crops/${id}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          ...form,
-          name: form.name.trim(),
-          location: form.location.trim(),
-          quantity: Number(form.quantity),
-          price: Number(form.price),
-        }),
+        headers: { Authorization: `Bearer ${token}` },
+        body: fd,
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.message || "Unable to update crop");
@@ -191,22 +226,23 @@ export default function EditCrop() {
 
             {/* Image + save */}
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <div className="card">
+              <div className="card" data-field="image" tabIndex={-1}>
                 <div className="card-title" style={{ marginBottom: 14, display: "flex", alignItems: "center", gap: 8 }}>
-                  <Camera size={18} color="#16a34a" /> Crop Photo
+                  <Camera size={18} color="#16a34a" /> Crop Photo *
                 </div>
                 {imagePreview ? (
                   <div style={{ position: "relative" }}>
                     <img src={imagePreview} alt="Preview" style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 10, border: "1px solid var(--border)" }} />
-                    <button type="button" onClick={() => { setImage(null); setImagePreview(""); }} style={{ position: "absolute", top: 8, right: 8, background: "rgba(239,68,68,0.9)", border: "none", borderRadius: 8, padding: "4px 8px", color: "#ffffff", cursor: "pointer", display: "flex", alignItems: "center" }}><X size={14} /></button>
+                    <button type="button" onClick={() => { if (imagePreview.startsWith("blob:")) URL.revokeObjectURL(imagePreview); setImage(null); setImagePreview(""); }} style={{ position: "absolute", top: 8, right: 8, background: "rgba(239,68,68,0.9)", border: "none", borderRadius: 8, padding: "4px 8px", color: "#ffffff", cursor: "pointer", display: "flex", alignItems: "center" }}><X size={14} /></button>
                   </div>
                 ) : (
-                  <label style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "24px 12px", borderRadius: 10, border: "2px dashed var(--border2)", background: "var(--surface)", cursor: "pointer" }}>
-                    <Camera size={36} color="#94a3b8" />
-                    <span style={{ fontSize: 13, color: "var(--text2)", textAlign: "center" }}>Upload new photo</span>
+                  <label style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "24px 12px", borderRadius: 10, border: `2px dashed ${fieldErrors.image ? "#dc2626" : "var(--border2)"}`, background: fieldErrors.image ? "rgba(239,68,68,0.03)" : "var(--surface)", cursor: "pointer" }}>
+                    <Camera size={36} color={fieldErrors.image ? "#dc2626" : "#94a3b8"} />
+                    <span style={{ fontSize: 13, color: "var(--text2)", textAlign: "center" }}>Upload new photo<br /><span style={{ fontSize: 11 }}>JPG, PNG, WEBP — max 5MB</span></span>
                     <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleImageChange} style={{ display: "none" }} />
                   </label>
                 )}
+                {fieldErrors.image && <div className="field-error-text">{fieldErrors.image}</div>}
               </div>
 
               <button type="submit" className="btn-green" disabled={saving} style={{ width: "100%", justifyContent: "center", padding: "16px", display: "inline-flex", alignItems: "center", gap: 8 }}>

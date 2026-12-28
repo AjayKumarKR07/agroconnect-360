@@ -83,9 +83,22 @@ const createSellerProduct = async (req, res) => {
   try {
     const cloudinary = require("../config/cloudinary");
     const { name, category, price, unit, stock, description, status } = req.body;
+    const trimmedName = typeof name === "string" ? name.trim() : "";
+    const numPrice    = Number(price);
+    const numStock    = Number(stock);
 
-    if (!name || !price || !stock) {
-      return res.status(400).json({ success: false, message: "Name, price and stock are required" });
+    if (
+      !trimmedName ||
+      price === undefined ||
+      price === "" ||
+      stock === undefined ||
+      stock === "" ||
+      !Number.isFinite(numPrice) ||
+      numPrice <= 0 ||
+      !Number.isFinite(numStock) ||
+      numStock <= 0
+    ) {
+      return res.status(400).json({ success: false, message: "Valid name, price (> 0) and stock (> 0) are required" });
     }
 
     let imageUrl = "";
@@ -108,14 +121,14 @@ const createSellerProduct = async (req, res) => {
 
     const product = await Crop.create({
       farmer: req.user._id,
-      name,
-      category: category || "other",
-      price: Number(price),
+      name: trimmedName,
+      category: (typeof category === "string" && category.trim()) ? category.trim().toLowerCase() : "other",
+      price: numPrice,
       unit: ["kg", "quintal", "ton"].includes(unit) ? unit : "kg",
-      quantity: Number(stock),
+      quantity: numStock,
       location: user?.location || "India",
-      description: description || "",
-      status: "listed",
+      description: typeof description === "string" ? description.trim() : "",
+      status: status === "inactive" ? "ready" : "listed",
       image: { url: imageUrl, publicId: imagePublicId },
     });
 
@@ -136,12 +149,32 @@ const updateSellerProduct = async (req, res) => {
 
     const { name, category, price, unit, stock, description, status } = req.body;
 
-    if (name)        product.name        = name;
-    if (category)    product.category    = category;
-    if (price)       product.price       = Number(price);
+    if (name !== undefined) {
+      const trimmedName = String(name).trim();
+      if (!trimmedName) return res.status(400).json({ success: false, message: "Product name cannot be empty" });
+      product.name = trimmedName;
+    }
+    if (category !== undefined) {
+      const trimmedCat = String(category).trim().toLowerCase();
+      if (!trimmedCat) return res.status(400).json({ success: false, message: "Category cannot be empty" });
+      product.category = trimmedCat;
+    }
+    if (price !== undefined) {
+      const numPrice = Number(price);
+      if (price === "" || !Number.isFinite(numPrice) || numPrice <= 0) {
+        return res.status(400).json({ success: false, message: "Price must be greater than 0" });
+      }
+      product.price = numPrice;
+    }
     if (unit && ["kg","quintal","ton"].includes(unit)) product.unit = unit;
-    if (stock)       product.quantity    = Number(stock);
-    if (description !== undefined) product.description = description;
+    if (stock !== undefined) {
+      const numStock = Number(stock);
+      if (stock === "" || !Number.isFinite(numStock) || numStock < 0) {
+        return res.status(400).json({ success: false, message: "Stock cannot be negative" });
+      }
+      product.quantity = numStock;
+    }
+    if (description !== undefined) product.description = String(description).trim();
     if (status && ["growing","ready","listed","sold"].includes(status)) product.status = status;
 
     // Replace image if new file uploaded

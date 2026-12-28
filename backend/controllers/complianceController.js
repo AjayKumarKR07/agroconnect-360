@@ -16,7 +16,7 @@ const createDoc = async (req, res) => {
   try {
     const { title, authority, docType, status, validFrom, validTill, isLifetime, refNumber, notes } = req.body;
 
-    if (!title) return res.status(400).json({ success: false, message: "Document title is required" });
+    if (!title || !String(title).trim()) return res.status(400).json({ success: false, message: "Document title is required" });
 
     const doc = await ComplianceDoc.create({
       exporter: req.user._id,

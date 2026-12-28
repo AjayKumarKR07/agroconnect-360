@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { API_URL } from "../config/api";
+import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../utils/formValidation";
 import {
   Sprout,
   Wheat,
@@ -64,16 +65,20 @@ export default function Register() {
     confirmPassword: "",
   });
 
+  const formRef = useRef(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [successMsg, setSuccessMsg] = useState("");
   const [adminNotice, setAdminNotice] = useState("");
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
+    if (fieldErrors[name]) setFieldErrors((p) => ({ ...p, [name]: "" }));
+    if (error) setError("");
   };
 
   const handleRoleSelect = (r) => {
@@ -90,27 +95,30 @@ export default function Register() {
     setError("");
     setSuccessMsg("");
 
-    // Validate fields
-    if (!form.name.trim()) {
-      setError("Please enter your full name.");
-      return;
-    }
-
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(form.email.trim())) {
-      setError("Please enter a valid email address.");
-      return;
-    }
+    const { valid, errors, firstInvalidKey } = validateFields(form, {
+      name: { required: "Please enter your full name." },
+      email: {
+        required: "Please enter your email address.",
+        custom: (val) => (!emailRegex.test(String(val || "").trim()) ? "Please enter a valid email address." : ""),
+      },
+      password: {
+        required: "Please enter a password.",
+        minLength: { length: 8, message: "Password must be at least 8 characters long." },
+      },
+      confirmPassword: {
+        required: "Please confirm your password.",
+        custom: (val, all) => (val !== all.password ? "Passwords do not match. Please verify both password fields." : ""),
+      },
+    });
 
-    if (form.password.length < 8) {
-      setError("Password must be at least 8 characters long.");
+    if (!valid) {
+      setFieldErrors(errors);
+      setError(errors[firstInvalidKey] || "Please fill in all required fields.");
+      focusFirstInvalidField(formRef.current, firstInvalidKey);
       return;
     }
-
-    if (form.password !== form.confirmPassword) {
-      setError("Passwords do not match. Please verify both password fields.");
-      return;
-    }
+    setFieldErrors({});
 
     if (role === "admin") {
       setError("Public registration as Admin is not permitted.");
@@ -659,7 +667,13 @@ export default function Register() {
               </div>
             )}
 
-            <form className="reg-form" onSubmit={handleSubmit}>
+            <form
+              ref={formRef}
+              className="reg-form"
+              onSubmit={handleSubmit}
+              onKeyDown={(e) => handleEnterNextField(e, ["name", "email", "password", "confirmPassword"])}
+              noValidate
+            >
               <div>
                 <label className="reg-label" htmlFor="reg-name">
                   Full Name
@@ -676,10 +690,11 @@ export default function Register() {
                     value={form.name}
                     onChange={handleChange}
                     placeholder="Enter your full name"
-                    className="reg-input"
+                    className={`reg-input${fieldErrors.name ? " field-input-error" : ""}`}
                     autoComplete="name"
                   />
                 </div>
+                {fieldErrors.name && <div className="field-error-text">{fieldErrors.name}</div>}
               </div>
 
               <div>
@@ -698,10 +713,11 @@ export default function Register() {
                     value={form.email}
                     onChange={handleChange}
                     placeholder="name@example.com"
-                    className="reg-input"
+                    className={`reg-input${fieldErrors.email ? " field-input-error" : ""}`}
                     autoComplete="email"
                   />
                 </div>
+                {fieldErrors.email && <div className="field-error-text">{fieldErrors.email}</div>}
               </div>
 
               <div className="reg-grid-2">
@@ -722,7 +738,7 @@ export default function Register() {
                       value={form.password}
                       onChange={handleChange}
                       placeholder="Min. 8 characters"
-                      className="reg-input"
+                      className={`reg-input${fieldErrors.password ? " field-input-error" : ""}`}
                       autoComplete="new-password"
                       style={{ paddingRight: 38 }}
                     />
@@ -736,6 +752,7 @@ export default function Register() {
                       {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
                   </div>
+                  {fieldErrors.password && <div className="field-error-text">{fieldErrors.password}</div>}
                 </div>
 
                 <div>
@@ -755,7 +772,7 @@ export default function Register() {
                       value={form.confirmPassword}
                       onChange={handleChange}
                       placeholder="Re-enter password"
-                      className="reg-input"
+                      className={`reg-input${fieldErrors.confirmPassword ? " field-input-error" : ""}`}
                       autoComplete="new-password"
                       style={{ paddingRight: 38 }}
                     />
@@ -769,6 +786,7 @@ export default function Register() {
                       {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
                   </div>
+                  {fieldErrors.confirmPassword && <div className="field-error-text">{fieldErrors.confirmPassword}</div>}
                 </div>
               </div>
 

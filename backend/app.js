@@ -118,4 +118,20 @@ app.get("/api/ready", (_req, res) => {
   res.status(503).json({ success: false, status: "not_ready", database: "disconnected" });
 });
 
+// Global error handler — ensures Multer upload errors & CORS errors return JSON
+app.use((err, _req, res, _next) => {
+  if (!err) return res.status(500).json({ success: false, message: "Internal server error" });
+  if (err.code === "LIMIT_FILE_SIZE") {
+    return res.status(400).json({ success: false, message: "Image must be smaller than 5 MB" });
+  }
+  if (err.name === "MulterError" || (err.message && err.message.includes("images are allowed"))) {
+    return res.status(400).json({ success: false, message: err.message || "Invalid file upload" });
+  }
+  if (err.message && err.message.startsWith("CORS:")) {
+    return res.status(403).json({ success: false, message: err.message });
+  }
+  console.error("Unhandled Express error:", err);
+  return res.status(err.status || 500).json({ success: false, message: err.message || "Internal server error" });
+});
+
 module.exports = app;

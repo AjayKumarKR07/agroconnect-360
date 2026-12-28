@@ -94,7 +94,9 @@ export function focusFirstInvalidField(containerEl, fieldKey) {
     root.querySelector(`[name="${safeKey}"]`) ||
     root.querySelector(`[data-field="${safeKey}"]`);
   if (el) {
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (typeof el.scrollIntoView === "function") {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
     if (typeof el.focus === "function") {
       el.focus({ preventScroll: true });
     }
@@ -125,8 +127,12 @@ export function handleEnterNextField(e, requiredKeys = []) {
       form.querySelector(`[data-field="${safeKey}"]`);
     if (nextEl && !nextEl.disabled && !String(nextEl.value || "").trim()) {
       e.preventDefault();
-      nextEl.scrollIntoView({ behavior: "smooth", block: "center" });
-      nextEl.focus({ preventScroll: true });
+      if (typeof nextEl.scrollIntoView === "function") {
+        nextEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      if (typeof nextEl.focus === "function") {
+        nextEl.focus({ preventScroll: true });
+      }
       return;
     }
   }

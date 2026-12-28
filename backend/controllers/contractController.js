@@ -26,19 +26,19 @@ const createContract = async (req, res) => {
     if (!authExporter(req, res)) return;
     const { lcRef, lcType, buyerName, buyerCountry, issuingBank, cropName, quantityTons, contractValueUsd, milestones, notes } = req.body;
 
-    if (!buyerName) return res.status(400).json({ success: false, message: "Buyer name is required" });
-    if (!cropName)  return res.status(400).json({ success: false, message: "Crop / commodity name is required" });
+    if (!buyerName || !String(buyerName).trim()) return res.status(400).json({ success: false, message: "Buyer name is required" });
+    if (!cropName || !String(cropName).trim())  return res.status(400).json({ success: false, message: "Crop / commodity name is required" });
     if (!contractValueUsd || Number(contractValueUsd) <= 0)
       return res.status(400).json({ success: false, message: "Contract value must be greater than 0" });
 
     const contract = await ExportContract.create({
       exporter: req.user._id,
-      lcRef:    lcRef || "",
+      lcRef:    (lcRef || "").trim(),
       lcType:   lcType || "Irrevocable LC at Sight",
-      buyerName,
-      buyerCountry: buyerCountry || "",
-      issuingBank:  issuingBank  || "",
-      cropName,
+      buyerName: String(buyerName).trim(),
+      buyerCountry: (buyerCountry || "").trim(),
+      issuingBank:  (issuingBank  || "").trim(),
+      cropName: String(cropName).trim(),
       quantityTons: Number(quantityTons) || 0,
       contractValueUsd: Number(contractValueUsd),
       milestones: Array.isArray(milestones) ? milestones : [

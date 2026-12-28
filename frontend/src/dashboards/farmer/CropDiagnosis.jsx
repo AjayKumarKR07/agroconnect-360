@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { API_URL } from "../../config/api";
 import { DS } from "../../styles/ds";
-import { focusFirstInvalidField } from "../../utils/formValidation";
+import { focusFirstInvalidField, handleEnterNextField } from "../../utils/formValidation";
 import { ClipboardList, Activity, Search, Camera, Bot, Cpu, Target, BookOpen, Pill, FlaskConical, Sprout, Scissors, Check, ShieldCheck, Phone, Calendar, Eye, Trash2, Bug, FileText, CheckCircle2, AlertTriangle, AlertOctagon, RefreshCw } from "lucide-react";
 
 export default function CropDiagnosis() {
@@ -55,7 +55,21 @@ export default function CropDiagnosis() {
   const handleImageChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) { setError("Please select a valid image."); return; }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      const msg = "Please select a JPG, PNG or WEBP image.";
+      setError(msg);
+      setFieldErrors(prev => ({ ...prev, image: msg }));
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      const msg = "Image must be smaller than 5 MB.";
+      setError(msg);
+      setFieldErrors(prev => ({ ...prev, image: msg }));
+      e.target.value = "";
+      return;
+    }
+    if (preview) URL.revokeObjectURL(preview);
     setImage(file); setPreview(URL.createObjectURL(file)); setResult(null); setError("");
     setFieldErrors(prev => ({ ...prev, image: "" }));
   };
@@ -68,7 +82,7 @@ export default function CropDiagnosis() {
     if (Object.keys(errs).length > 0) {
       setFieldErrors(errs);
       setError(errs.cropName ? "Please fill in all required fields." : errs.image);
-      if (errs.cropName) focusFirstInvalidField(formRef.current, "cropName");
+      focusFirstInvalidField(formRef.current, errs.cropName ? "cropName" : "image");
       return;
     }
     setLoading(true); setError(""); setFieldErrors({}); setResult(null);
@@ -150,7 +164,7 @@ export default function CropDiagnosis() {
               <Camera size={18} color="#16a34a" /> Upload Crop Image
             </div>
             {error && <div className="alert-error" style={{ display: "flex", alignItems: "center", gap: 8 }}><AlertTriangle size={16} /> {error}</div>}
-            <form ref={formRef} onSubmit={handleSubmit} noValidate style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+            <form ref={formRef} onSubmit={handleSubmit} onKeyDown={(e) => handleEnterNextField(e, ["cropName", "symptoms"])} noValidate style={{ display: "flex", flexDirection: "column", gap: 18 }}>
               <div>
                 <label className="field-label">Crop Name *</label>
                 <input name="cropName" className={`field-input${fieldErrors.cropName ? " field-input-error" : ""}`} placeholder="e.g. Tomato, Wheat, Rice" value={cropName} onChange={(e) => { setCropName(e.target.value); if (fieldErrors.cropName) setFieldErrors(p => ({ ...p, cropName: "" })); }} />
@@ -160,21 +174,21 @@ export default function CropDiagnosis() {
                 <label className="field-label">Symptoms (optional)</label>
                 <textarea name="symptoms" className="field-input" rows={3} placeholder="Describe what you see — yellowing, spots, wilting…" value={symptoms} onChange={(e) => setSymptoms(e.target.value)} style={{ resize: "vertical" }} />
               </div>
-              <div>
+              <div data-field="image" tabIndex={-1}>
                 <label className="field-label">Leaf / Crop Photo *</label>
                 {preview ? (
                   <div style={{ position: "relative" }}>
                     <img src={preview} alt="Preview" style={{ width: "100%", height: 220, objectFit: "cover", borderRadius: 12, border: "1px solid var(--border)" }} />
-                    <button type="button" onClick={() => { setImage(null); setPreview(""); setResult(null); }} style={{ position: "absolute", top: 8, right: 8, background: "rgba(239,68,68,0.9)", border: "none", borderRadius: 8, padding: "4px 10px", color: "#0f172a", cursor: "pointer", fontSize: 12, fontWeight: 700 }}>✕ Remove</button>
+                    <button type="button" onClick={() => { if (preview) URL.revokeObjectURL(preview); setImage(null); setPreview(""); setResult(null); }} style={{ position: "absolute", top: 8, right: 8, background: "rgba(239,68,68,0.9)", border: "none", borderRadius: 8, padding: "4px 10px", color: "#ffffff", cursor: "pointer", fontSize: 12, fontWeight: 700 }}>✕ Remove</button>
                   </div>
                 ) : (
-                  <label style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: "32px 16px", borderRadius: 12, border: `2px dashed ${fieldErrors.image ? "#dc2626" : "var(--border2)"}`, background: "var(--surface)", cursor: "pointer", transition: "border-color 0.2s" }}
-                    onMouseEnter={(e) => e.currentTarget.style.borderColor = "rgba(167,139,250,0.4)"}
+                  <label style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: "32px 16px", borderRadius: 12, border: `2px dashed ${fieldErrors.image ? "#dc2626" : "var(--border2)"}`, background: fieldErrors.image ? "rgba(239,68,68,0.03)" : "var(--surface)", cursor: "pointer", transition: "border-color 0.2s" }}
+                    onMouseEnter={(e) => e.currentTarget.style.borderColor = fieldErrors.image ? "#dc2626" : "rgba(167,139,250,0.4)"}
                     onMouseLeave={(e) => e.currentTarget.style.borderColor = fieldErrors.image ? "#dc2626" : "var(--border2)"}
                   >
-                    <Camera size={44} color="#16a34a" />
-                    <span style={{ fontSize: 14, color: "var(--text2)", textAlign: "center" }}>Click to upload a leaf or crop photo<br /><span style={{ fontSize: 12 }}>JPG, PNG — clear, well-lit image preferred</span></span>
-                    <input type="file" accept="image/*" onChange={handleImageChange} style={{ display: "none" }} />
+                    <Camera size={44} color={fieldErrors.image ? "#dc2626" : "#16a34a"} />
+                    <span style={{ fontSize: 14, color: "var(--text2)", textAlign: "center" }}>Click to upload a leaf or crop photo<br /><span style={{ fontSize: 12 }}>JPG, PNG, WEBP — max 5MB</span></span>
+                    <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleImageChange} style={{ display: "none" }} />
                   </label>
                 )}
                 {fieldErrors.image && <div className="field-error-text">{fieldErrors.image}</div>}

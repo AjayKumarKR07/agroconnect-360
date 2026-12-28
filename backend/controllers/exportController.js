@@ -57,9 +57,9 @@ const createExportListing = async (req, res) => {
       description, imageUrl,
     } = req.body;
 
-    if (!name) return res.status(400).json({ success: false, message: "Crop/produce name is required" });
+    if (!name || !String(name).trim()) return res.status(400).json({ success: false, message: "Crop/produce name is required" });
     if (!exportQuantity || Number(exportQuantity) <= 0) return res.status(400).json({ success: false, message: "Export quantity must be greater than 0" });
-    if (!exportGrade) return res.status(400).json({ success: false, message: "Quality / Grade is required" });
+    if (!exportGrade || !String(exportGrade).trim()) return res.status(400).json({ success: false, message: "Quality / Grade is required" });
     if (expectedExportPrice != null && Number(expectedExportPrice) < 0) return res.status(400).json({ success: false, message: "Price cannot be negative" });
 
     const farmerLocation = location ||

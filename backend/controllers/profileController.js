@@ -14,12 +14,13 @@ const completeProfile = async (req, res) => {
 
     const finalDistrict = district?.trim() || "";
     const finalState = state?.trim() || "";
+    const trimmedName = typeof name === "string" ? name.trim() : "";
     let finalLocation = location?.trim() || "";
     if (!finalLocation && (finalDistrict || finalState)) {
       finalLocation = [finalDistrict, finalState].filter(Boolean).join(", ");
     }
 
-    if (!name || !role) {
+    if (!trimmedName || !role) {
       return res.status(400).json({
         success: false,
         message: "Name and role are required",
@@ -66,7 +67,7 @@ const completeProfile = async (req, res) => {
       message: "Profile completed successfully",
       user: {
         _id: user._id,
-        id:  user._id,
+        id: user._id,
         email: user.email,
         name: user.name,
         phone: user.phone,
@@ -75,7 +76,7 @@ const completeProfile = async (req, res) => {
         location: user.location,
         role: user.role,
         profileCompleted: user.profileCompleted,
-        profileComplete:  user.profileCompleted,
+        profileComplete: user.profileCompleted,
         createdAt: user.createdAt,
       },
     });
@@ -99,7 +100,7 @@ const getProfile = async (req, res) => {
       success: true,
       user: {
         _id: req.user._id,
-        id:  req.user._id,
+        id: req.user._id,
         email: req.user.email,
         name: req.user.name,
         phone: req.user.phone,
@@ -108,7 +109,7 @@ const getProfile = async (req, res) => {
         location: req.user.location,
         role: req.user.role,
         profileCompleted: req.user.profileCompleted,
-        profileComplete:  req.user.profileCompleted,
+        profileComplete: req.user.profileCompleted,
         createdAt: req.user.createdAt,
       },
     });
@@ -129,20 +130,20 @@ const getFarmDetails = async (req, res) => {
     return res.status(200).json({
       success: true,
       farm: {
-        farmName:          user.farmName          || "",
-        farmArea:          user.farmArea          ?? null,
-        areaUnit:          user.areaUnit          || "Acre",
-        soilType:          user.soilType          || "",
-        irrigation:        user.irrigation        || "",
-        waterSource:       user.waterSource       || "",
-        season:            user.season            || "",
-        previousCrop:      user.previousCrop      || "",
+        farmName: user.farmName || "",
+        farmArea: user.farmArea ?? null,
+        areaUnit: user.areaUnit || "Acre",
+        soilType: user.soilType || "",
+        irrigation: user.irrigation || "",
+        waterSource: user.waterSource || "",
+        season: user.season || "",
+        previousCrop: user.previousCrop || "",
         farmingExperience: user.farmingExperience ?? null,
         // Identity fields from profile
-        name:     user.name     || "",
+        name: user.name || "",
         location: user.location || "",
         district: user.district || "",
-        state:    user.state    || "",
+        state: user.state || "",
       },
     });
   } catch (error) {
@@ -163,14 +164,26 @@ const updateFarmDetails = async (req, res) => {
     const user = await require("../models/User").findById(req.user._id);
     if (!user) return res.status(404).json({ success: false, message: "User not found" });
 
-    if (farmName          !== undefined) user.farmName          = farmName.trim();
-    if (farmArea          !== undefined) user.farmArea          = farmArea ? Number(farmArea) : null;
-    if (areaUnit          !== undefined) user.areaUnit          = areaUnit;
-    if (soilType          !== undefined) user.soilType          = soilType;
-    if (irrigation        !== undefined) user.irrigation        = irrigation;
-    if (waterSource       !== undefined) user.waterSource       = waterSource;
-    if (season            !== undefined) user.season            = season;
-    if (previousCrop      !== undefined) user.previousCrop      = previousCrop.trim();
+    if (farmName !== undefined) {
+      const trimmedFarm = String(farmName).trim();
+      if (!trimmedFarm) {
+        return res.status(400).json({ success: false, message: "Farm name cannot be empty" });
+      }
+      user.farmName = trimmedFarm;
+    }
+    if (farmArea !== undefined) {
+      const areaNum = Number(farmArea);
+      if (farmArea === "" || farmArea === null || !Number.isFinite(areaNum) || areaNum <= 0) {
+        return res.status(400).json({ success: false, message: "Farm area must be greater than 0" });
+      }
+      user.farmArea = areaNum;
+    }
+    if (areaUnit !== undefined) user.areaUnit = areaUnit;
+    if (soilType !== undefined) user.soilType = soilType;
+    if (irrigation !== undefined) user.irrigation = irrigation;
+    if (waterSource !== undefined) user.waterSource = waterSource;
+    if (season !== undefined) user.season = season;
+    if (previousCrop !== undefined) user.previousCrop = previousCrop.trim();
     if (farmingExperience !== undefined) user.farmingExperience = farmingExperience ? Number(farmingExperience) : null;
 
     await user.save();
@@ -199,7 +212,13 @@ const updateProfile = async (req, res) => {
     const user = await User.findById(req.user._id);
     if (!user) return res.status(404).json({ success: false, message: "User not found" });
 
-    if (name !== undefined) user.name = name.trim();
+    if (name !== undefined) {
+      const trimmedName = String(name).trim();
+      if (!trimmedName) {
+        return res.status(400).json({ success: false, message: "Name cannot be empty" });
+      }
+      user.name = trimmedName;
+    }
     if (phone !== undefined) user.phone = phone.trim();
     if (district !== undefined) user.district = district.trim();
     if (state !== undefined) user.state = state.trim();
@@ -237,4 +256,4 @@ module.exports = {
   getProfile,
   getFarmDetails,
   updateFarmDetails,
-};
+};

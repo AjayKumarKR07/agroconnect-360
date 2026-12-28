@@ -31,9 +31,22 @@ export default function AddCrop() {
   const handleImageChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!["image/jpeg","image/png","image/webp"].includes(file.type)) { setError("Please select a JPG, PNG or WEBP image."); return; }
-    if (file.size > 5 * 1024 * 1024) { setError("Image must be smaller than 5 MB."); return; }
+    if (!["image/jpeg","image/png","image/webp"].includes(file.type)) {
+      const msg = "Please select a JPG, PNG or WEBP image.";
+      setError(msg);
+      setFieldErrors((p) => ({ ...p, image: msg }));
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      const msg = "Image must be smaller than 5 MB.";
+      setError(msg);
+      setFieldErrors((p) => ({ ...p, image: msg }));
+      e.target.value = "";
+      return;
+    }
     setError("");
+    setFieldErrors((p) => ({ ...p, image: "" }));
     setImage(file);
     setImagePreview(URL.createObjectURL(file));
   };
@@ -42,7 +55,7 @@ export default function AddCrop() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const { valid, errors, firstInvalidKey } = validateFields(form, {
+    const { errors, firstInvalidKey } = validateFields(form, {
       name:     { required: "Please fill in this field" },
       category: { required: "Please select a category" },
       quantity: { required: "Please fill in this field", positiveNumber: "Quantity must be greater than 0" },
@@ -58,10 +71,21 @@ export default function AddCrop() {
       },
     });
 
-    if (!valid) {
-      setFieldErrors(errors);
-      setError("Please fill all required crop details before saving.");
-      focusFirstInvalidField(formRef.current, firstInvalidKey);
+    const allErrors = { ...errors };
+    let firstKey = firstInvalidKey;
+    if (!image) {
+      allErrors.image = "Please upload a crop photo";
+      if (!firstKey) firstKey = "image";
+    }
+
+    if (Object.keys(allErrors).length > 0) {
+      setFieldErrors(allErrors);
+      setError(
+        allErrors.image && Object.keys(errors).length === 0
+          ? "Please upload a crop photo before publishing."
+          : "Please fill all required crop details and upload a crop photo before saving."
+      );
+      focusFirstInvalidField(formRef.current, firstKey);
       return;
     }
 
@@ -178,9 +202,9 @@ export default function AddCrop() {
 
           {/* Right — image + submit */}
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <div className="card">
+            <div className="card" data-field="image" tabIndex={-1}>
               <div className="card-title" style={{ marginBottom: 16, display: "flex", alignItems: "center", gap: 8 }}>
-                <Camera size={18} color="#16a34a" /> Crop Photo
+                <Camera size={18} color="#16a34a" /> Crop Photo *
               </div>
               {imagePreview ? (
                 <div style={{ position: "relative" }}>
@@ -188,15 +212,16 @@ export default function AddCrop() {
                   <button type="button" onClick={removeImage} style={{ position: "absolute", top: 8, right: 8, background: "rgba(239,68,68,0.9)", border: "none", borderRadius: 8, padding: "4px 8px", color: "#ffffff", cursor: "pointer", fontSize: 12, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}><X size={14} /> Remove</button>
                 </div>
               ) : (
-                <label style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: "32px 16px", borderRadius: 12, border: "2px dashed var(--border2)", background: "var(--surface)", cursor: "pointer", transition: "border-color 0.2s" }}
-                  onMouseEnter={(e) => e.currentTarget.style.borderColor = "rgba(34,197,94,0.35)"}
-                  onMouseLeave={(e) => e.currentTarget.style.borderColor = "var(--border2)"}
+                <label style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: "32px 16px", borderRadius: 12, border: `2px dashed ${fieldErrors.image ? "#dc2626" : "var(--border2)"}`, background: fieldErrors.image ? "rgba(239,68,68,0.03)" : "var(--surface)", cursor: "pointer", transition: "border-color 0.2s" }}
+                  onMouseEnter={(e) => e.currentTarget.style.borderColor = fieldErrors.image ? "#dc2626" : "rgba(34,197,94,0.35)"}
+                  onMouseLeave={(e) => e.currentTarget.style.borderColor = fieldErrors.image ? "#dc2626" : "var(--border2)"}
                 >
-                  <Camera size={40} color="#94a3b8" />
+                  <Camera size={40} color={fieldErrors.image ? "#dc2626" : "#94a3b8"} />
                   <span style={{ fontSize: 14, color: "var(--text2)", textAlign: "center" }}>Click to upload crop photo<br /><span style={{ fontSize: 12 }}>JPG, PNG, WEBP — max 5MB</span></span>
                   <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleImageChange} style={{ display: "none" }} />
                 </label>
               )}
+              {fieldErrors.image && <div className="field-error-text">{fieldErrors.image}</div>}
             </div>
 
             <div className="card" style={{ background: "#f0fdf4", borderColor: "rgba(34,197,94,0.15)" }}>
