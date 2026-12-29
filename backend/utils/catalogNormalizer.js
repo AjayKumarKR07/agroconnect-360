@@ -9,6 +9,7 @@ const delhiMandiCatalog = require("./delhiMandiCatalog");
 const goaMandiCatalog = require("./goaMandiCatalog");
 const gujaratMandiCatalog = require("./gujaratMandiCatalog");
 const haryanaMandiCatalog = require("./haryanaMandiCatalog");
+const himachalMandiCatalog = require("./himachalPradeshMandiCatalog");
 
 const {
   AP_DISTRICT_ALIASES,
@@ -22,6 +23,7 @@ const { DELHI_DISTRICT_ALIASES } = delhiMandiCatalog;
 const { GOA_DISTRICT_ALIASES } = goaMandiCatalog;
 const { GUJARAT_DISTRICT_ALIASES } = gujaratMandiCatalog;
 const { HARYANA_DISTRICT_ALIASES } = haryanaMandiCatalog;
+const { HIMACHAL_DISTRICT_ALIASES } = himachalMandiCatalog;
 
 const STATE_CATALOG_ADAPTERS = {
   "Andhra Pradesh": {
@@ -122,6 +124,17 @@ const STATE_CATALOG_ADAPTERS = {
     getQueryDistrictsForMarket: haryanaMandiCatalog.getHaryanaQueryDistrictsForMarket,
     getDataGovDistricts: haryanaMandiCatalog.getHaryanaDataGovDistricts,
     getDataGovMarket: haryanaMandiCatalog.getHaryanaDataGovMarket,
+  },
+  "Himachal Pradesh": {
+    isIgnoredMarket: himachalMandiCatalog.isIgnoredHimachalMarket,
+    canonicalizeMarket: himachalMandiCatalog.canonicalizeHimachalMarket,
+    resolveOwnerDistrict: himachalMandiCatalog.resolveHimachalOwnerDistrict,
+    belongsToDistrict: himachalMandiCatalog.belongsToHimachalDistrict,
+    getMarketsForDistrict: himachalMandiCatalog.getHimachalMarketsForDistrict,
+    getMarketAliases: himachalMandiCatalog.getHimachalMarketAliases,
+    getQueryDistrictsForMarket: himachalMandiCatalog.getHimachalQueryDistrictsForMarket,
+    getDataGovDistricts: himachalMandiCatalog.getHimachalDataGovDistricts,
+    getDataGovMarket: himachalMandiCatalog.getHimachalDataGovMarket,
   },
 };
 
@@ -309,6 +322,7 @@ const SCOPED_DISTRICT_ALIASES = {
   "Goa": GOA_DISTRICT_ALIASES,
   "Gujarat": GUJARAT_DISTRICT_ALIASES,
   "Haryana": HARYANA_DISTRICT_ALIASES,
+  "Himachal Pradesh": HIMACHAL_DISTRICT_ALIASES,
   "Karnataka": {
     "Ballari": ["Ballari", "Bellary"],
     "Belagavi": ["Belagavi", "Belgaum"],
@@ -492,8 +506,9 @@ const COMMODITY_ALIAS_GROUPS = {
   "Knol Khol": ["Knol Khol", "Knool Khol"],
   "Lily": ["Lily", "Lilly"],
   "Moth Dal": ["Moth Dal", "Moath Dal"],
-  "Mushrooms": ["Mushrooms", "Mashrooms"],
+  "Mushrooms": ["Mushrooms", "Mashrooms", "Mushroom"],
   "Paddy (Dhan) (Common)": ["Paddy (Dhan) (Common)", "Paddy(Dhan)(Common)", "Paddy(Common)", "Paddy (Common)"],
+  "Peas Cod": ["Peas Cod", "Peas cod", "Pea Pod/Pea Cod/हरी मटर"],
   "Persimmon (Japani Fal)": ["Persimmon (Japani Fal)", "Persimon(Japani Fal)", "Persimon (Japani Fal)"],
   "Pigeon Pea (Arhar Fali)": ["Pigeon Pea (Arhar Fali)", "Pegeon Pea (Arhar Fali)", "Pegeon Pea(Arhar Fali)"],
   "Radish": ["Radish", "Raddish"],
@@ -602,9 +617,6 @@ const dedupeCommodities = (items = []) => {
 const dedupeCleanList = (items = []) => dedupeCommodities(items);
 
 const SCOPED_MARKET_ALIASES = {
-  "Himachal Pradesh|Una": {
-    "Santoshgarh": ["Santoshgarh", "Santoshgarah"],
-  },
   "Karnataka|Bengaluru Urban": {
     "Doddaballapur": ["Doddaballapur", "Doddaballa Pur"],
   },

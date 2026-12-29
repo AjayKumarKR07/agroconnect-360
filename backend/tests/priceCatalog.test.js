@@ -947,6 +947,145 @@ describe("Catalog normalization & region removal helpers", () => {
       "Raipur Rani",
     ]);
   });
+
+  test("normalizes Himachal Pradesh 12 districts, e-NAM/Data.gov.in markets, Rajgarh -> Sirmaur, strips UP Hamirpur, and commodities", () => {
+    const hpDists = dedupeDistricts("Himachal Pradesh", [
+      "Bilaspur",
+      "Chamba",
+      "Hamirpur",
+      "Kangra",
+      "Kinnaur",
+      "Kulu",
+      "Kullu",
+      "Lahaul & Spiti",
+      "Lahul & Spiti",
+      "Mandi",
+      "Simla",
+      "Shimla",
+      "Sirmore",
+      "Sirmour",
+      "Sirmaur",
+      "Solan",
+      "Una",
+    ]);
+    expect(hpDists).toEqual([
+      "Bilaspur",
+      "Chamba",
+      "Hamirpur",
+      "Kangra",
+      "Kinnaur",
+      "Kullu",
+      "Lahaul and Spiti",
+      "Mandi",
+      "Shimla",
+      "Sirmaur",
+      "Solan",
+      "Una",
+    ]);
+
+    expect(
+      dedupeMarkets("Himachal Pradesh", "Hamirpur", [
+        "Bharuasumerpur",
+        "Hamirpur",
+        "Hamirpur(Nadaun)",
+        "Kurara",
+        "Maudaha",
+        "Muskara",
+        "Raath",
+      ])
+    ).toEqual(["Hamirpur", "Nadaun"]);
+
+    expect(
+      dedupeMarkets("Himachal Pradesh", "Kangra", [
+        "PMY Kangra",
+        "SMY Baijnath",
+        "SMY Dharamshala",
+        "SMY Jaisinghpur",
+        "Kangra(Jassour)",
+        "Kangra(Nagrota Bagwan)",
+        "SMY Palampur",
+      ])
+    ).toEqual([
+      "Baijnath",
+      "Dharamshala",
+      "Jaisinghpur",
+      "Jassur",
+      "Kangra",
+      "Nagrota Bagwan",
+      "Palampur",
+    ]);
+
+    expect(
+      dedupeMarkets("Himachal Pradesh", "Mandi", [
+        "Chail Chowk ",
+        "Dhanotu (Mandi)",
+        "PMY Kangni Mandi",
+        "Mandi(Mandi)",
+        "Mandi(Takoli)",
+      ])
+    ).toEqual(["Chail Chowk", "Dhanotu", "Mandi", "Takoli"]);
+
+    expect(
+      dedupeMarkets("Himachal Pradesh", "Shimla", [
+        "Rohroo",
+        "Shimla",
+        "Shimla and Kinnaur(Nerwa)",
+        "Shimla and Kinnaur(Rampur)",
+        "Shimla and Kinnaur(Theog)",
+      ])
+    ).toEqual(["Nerwa", "Rampur", "Rohru", "Shimla", "Theog"]);
+
+    expect(
+      dedupeMarkets("Himachal Pradesh", "Sirmaur", [
+        "Nahan",
+        "Paonta Sahib",
+        "Solan(Rajgarh)",
+        "Sirmour(Bagthan)",
+        "Sirmour(sarahan)",
+      ])
+    ).toEqual(["Bagthan", "Nahan", "Paonta Sahib", "Rajgarh", "Sarahan"]);
+
+    expect(
+      dedupeMarkets("Himachal Pradesh", "Solan", [
+        "Dharampur",
+        "Solan",
+        "Solan(Banalgi)",
+        "Solan(ChakkikaMor)",
+        "Solan(Nalagarh)",
+        "Solan(Parwanoo)",
+        "Solan(Rajgarh)",
+      ])
+    ).toEqual(["Banalgi", "Chakki Ka Mor", "Dharampur", "Nalagarh", "Parwanoo", "Solan"]);
+
+    expect(
+      dedupeMarkets("Himachal Pradesh", "Una", ["Santoshgarah", "Santoshgarh", "SMY Takarla", "Una"])
+    ).toEqual(["Santoshgarh", "Takarla", "Una"]);
+
+    expect(getDataGovDistrictQueries("Himachal Pradesh", "Sirmaur", "Nahan")[0]).toBe("Sirmore");
+    expect(getDataGovDistrictQueries("Himachal Pradesh", "Sirmaur", "Rajgarh")[0]).toBe("Solan");
+    expect(getDataGovMarketQuery("Himachal Pradesh", "Sirmaur", "Rajgarh")).toBe("Solan(Rajgarh)");
+    expect(getDataGovMarketQuery("Himachal Pradesh", "Kangra", "Jassur")).toBe("Kangra(Jassour)");
+    expect(getDataGovMarketQuery("Himachal Pradesh", "Mandi", "Mandi")).toBe("Mandi(Mandi)");
+    expect(getDataGovMarketQuery("Himachal Pradesh", "Shimla", "Rohru")).toBe("Rohroo");
+
+    expect(kaggleDistrictsClean(KAGGLE_CATALOG, "Himachal Pradesh")).toHaveLength(8);
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Himachal Pradesh", "Hamirpur")).toEqual([
+      "Hamirpur",
+      "Nadaun",
+    ]);
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Uttar Pradesh", "Hamirpur")).toEqual([
+      "Bharuasumerpur",
+      "Kurara",
+      "Maudaha",
+      "Muskara",
+      "Raath",
+    ]);
+
+    expect(dedupeCommodities(["Mushroom", "Mashrooms", "Pea Pod/Pea Cod/हरी मटर", "Peas cod"])).toEqual([
+      "Mushrooms",
+      "Peas Cod",
+    ]);
+  });
 });
 
 describe("Price Catalog & Options HTTP endpoints", () => {
@@ -1511,5 +1650,59 @@ describe("Price Catalog & Options HTTP endpoints", () => {
       .set("Authorization", "Bearer token");
     expect(nuhRes.status).toBe(200);
     expect(nuhRes.body.markets).toEqual(["Ferozepur Jhirka (Nagina)", "Nuh", "Punhana", "Tauru"]);
+  });
+
+  test("GET /api/prices/catalog/* for Himachal Pradesh returns 12 clean districts and deduplicated/reassigned markets", async () => {
+    MandiCatalog.distinct = jest.fn().mockResolvedValue([
+      "Sirmore",
+      "Simla",
+      "Kulu",
+      "Lahaul & Spiti",
+    ]);
+
+    const distRes = await request(app)
+      .get("/api/prices/catalog/districts?state=Himachal%20Pradesh")
+      .set("Authorization", "Bearer token");
+
+    expect(distRes.status).toBe(200);
+    expect(distRes.body.districts).toHaveLength(12);
+    expect(distRes.body.districts).not.toContain("Sirmore");
+    expect(distRes.body.districts).not.toContain("Simla");
+    expect(distRes.body.districts).not.toContain("Kulu");
+    expect(distRes.body.districts).toContain("Kinnaur");
+    expect(distRes.body.districts).toContain("Lahaul and Spiti");
+    expect(distRes.body.districts).toContain("Sirmaur");
+
+    MandiCatalog.distinct = jest
+      .fn()
+      .mockResolvedValueOnce(["Bharuasumerpur", "Hamirpur", "Hamirpur(Nadaun)", "Kurara", "Maudaha", "Muskara", "Raath"])
+      .mockResolvedValueOnce(["Nahan", "Paonta Sahib", "Sirmour(sarahan)", "Solan(Rajgarh)"])
+      .mockResolvedValueOnce(["PMY Kangra", "Kangra(Jassour)", "SMY Baijnath", "SMY Palampur"]);
+
+    const hamRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Himachal%20Pradesh&district=Hamirpur")
+      .set("Authorization", "Bearer token");
+    expect(hamRes.status).toBe(200);
+    expect(hamRes.body.markets).toEqual(["Hamirpur", "Nadaun"]);
+
+    const sirmRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Himachal%20Pradesh&district=Sirmaur")
+      .set("Authorization", "Bearer token");
+    expect(sirmRes.status).toBe(200);
+    expect(sirmRes.body.markets).toEqual(["Bagthan", "Nahan", "Paonta Sahib", "Rajgarh", "Sarahan"]);
+
+    const kangraRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Himachal%20Pradesh&district=Kangra")
+      .set("Authorization", "Bearer token");
+    expect(kangraRes.status).toBe(200);
+    expect(kangraRes.body.markets).toEqual([
+      "Baijnath",
+      "Dharamshala",
+      "Jaisinghpur",
+      "Jassur",
+      "Kangra",
+      "Nagrota Bagwan",
+      "Palampur",
+    ]);
   });
 });

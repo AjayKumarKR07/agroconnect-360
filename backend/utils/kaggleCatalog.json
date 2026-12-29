@@ -1069,72 +1069,43 @@
       ]
     },
     "Hamirpur": {
-      "Bharuasumerpur": [
-        "Onion",
-        "Potato",
-        "Rice",
-        "Tomato",
-        "Wheat"
-      ],
       "Hamirpur": [
         "Onion",
         "Potato",
         "Tomato"
       ],
-      "Hamirpur (Nadaun)": [
+      "Nadaun": [
+        "Onion",
+        "Potato",
+        "Tomato"
+      ]
+    },
+    "Kangra": {
+      "Baijnath": [
         "Onion",
         "Potato",
         "Tomato"
       ],
-      "Kurara": [
-        "Wheat"
-      ],
-      "Maudaha": [
-        "Onion",
-        "Potato",
-        "Tomato",
-        "Wheat"
-      ],
-      "Muskara": [
-        "Onion",
-        "Potato",
-        "Rice",
-        "Tomato",
-        "Wheat"
-      ],
-      "Raath": [
-        "Onion",
-        "Potato",
-        "Tomato",
-        "Wheat"
-      ]
-    },
-    "Kangra": {
       "Dharamshala": [
         "Onion",
         "Potato"
+      ],
+      "Jaisinghpur": [
+        "Onion",
+        "Potato",
+        "Tomato"
+      ],
+      "Jassur": [
+        "Onion",
+        "Potato",
+        "Tomato"
       ],
       "Kangra": [
         "Onion",
         "Potato",
         "Tomato"
       ],
-      "Kangra (Baijnath)": [
-        "Onion",
-        "Potato",
-        "Tomato"
-      ],
-      "Kangra (Jaisinghpur)": [
-        "Onion",
-        "Potato",
-        "Tomato"
-      ],
-      "Kangra (Jassour)": [
-        "Onion",
-        "Potato",
-        "Tomato"
-      ],
-      "Kangra (Nagrota Bagwan)": [
+      "Nagrota Bagwan": [
         "Onion",
         "Potato",
         "Tomato"
@@ -1154,12 +1125,12 @@
         "Potato",
         "Tomato"
       ],
-      "Kullu": [
+      "Chauri Bihal": [
         "Onion",
         "Potato",
         "Tomato"
       ],
-      "Kullu (Chauri Bihal)": [
+      "Kullu": [
         "Onion",
         "Potato",
         "Tomato"
@@ -1170,24 +1141,32 @@
         "Onion",
         "Potato"
       ],
-      "Dhanotu (Mandi)": [
+      "Dhanotu": [
         "Onion",
         "Potato",
         "Tomato"
       ],
-      "Mandi (Mandi)": [
+      "Mandi": [
         "Onion",
         "Potato",
         "Tomato"
       ],
-      "Mandi (Takoli)": [
+      "Takoli": [
         "Onion",
         "Potato",
         "Tomato"
       ]
     },
     "Shimla": {
-      "Rohroo": [
+      "Nerwa": [
+        "Tomato"
+      ],
+      "Rampur": [
+        "Onion",
+        "Potato",
+        "Tomato"
+      ],
+      "Rohru": [
         "Onion",
         "Potato"
       ],
@@ -1195,25 +1174,17 @@
         "Onion",
         "Potato",
         "Tomato"
-      ],
-      "Shimla And Kinnaur (Nerwa)": [
-        "Tomato"
-      ],
-      "Shimla And Kinnaur (Rampur)": [
-        "Onion",
-        "Potato",
-        "Tomato"
       ]
     },
     "Solan": {
+      "Nalagarh": [
+        "Onion",
+        "Potato"
+      ],
       "Solan": [
         "Onion",
         "Potato",
         "Tomato"
-      ],
-      "Solan (Nalagarh)": [
-        "Onion",
-        "Potato"
       ]
     },
     "Una": {
@@ -6913,6 +6884,37 @@
         "Onion",
         "Potato",
         "Tomato"
+      ]
+    },
+    "Hamirpur": {
+      "Bharuasumerpur": [
+        "Onion",
+        "Potato",
+        "Rice",
+        "Tomato",
+        "Wheat"
+      ],
+      "Kurara": [
+        "Wheat"
+      ],
+      "Maudaha": [
+        "Onion",
+        "Potato",
+        "Tomato",
+        "Wheat"
+      ],
+      "Muskara": [
+        "Onion",
+        "Potato",
+        "Rice",
+        "Tomato",
+        "Wheat"
+      ],
+      "Raath": [
+        "Onion",
+        "Potato",
+        "Tomato",
+        "Wheat"
       ]
     }
   },
