@@ -10,6 +10,10 @@ const goaMandiCatalog = require("./goaMandiCatalog");
 const gujaratMandiCatalog = require("./gujaratMandiCatalog");
 const haryanaMandiCatalog = require("./haryanaMandiCatalog");
 const himachalMandiCatalog = require("./himachalPradeshMandiCatalog");
+const jharkhandMandiCatalog = require("./jharkhandMandiCatalog");
+const karnatakaMandiCatalog = require("./karnatakaMandiCatalog");
+const keralaMandiCatalog = require("./keralaMandiCatalog");
+const madhyaPradeshMandiCatalog = require("./madhyaPradeshMandiCatalog");
 
 const {
   AP_DISTRICT_ALIASES,
@@ -24,6 +28,10 @@ const { GOA_DISTRICT_ALIASES } = goaMandiCatalog;
 const { GUJARAT_DISTRICT_ALIASES } = gujaratMandiCatalog;
 const { HARYANA_DISTRICT_ALIASES } = haryanaMandiCatalog;
 const { HIMACHAL_DISTRICT_ALIASES } = himachalMandiCatalog;
+const { JHARKHAND_DISTRICT_ALIASES } = jharkhandMandiCatalog;
+const { KARNATAKA_DISTRICT_ALIASES } = karnatakaMandiCatalog;
+const { KERALA_DISTRICT_ALIASES } = keralaMandiCatalog;
+const { MADHYA_PRADESH_DISTRICT_ALIASES } = madhyaPradeshMandiCatalog;
 
 const STATE_CATALOG_ADAPTERS = {
   "Andhra Pradesh": {
@@ -135,6 +143,50 @@ const STATE_CATALOG_ADAPTERS = {
     getQueryDistrictsForMarket: himachalMandiCatalog.getHimachalQueryDistrictsForMarket,
     getDataGovDistricts: himachalMandiCatalog.getHimachalDataGovDistricts,
     getDataGovMarket: himachalMandiCatalog.getHimachalDataGovMarket,
+  },
+  "Jharkhand": {
+    isIgnoredMarket: jharkhandMandiCatalog.isIgnoredJharkhandMarket,
+    canonicalizeMarket: jharkhandMandiCatalog.canonicalizeJharkhandMarket,
+    resolveOwnerDistrict: jharkhandMandiCatalog.resolveJharkhandOwnerDistrict,
+    belongsToDistrict: jharkhandMandiCatalog.belongsToJharkhandDistrict,
+    getMarketsForDistrict: jharkhandMandiCatalog.getJharkhandMarketsForDistrict,
+    getMarketAliases: jharkhandMandiCatalog.getJharkhandMarketAliases,
+    getQueryDistrictsForMarket: jharkhandMandiCatalog.getJharkhandQueryDistrictsForMarket,
+    getDataGovDistricts: jharkhandMandiCatalog.getJharkhandDataGovDistricts,
+    getDataGovMarket: jharkhandMandiCatalog.getJharkhandDataGovMarket,
+  },
+  "Karnataka": {
+    isIgnoredMarket: karnatakaMandiCatalog.isIgnoredKarnatakaMarket,
+    canonicalizeMarket: karnatakaMandiCatalog.canonicalizeKarnatakaMarket,
+    resolveOwnerDistrict: karnatakaMandiCatalog.resolveKarnatakaOwnerDistrict,
+    belongsToDistrict: karnatakaMandiCatalog.belongsToKarnatakaDistrict,
+    getMarketsForDistrict: karnatakaMandiCatalog.getKarnatakaMarketsForDistrict,
+    getMarketAliases: karnatakaMandiCatalog.getKarnatakaMarketAliases,
+    getQueryDistrictsForMarket: karnatakaMandiCatalog.getKarnatakaQueryDistrictsForMarket,
+    getDataGovDistricts: karnatakaMandiCatalog.getKarnatakaDataGovDistricts,
+    getDataGovMarket: karnatakaMandiCatalog.getKarnatakaDataGovMarket,
+  },
+  "Kerala": {
+    isIgnoredMarket: keralaMandiCatalog.isIgnoredKeralaMarket,
+    canonicalizeMarket: keralaMandiCatalog.canonicalizeKeralaMarket,
+    resolveOwnerDistrict: keralaMandiCatalog.resolveKeralaOwnerDistrict,
+    belongsToDistrict: keralaMandiCatalog.belongsToKeralaDistrict,
+    getMarketsForDistrict: keralaMandiCatalog.getKeralaMarketsForDistrict,
+    getMarketAliases: keralaMandiCatalog.getKeralaMarketAliases,
+    getQueryDistrictsForMarket: keralaMandiCatalog.getKeralaQueryDistrictsForMarket,
+    getDataGovDistricts: keralaMandiCatalog.getKeralaDataGovDistricts,
+    getDataGovMarket: keralaMandiCatalog.getKeralaDataGovMarket,
+  },
+  "Madhya Pradesh": {
+    isIgnoredMarket: madhyaPradeshMandiCatalog.isIgnoredMadhyaPradeshMarket,
+    canonicalizeMarket: madhyaPradeshMandiCatalog.canonicalizeMadhyaPradeshMarket,
+    resolveOwnerDistrict: madhyaPradeshMandiCatalog.resolveMadhyaPradeshOwnerDistrict,
+    belongsToDistrict: madhyaPradeshMandiCatalog.belongsToMadhyaPradeshDistrict,
+    getMarketsForDistrict: madhyaPradeshMandiCatalog.getMadhyaPradeshMarketsForDistrict,
+    getMarketAliases: madhyaPradeshMandiCatalog.getMadhyaPradeshMarketAliases,
+    getQueryDistrictsForMarket: madhyaPradeshMandiCatalog.getMadhyaPradeshQueryDistrictsForMarket,
+    getDataGovDistricts: madhyaPradeshMandiCatalog.getMadhyaPradeshDataGovDistricts,
+    getDataGovMarket: madhyaPradeshMandiCatalog.getMadhyaPradeshDataGovMarket,
   },
 };
 
@@ -323,24 +375,10 @@ const SCOPED_DISTRICT_ALIASES = {
   "Gujarat": GUJARAT_DISTRICT_ALIASES,
   "Haryana": HARYANA_DISTRICT_ALIASES,
   "Himachal Pradesh": HIMACHAL_DISTRICT_ALIASES,
-  "Karnataka": {
-    "Ballari": ["Ballari", "Bellary"],
-    "Belagavi": ["Belagavi", "Belgaum"],
-    "Bengaluru Rural": ["Bengaluru Rural", "Bangalore Rural"],
-    "Bengaluru Urban": ["Bengaluru Urban", "Bengaluru", "Bangalore", "Bangalore Urban"],
-    "Chikkamagaluru": ["Chikkamagaluru", "Chikmagalur"],
-    "Dakshina Kannada": ["Dakshina Kannada", "Mangalore", "South Canara"],
-    "Davanagere": ["Davanagere", "Davangere"],
-    "Kalaburagi": ["Kalaburagi", "Gulbarga"],
-    "Mysuru": ["Mysuru", "Mysore"],
-    "Shivamogga": ["Shivamogga", "Shimoga"],
-    "Tumakuru": ["Tumakuru", "Tumkur"],
-    "Vijayapura": ["Vijayapura", "Bijapur"],
-  },
-  "Madhya Pradesh": {
-    "Anuppur": ["Anuppur", "Anupur"],
-    "Hoshangabad (Narmadapuram)": ["Hoshangabad (Narmadapuram)", "Hoshangabad", "Narmadapuram"],
-  },
+  "Jharkhand": JHARKHAND_DISTRICT_ALIASES,
+  "Karnataka": KARNATAKA_DISTRICT_ALIASES,
+  "Kerala": KERALA_DISTRICT_ALIASES,
+  "Madhya Pradesh": MADHYA_PRADESH_DISTRICT_ALIASES,
   "Maharashtra": {
     "Ahmednagar": ["Ahmednagar", "Ahilyanagar"],
     "Chhatrapati Sambhajinagar (Aurangabad)": [
@@ -490,19 +528,27 @@ const COMMODITY_TYPO_RULES = [
   [/\bMashrooms\b/gi, "Mushrooms"],
   [/\bPegeon\s+Pea\b/gi, "Pigeon Pea"],
   [/\bSeetapal\b/gi, "Sitaphal"],
+  [/\bDuster\s+Beans\b/gi, "Cluster Beans"],
+  [/\bAmphophalus\b/gi, "Amorphophallus"],
+  [/\bAmranthas\b/gi, "Amaranthus"],
 ];
 
 const COMMODITY_ALIAS_GROUPS = {
+  "Amaranthus Red": ["Amaranthus Red", "Amranthas Red"],
+  "Amorphophallus": ["Amorphophallus", "Amphophalus"],
   "Anthurium": ["Anthurium", "Anthorium"],
   "Ash Gourd": ["Ash Gourd", "Ashgourd"],
   "Betel Leaves": ["Betel Leaves", "Betal Leaves"],
+  "Cluster Beans": ["Cluster Beans", "Cluster beans", "Duster Beans"],
   "Colocasia": ["Colocasia", "Colacasia"],
   "Coriander Seed": ["Coriander Seed", "Corriander seed", "Corriander Seed"],
   "Cowpea (Lobia/Karamani)": ["Cowpea (Lobia/Karamani)", "Cowpea(Lobia/Karamani)"],
   "Cucumber (Kheera)": ["Cucumber (Kheera)", "Cucumbar(Kheera)", "Cucumbar (Kheera)"],
   "Cumin Seed (Jeera)": ["Cumin Seed (Jeera)", "Cummin Seed(Jeera)", "Cummin Seed (Jeera)"],
+  "Elephant Yam (Suran)": ["Elephant Yam (Suran)", "Elephant Yam(Suran)/Amorphophallus"],
   "French Beans (Frasbean)": ["French Beans (Frasbean)", "French Beans(Frasbean)"],
   "Gerbera": ["Gerbera", "Jarbara"],
+  "Green Avare (W)": ["Green Avare (W)", "Green Avare(W)"],
   "Knol Khol": ["Knol Khol", "Knool Khol"],
   "Lily": ["Lily", "Lilly"],
   "Moth Dal": ["Moth Dal", "Moath Dal"],
@@ -522,6 +568,8 @@ const COMMODITY_ALIAS_GROUPS = {
 
 // Preferred Data.gov.in raw commodity string when Agmarknet stores a legacy typo
 const DATAGOV_COMMODITY_EXACT = {
+  "Amaranthus Red": "Amranthas Red",
+  "Amorphophallus": "Amphophalus",
   "Anthurium": "Anthorium",
   "Ash Gourd": "Ashgourd",
   "Betel Leaves": "Betal Leaves",
@@ -617,18 +665,6 @@ const dedupeCommodities = (items = []) => {
 const dedupeCleanList = (items = []) => dedupeCommodities(items);
 
 const SCOPED_MARKET_ALIASES = {
-  "Karnataka|Bengaluru Urban": {
-    "Doddaballapur": ["Doddaballapur", "Doddaballa Pur"],
-  },
-  "Madhya Pradesh|Chhindwara": {
-    "Chhindwara (F&V)": ["Chhindwara (F&V)", "Chindwara (F&V)"],
-  },
-  "Madhya Pradesh|Jabalpur": {
-    "Sihora": ["Sihora", "Sehora"],
-  },
-  "Madhya Pradesh|Sheopur": {
-    "Sheopurkalan (F&V)": ["Sheopurkalan (F&V)", "Syopurkalan (F&V)"],
-  },
   "Tamil Nadu|Tiruvarur": {
     "Mannargudi": ["Mannargudi", "Mannarkudi"],
     "Mannargudi II (Uzhavar Sandhai)": [
