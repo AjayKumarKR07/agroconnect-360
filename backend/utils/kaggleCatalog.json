@@ -4105,7 +4105,7 @@
         "Potato",
         "Tomato"
       ],
-      "F. G. Churian": [
+      "Fatehgarh Churian": [
         "Onion",
         "Potato"
       ],
@@ -4116,11 +4116,11 @@
       "Kalanaur": [
         "Tomato"
       ],
-      "Quadian": [
+      "Qadian": [
         "Onion",
         "Potato"
       ],
-      "Sri Har Gobindpur (Harechowal)": [
+      "Sri Hargobindpur (Harechowal)": [
         "Onion"
       ]
     },
@@ -4130,17 +4130,17 @@
         "Potato",
         "Tomato"
       ],
-      "Garh Shankar": [
-        "Onion",
-        "Potato",
-        "Tomato"
-      ],
-      "Garh Shankar (Mahalpur)": [
+      "Garhshankar": [
         "Onion",
         "Potato",
         "Tomato"
       ],
       "Garhshankar (Kotfatuhi)": [
+        "Onion",
+        "Potato",
+        "Tomato"
+      ],
+      "Garhshankar (Mahalpur)": [
         "Onion",
         "Potato",
         "Tomato"
@@ -4241,7 +4241,7 @@
         "Potato",
         "Tomato"
       ],
-      "Sultanpur": [
+      "Sultanpur Lodhi": [
         "Potato"
       ]
     },
@@ -4282,6 +4282,17 @@
         "Onion",
         "Potato",
         "Tomato"
+      ]
+    },
+    "Malerkotla": {
+      "Ahmedgarh": [
+        "Onion",
+        "Potato",
+        "Tomato"
+      ],
+      "Malerkotla": [
+        "Onion",
+        "Potato"
       ]
     },
     "Moga": {
@@ -4367,11 +4378,6 @@
       ]
     },
     "Sangrur": {
-      "Ahmedgarh": [
-        "Onion",
-        "Potato",
-        "Tomato"
-      ],
       "Bhawanigarh": [
         "Onion",
         "Potato",
@@ -4391,10 +4397,6 @@
         "Potato",
         "Tomato"
       ],
-      "Malerkotla": [
-        "Onion",
-        "Potato"
-      ],
       "Sangrur": [
         "Onion",
         "Potato",
@@ -4411,12 +4413,12 @@
         "Potato",
         "Tomato"
       ],
-      "Nawan Shahar (Subzi Mandi)": [
+      "Nawanshahr": [
+        "Wheat"
+      ],
+      "Nawanshahr (Subzi Mandi)": [
         "Onion",
         "Potato"
-      ],
-      "Nawanshahar": [
-        "Wheat"
       ]
     }
   },
@@ -4482,7 +4484,7 @@
       "Bharatpur": [
         "Wheat"
       ],
-      "Nadwai": [
+      "Nadbai": [
         "Wheat"
       ]
     },
@@ -4534,7 +4536,7 @@
       ]
     },
     "Chittorgarh": {
-      "Begu": [
+      "Begun": [
         "Wheat"
       ],
       "Chittorgarh": [
@@ -4573,10 +4575,10 @@
       "Lalsot": [
         "Wheat"
       ],
-      "Madanganj Mahuwa": [
+      "Mahuwa": [
         "Wheat"
       ],
-      "Madanganj Mandawar": [
+      "Mandawar": [
         "Wheat"
       ],
       "Mandawari": [
@@ -4697,7 +4699,7 @@
       ]
     },
     "Karauli": {
-      "Hindoun": [
+      "Hindaun": [
         "Wheat"
       ]
     },
@@ -4718,7 +4720,7 @@
       ]
     },
     "Nagaur": {
-      "Nagour (Fv)": [
+      "Nagaur (F&V)": [
         "Onion",
         "Potato"
       ]
@@ -4785,15 +4787,15 @@
       "Sadulshahar": [
         "Wheat"
       ],
-      "Sri Karanpur": [
-        "Wheat"
-      ],
-      "Sriganganagar (F&V)": [
+      "Sri Ganganagar (F&V)": [
         "Onion",
         "Potato",
         "Tomato"
       ],
-      "Sriganganagar (Grain)": [
+      "Sri Ganganagar (Grain)": [
+        "Wheat"
+      ],
+      "Sri Karanpur": [
         "Wheat"
       ],
       "Suratgarh": [

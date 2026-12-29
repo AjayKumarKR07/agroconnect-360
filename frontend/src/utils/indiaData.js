@@ -158,14 +158,13 @@ export const ALL_INDIA_DISTRICTS = {
     "Sangrur", "SAS Nagar (Mohali)", "SBS Nagar (Nawanshahr)", "Tarn Taran"
   ],
   "Rajasthan": [
-    "Ajmer", "Alwar", "Anupgarh", "Balotra", "Banswara", "Baran", "Barmer", "Beawar", 
+    "Ajmer", "Alwar", "Balotra", "Banswara", "Baran", "Barmer", "Beawar", 
     "Bharatpur", "Bhilwara", "Bikaner", "Bundi", "Chittorgarh", "Churu", "Dausa", 
-    "Deeg", "Didwana-Kuchaman", "Dholpur", "Dudu", "Dungarpur", "Gangapur City", 
-    "Hanumangarh", "Jaipur", "Jaipur Rural", "Jaisalmer", "Jalore", "Jhalawar", 
-    "Jhunjhunu", "Jodhpur", "Jodhpur Rural", "Karauli", "Kekri", "Khairthal-Tijara", 
-    "Kota", "Kotputli-Behror", "Nagaur", "Neem Ka Thana", "Pali", "Phalodi", 
-    "Pratapgarh", "Rajsamand", "Salumbar", "Sanchore", "Sawai Madhopur", "Shahpura", 
-    "Sikar", "Sirohi", "Sri Ganganagar", "Tonk", "Udaipur"
+    "Deeg", "Dholpur", "Didwana-Kuchaman", "Dungarpur", "Hanumangarh", "Jaipur", 
+    "Jaisalmer", "Jalore", "Jhalawar", "Jhunjhunu", "Jodhpur", "Karauli", 
+    "Khairthal-Tijara", "Kota", "Kotputli-Behror", "Nagaur", "Pali", "Phalodi", 
+    "Pratapgarh", "Rajsamand", "Salumbar", "Sawai Madhopur", "Sikar", "Sirohi", 
+    "Sri Ganganagar", "Tonk", "Udaipur"
   ],
   "Sikkim": [
     "Gangtok", "Gyalshing", "Pakyong", "Soreng", "Namchi", "Mangan"

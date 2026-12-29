@@ -20,6 +20,8 @@ const meghalayaMandiCatalog = require("./meghalayaMandiCatalog");
 const mizoramMandiCatalog = require("./mizoramMandiCatalog");
 const nagalandMandiCatalog = require("./nagalandMandiCatalog");
 const odishaMandiCatalog = require("./odishaMandiCatalog");
+const punjabMandiCatalog = require("./punjabMandiCatalog");
+const rajasthanMandiCatalog = require("./rajasthanMandiCatalog");
 
 const {
   AP_DISTRICT_ALIASES,
@@ -44,6 +46,8 @@ const { MEGHALAYA_DISTRICT_ALIASES } = meghalayaMandiCatalog;
 const { MIZORAM_DISTRICT_ALIASES } = mizoramMandiCatalog;
 const { NAGALAND_DISTRICT_ALIASES } = nagalandMandiCatalog;
 const { ODISHA_DISTRICT_ALIASES } = odishaMandiCatalog;
+const { PUNJAB_DISTRICT_ALIASES } = punjabMandiCatalog;
+const { RAJASTHAN_DISTRICT_ALIASES } = rajasthanMandiCatalog;
 
 const STATE_CATALOG_ADAPTERS = {
   "Andhra Pradesh": {
@@ -266,6 +270,28 @@ const STATE_CATALOG_ADAPTERS = {
     getDataGovDistricts: odishaMandiCatalog.getOdishaDataGovDistricts,
     getDataGovMarket: odishaMandiCatalog.getOdishaDataGovMarket,
   },
+  "Punjab": {
+    isIgnoredMarket: punjabMandiCatalog.isIgnoredPunjabMarket,
+    canonicalizeMarket: punjabMandiCatalog.canonicalizePunjabMarket,
+    resolveOwnerDistrict: punjabMandiCatalog.resolvePunjabOwnerDistrict,
+    belongsToDistrict: punjabMandiCatalog.belongsToPunjabDistrict,
+    getMarketsForDistrict: punjabMandiCatalog.getPunjabMarketsForDistrict,
+    getMarketAliases: punjabMandiCatalog.getPunjabMarketAliases,
+    getQueryDistrictsForMarket: punjabMandiCatalog.getPunjabQueryDistrictsForMarket,
+    getDataGovDistricts: punjabMandiCatalog.getPunjabDataGovDistricts,
+    getDataGovMarket: punjabMandiCatalog.getPunjabDataGovMarket,
+  },
+  "Rajasthan": {
+    isIgnoredMarket: rajasthanMandiCatalog.isIgnoredRajasthanMarket,
+    canonicalizeMarket: rajasthanMandiCatalog.canonicalizeRajasthanMarket,
+    resolveOwnerDistrict: rajasthanMandiCatalog.resolveRajasthanOwnerDistrict,
+    belongsToDistrict: rajasthanMandiCatalog.belongsToRajasthanDistrict,
+    getMarketsForDistrict: rajasthanMandiCatalog.getRajasthanMarketsForDistrict,
+    getMarketAliases: rajasthanMandiCatalog.getRajasthanMarketAliases,
+    getQueryDistrictsForMarket: rajasthanMandiCatalog.getRajasthanQueryDistrictsForMarket,
+    getDataGovDistricts: rajasthanMandiCatalog.getRajasthanDataGovDistricts,
+    getDataGovMarket: rajasthanMandiCatalog.getRajasthanDataGovMarket,
+  },
 };
 
 const cleanLabel = (value) => {
@@ -463,17 +489,8 @@ const SCOPED_DISTRICT_ALIASES = {
   "Mizoram": MIZORAM_DISTRICT_ALIASES,
   "Nagaland": NAGALAND_DISTRICT_ALIASES,
   "Odisha": ODISHA_DISTRICT_ALIASES,
-  "Punjab": {
-    "Firozpur": ["Firozpur", "Ferozepur"],
-    "Rupnagar": ["Rupnagar", "Ropar"],
-    "SAS Nagar (Mohali)": ["SAS Nagar (Mohali)", "SAS Nagar", "Mohali", "Sahibzada Ajit Singh Nagar"],
-    "SBS Nagar (Nawanshahr)": ["SBS Nagar (Nawanshahr)", "SBS Nagar", "Nawanshahr", "Shaheed Bhagat Singh Nagar"],
-  },
-  "Rajasthan": {
-    "Dholpur": ["Dholpur", "Dhaulpur"],
-    "Jhunjhunu": ["Jhunjhunu", "Jhunjhunun"],
-    "Sri Ganganagar": ["Sri Ganganagar", "Ganganagar"],
-  },
+  "Punjab": PUNJAB_DISTRICT_ALIASES,
+  "Rajasthan": RAJASTHAN_DISTRICT_ALIASES,
   "Tamil Nadu": {
     "Kanchipuram": ["Kanchipuram", "Kancheepuram"],
     "Nilgiris": ["Nilgiris", "The Nilgiris"],
@@ -637,6 +654,7 @@ const COMMODITY_ALIAS_GROUPS = {
   "Lily": ["Lily", "Lilly"],
   "Moth Dal": ["Moth Dal", "Moath Dal"],
   "Mushrooms": ["Mushrooms", "Mashrooms", "Mushroom"],
+  "Paddy (Dhan) (Basmati)": ["Paddy (Dhan) (Basmati)", "Paddy(Dhan)(Basmati)", "Paddy(Basmati)", "Paddy (Basmati)"],
   "Paddy (Dhan) (Common)": ["Paddy (Dhan) (Common)", "Paddy(Dhan)(Common)", "Paddy(Common)", "Paddy (Common)"],
   "Peas Cod": ["Peas Cod", "Peas cod", "Pea Pod/Pea Cod/हरी मटर"],
   "Persimmon (Japani Fal)": ["Persimmon (Japani Fal)", "Persimon(Japani Fal)", "Persimon (Japani Fal)"],
@@ -671,6 +689,7 @@ const DATAGOV_COMMODITY_EXACT = {
   "Lily": "Lilly",
   "Moth Dal": "Moath Dal",
   "Mushrooms": "Mashrooms",
+  "Paddy (Dhan) (Basmati)": "Paddy(Dhan)(Basmati)",
   "Paddy (Dhan) (Common)": "Paddy(Dhan)(Common)",
   "Persimmon (Japani Fal)": "Persimon(Japani Fal)",
   "Pigeon Pea (Arhar Fali)": "Pegeon Pea (Arhar Fali)",

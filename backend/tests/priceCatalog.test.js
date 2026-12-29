@@ -1949,6 +1949,286 @@ describe("Catalog normalization & region removal helpers", () => {
       "Koraput (Semiliguda)",
     ]);
   });
+
+  test("normalizes Punjab 23 districts (including Malerkotla split), Data.gov.in kapurthala/Bhatinda/Mohali/Ropar/Tarntaran routes, typos, and blank placeholders", () => {
+    const pbDists = dedupeDistricts("Punjab", [
+      "Amritsar",
+      "Barnala",
+      "Bathinda",
+      "Bhatinda",
+      "Faridkot",
+      "Fatehgarh Sahib",
+      "Fatehgarh",
+      "Fazilka",
+      "Firozpur",
+      "Ferozpur",
+      "Ferozepur",
+      "Gurdaspur",
+      "Hoshiarpur",
+      "Jalandhar",
+      "Kapurthala",
+      "kapurthala",
+      "Ludhiana",
+      "Malerkotla",
+      "Mansa",
+      "Moga",
+      "Muktsar",
+      "Sri Muktsar Sahib",
+      "Pathankot",
+      "Patiala",
+      "Rupnagar",
+      "Ropar",
+      "Ropar (Rupnagar)",
+      "Sangrur",
+      "SAS Nagar (Mohali)",
+      "Mohali",
+      "SBS Nagar (Nawanshahr)",
+      "Nawanshahr",
+      "Tarn Taran",
+      "Tarntaran",
+    ]);
+    expect(pbDists).toHaveLength(23);
+    expect(pbDists).toContain("Malerkotla");
+    expect(pbDists).not.toContain("Bhatinda");
+    expect(pbDists).not.toContain("Fatehgarh");
+    expect(pbDists).not.toContain("Ferozpur");
+    expect(pbDists).not.toContain("Ropar (Rupnagar)");
+    expect(pbDists).not.toContain("Tarntaran");
+
+    expect(
+      dedupeMarkets("Punjab", "Malerkotla", ["Ahmedgarh APMC", "Amargarh APMC", "Malerkotla APMC", "Sandaur"])
+    ).toEqual(["Ahmedgarh", "Amargarh", "Malerkotla", "Sandaur"]);
+    expect(
+      dedupeMarkets("Punjab", "Sangrur", [
+        "Ahmedgarh",
+        "Amargarh",
+        "Malerkotla",
+        "Sandaur",
+        "Bhawanigarh",
+        "Cheema (Lonogal) APMC",
+        "Sherpur",
+        "Sulargharat APMC",
+      ])
+    ).toEqual(["Bhawanigarh", "Cheema (Longowal)", "Sherpur", "Sular Gharat"]);
+    expect(
+      dedupeMarkets("Punjab", "Kapurthala", [
+        "Bhulath (Ibrahimaaaaval)",
+        "Bhulath (Nadala) APMC",
+        "Phagwara APMC",
+        "Sultanpur",
+      ])
+    ).toEqual(["Bhulath (Ibrahimwal)", "Bhulath (Nadala)", "Phagwara", "Sultanpur Lodhi"]);
+    expect(
+      dedupeMarkets("Punjab", "Gurdaspur", [
+        "F.G.Churian APMC",
+        "Quadian APMC",
+        "Sri Har Gobindpur",
+        "Sri Har Gobindpur(Harechowal) APMC",
+      ])
+    ).toEqual(["Fatehgarh Churian", "Qadian", "Sri Hargobindpur", "Sri Hargobindpur (Harechowal)"]);
+    expect(
+      dedupeMarkets("Punjab", "Jalandhar", [
+        "Jalandhar",
+        "Jalandhar City(Jalandhar) APMC",
+        "Bilga (Talwan )",
+        "Shakot (Malsian) APMC",
+      ])
+    ).toEqual(["Bilga (Talwan)", "Jalandhar City (Jalandhar)", "Shahkot (Malsian)"]);
+    expect(
+      dedupeMarkets("Punjab", "Tarn Taran", [
+        "Khadur Sahib(Fetehabad) APMC",
+        "Khem karan APMC",
+        "Naushera Pannua (Dhotian)",
+        "Tarantaran APMC",
+      ])
+    ).toEqual([
+      "Khadur Sahib (Fatehabad)",
+      "Khem Karan",
+      "Naushera Pannuan (Dhotian)",
+      "Tarn Taran",
+    ]);
+
+    expect(getDataGovDistrictQueries("Punjab", "Bathinda")[0]).toBe("Bhatinda");
+    expect(getDataGovDistrictQueries("Punjab", "Fatehgarh Sahib")[0]).toBe("Fatehgarh");
+    expect(getDataGovDistrictQueries("Punjab", "Firozpur")[0]).toBe("Ferozpur");
+    expect(getDataGovDistrictQueries("Punjab", "Kapurthala")[0]).toBe("kapurthala");
+    expect(getDataGovDistrictQueries("Punjab", "Malerkotla")[0]).toBe("Sangrur");
+    expect(getDataGovDistrictQueries("Punjab", "Rupnagar")[0]).toBe("Ropar (Rupnagar)");
+    expect(getDataGovDistrictQueries("Punjab", "SAS Nagar (Mohali)")[0]).toBe("Mohali");
+    expect(getDataGovDistrictQueries("Punjab", "SBS Nagar (Nawanshahr)")[0]).toBe("Nawanshahr");
+    expect(getDataGovDistrictQueries("Punjab", "Tarn Taran")[0]).toBe("Tarntaran");
+
+    expect(getDataGovMarketQuery("Punjab", "Kapurthala", "Bhulath (Ibrahimwal)")).toBe("Bhulath (Ibrahimaaaaval)");
+    expect(getDataGovMarketQuery("Punjab", "Kapurthala", "Sultanpur Lodhi")).toBe("Sultanpur");
+    expect(getDataGovMarketQuery("Punjab", "Tarn Taran", "Tarn Taran")).toBe("Tarantaran");
+    expect(getDataGovMarketQuery("Punjab", "Gurdaspur", "Fatehgarh Churian")).toBe("F.G.Churian");
+    expect(getDataGovMarketQuery("Punjab", "Gurdaspur", "Qadian")).toBe("Quadian");
+
+    expect(dedupeCommodities(["Paddy(Basmati)", "Paddy(Dhan)(Basmati)"])).toEqual(["Paddy (Dhan) (Basmati)"]);
+    expect(getDataGovCommodityQueries("Paddy (Dhan) (Basmati)")[0]).toBe("Paddy(Dhan)(Basmati)");
+
+    expect(kaggleDistrictsClean(KAGGLE_CATALOG, "Punjab")).toHaveLength(15);
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Punjab", "Malerkotla")).toEqual(["Ahmedgarh", "Malerkotla"]);
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Punjab", "Sangrur")).not.toContain("Ahmedgarh");
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Punjab", "Sangrur")).not.toContain("Malerkotla");
+  });
+
+  test("normalizes Rajasthan 41 post-Dec-2024 districts, Data.gov.in quirks, cross-district moves, and blank placeholders", () => {
+    const rjDists = dedupeDistricts("Rajasthan", [
+      "Ajmer",
+      "Alwar",
+      "Anupgarh",
+      "Balotra",
+      "Banswara",
+      "Baran",
+      "Barmer",
+      "Beawar",
+      "Bharatpur",
+      "Bhilwara",
+      "Bikaner",
+      "Bundi",
+      "Chittorgarh",
+      "Chittaurgarh",
+      "Churu",
+      "Dausa",
+      "Deeg",
+      "Dholpur",
+      "Dhaulpur",
+      "Deedwana Kuchaman",
+      "Didwana-Kuchaman",
+      "Dudu",
+      "Dungarpur",
+      "Ganganagar",
+      "Gangapur City",
+      "Hanumangarh",
+      "Jaipur",
+      "Jaipur Rural",
+      "Jaisalmer",
+      "Jalore",
+      "Jalor",
+      "Jhalawar",
+      "Jhunjhunu",
+      "Jhunjunu",
+      " Jhunjhunu",
+      "Jodhpur",
+      "Jodhpur Rural",
+      "Karauli",
+      "Kekri",
+      "Khairthal Tijara",
+      "Kota",
+      "Kotputli- Behror",
+      "Nagaur",
+      "Nagour",
+      "Neem Ka Thana",
+      "Pali",
+      "Phalodi",
+      "Pratapgarh",
+      "Rajasamand",
+      "Rajsamand",
+      "Salumber",
+      "Salumbar",
+      "Sanchore",
+      "Swai Madhopur",
+      "Sawai Madhopur",
+      "Shahpura",
+      "Sikar",
+      "Sirohi",
+      "Sri Ganganagar",
+      "Tonk",
+      "Udaipur",
+    ]);
+
+    expect(rjDists).toHaveLength(41);
+    expect(rjDists).toContain("Balotra");
+    expect(rjDists).toContain("Didwana-Kuchaman");
+    expect(rjDists).toContain("Khairthal-Tijara");
+    expect(rjDists).toContain("Kotputli-Behror");
+    expect(rjDists).toContain("Phalodi");
+    expect(rjDists).toContain("Salumbar");
+    expect(rjDists).not.toContain("Anupgarh");
+    expect(rjDists).not.toContain("Dudu");
+    expect(rjDists).not.toContain("Gangapur City");
+    expect(rjDists).not.toContain("Jaipur Rural");
+    expect(rjDists).not.toContain("Jodhpur Rural");
+    expect(rjDists).not.toContain("Kekri");
+    expect(rjDists).not.toContain("Neem Ka Thana");
+    expect(rjDists).not.toContain("Sanchore");
+    expect(rjDists).not.toContain("Shahpura");
+    expect(rjDists).not.toContain("Jhunjunu");
+    expect(rjDists).not.toContain("Rajasamand");
+    expect(rjDists).not.toContain("Swai Madhopur");
+
+    expect(
+      dedupeMarkets("Rajasthan", "Ajmer", [
+        "Ajmer",
+        "Ajmer(F&V) APMC",
+        "Ajmer(Grain)",
+        "Beawar APMC",
+        "Gulabpura APMC",
+        "Kekri APMC",
+        "Madanganj Kishangarh APMC",
+        "Vijaynagar",
+      ])
+    ).toEqual(["Ajmer (F&V)", "Ajmer (Grain)", "Kekri", "Madanganj Kishangarh"]);
+
+    expect(
+      dedupeMarkets("Rajasthan", "Beawar", ["Beawar APMC", "Bijaynagar APMC", "Vijaynagar", "Jaitaran APMC"])
+    ).toEqual(["Beawar", "Bijainagar", "Jaitaran"]);
+
+    expect(
+      dedupeMarkets("Rajasthan", "Jhunjhunu", ["Chirawa", "Gudhagorji", "Jhunjhunu", "Nawalgarh", "Surajgarh APMC"])
+    ).toEqual(["Chirawa", "Gudhagorji", "Jhunjhunu", "Nawalgarh", "Surajgarh"]);
+
+    expect(
+      dedupeMarkets("Rajasthan", "Sikar", ["Fatehpur", "Neem Ka Thana", "Palsana", "Sikar", "Sri Madhopur", "Surajgarh APMC"])
+    ).toEqual(["Fatehpur", "Neem Ka Thana", "Palsana", "Sikar", "Sri Madhopur"]);
+
+    expect(
+      dedupeMarkets("Rajasthan", "Jaipur", ["Jaipur", "Jaipur Rural", "Dudu", "Chomu FV APMC", "Kishan Renwal (Fulera)"])
+    ).toEqual(["Chomu (F&V)", "Dudu", "Kishangarh Renwal"]);
+
+    expect(
+      dedupeMarkets("Rajasthan", "Sri Ganganagar", [
+        "Sri Ganganagar",
+        "Ganganagar",
+        "Anupgarh",
+        "Lalgarh Jatan - Sri Ganganagar Grain APMC",
+        "Sriganganagar (F&V)",
+        "Sriganganagar (Grain)",
+        "Suratgarh",
+      ])
+    ).toEqual(["Anupgarh", "Lalgarh Jatan", "Sri Ganganagar (F&V)", "Sri Ganganagar (Grain)", "Suratgarh"]);
+
+    expect(getDataGovDistrictQueries("Rajasthan", "Jhunjhunu")).toEqual([
+      "Jhunjunu",
+      "Jhunjhunu",
+      " Jhunjhunu",
+      "Sikar",
+    ]);
+    expect(getDataGovDistrictQueries("Rajasthan", "Rajsamand")[0]).toBe("Rajasamand");
+    expect(getDataGovDistrictQueries("Rajasthan", "Didwana-Kuchaman")).toEqual(["Nagaur", "Deedwana Kuchaman"]);
+    expect(getDataGovDistrictQueries("Rajasthan", "Khairthal-Tijara")).toEqual(["Khairthal Tijara", "Alwar"]);
+    expect(getDataGovDistrictQueries("Rajasthan", "Kotputli-Behror")).toEqual(["Kotputli- Behror", "Alwar", "Jaipur"]);
+    expect(getDataGovDistrictQueries("Rajasthan", "Sawai Madhopur")).toEqual(["Swai Madhopur", "Gangapur City", "Kota"]);
+    expect(getDataGovDistrictQueries("Rajasthan", "Jhunjhunu", "Surajgarh")).toEqual([" Jhunjhunu", "Jhunjhunu", "Sikar"]);
+    expect(getDataGovDistrictQueries("Rajasthan", "Sri Ganganagar", "Suratgarh")).toEqual(["Hanumangarh", "Ganganagar"]);
+
+    expect(getDataGovMarketQuery("Rajasthan", "Beawar", "Bijainagar")).toBe("Vijaynagar");
+    expect(getDataGovMarketQuery("Rajasthan", "Sawai Madhopur", "Bonli")).toBe("Boli APMC");
+    expect(getDataGovMarketQuery("Rajasthan", "Jhalawar", "Manohar Thana")).toBe("Manohararthana APMC");
+    expect(getDataGovMarketQuery("Rajasthan", "Nagaur", "Nagaur (F&V)")).toBe("Nagour(FV)");
+
+    expect(kaggleDistrictsClean(KAGGLE_CATALOG, "Rajasthan")).toHaveLength(28);
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Rajasthan", "Bhilwara")).toEqual(["Bhilwara", "Gulabpura"]);
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Rajasthan", "Udaipur")).toEqual([
+      "Fatehnagar",
+      "Udaipur (F&V)",
+      "Udaipur (Grain)",
+    ]);
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Rajasthan", "Hanumangarh")).not.toContain("Suratgarh");
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Rajasthan", "Sri Ganganagar")).toContain("Suratgarh");
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Uttar Pradesh", "Pratapgarh")).toContain("Pratapgarh");
+  });
 });
 
 describe("Price Catalog & Options HTTP endpoints", () => {
@@ -3061,5 +3341,141 @@ describe("Price Catalog & Options HTTP endpoints", () => {
       .set("Authorization", "Bearer token");
     expect(cutRes.status).toBe(200);
     expect(cutRes.body.markets).toEqual(["Athagarh", "Banki", "Kendupatna", "Kendupatna (Niali)", "Narasinghpur"]);
+  });
+
+  test("GET /api/prices/catalog/* for Punjab returns 23 clean districts and Malerkotla/Sangrur/typo normalized markets", async () => {
+    MandiCatalog.distinct = jest.fn().mockResolvedValue([
+      "Amritsar",
+      "Bhatinda",
+      "Fatehgarh",
+      "Ferozpur",
+      "kapurthala",
+      "Mohali",
+      "Ropar (Rupnagar)",
+      "Sangrur",
+      "Tarntaran",
+    ]);
+
+    const distRes = await request(app)
+      .get("/api/prices/catalog/districts?state=Punjab")
+      .set("Authorization", "Bearer token");
+
+    expect(distRes.status).toBe(200);
+    expect(distRes.body.districts).toHaveLength(23);
+    expect(distRes.body.districts).toContain("Malerkotla");
+    expect(distRes.body.districts).not.toContain("Bhatinda");
+    expect(distRes.body.districts).not.toContain("Fatehgarh");
+    expect(distRes.body.districts).not.toContain("Ferozpur");
+    expect(distRes.body.districts).not.toContain("Ropar (Rupnagar)");
+    expect(distRes.body.districts).not.toContain("Tarntaran");
+
+    MandiCatalog.distinct = jest
+      .fn()
+      .mockResolvedValueOnce(["Ahmedgarh APMC", "Malerkotla APMC"])
+      .mockResolvedValueOnce(["Ahmedgarh", "Amargarh", "Malerkotla", "Dhuri", "Sangrur", "Cheema (Lonogal) APMC"])
+      .mockResolvedValueOnce(["Ropar APMC", "Morinda APMC", "Anandpur Sahib", "Chamkaur Sahib"])
+      .mockResolvedValueOnce(["Khadur Sahib(Fetehabad) APMC", "Tarantaran APMC", "Patti APMC"]);
+
+    const malRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Punjab&district=Malerkotla")
+      .set("Authorization", "Bearer token");
+    expect(malRes.status).toBe(200);
+    expect(malRes.body.markets).toEqual(["Ahmedgarh", "Amargarh", "Malerkotla", "Sandaur"]);
+
+    const sanRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Punjab&district=Sangrur")
+      .set("Authorization", "Bearer token");
+    expect(sanRes.status).toBe(200);
+    expect(sanRes.body.markets).not.toContain("Ahmedgarh");
+    expect(sanRes.body.markets).not.toContain("Malerkotla");
+    expect(sanRes.body.markets).toContain("Cheema (Longowal)");
+    expect(sanRes.body.markets).toContain("Sangrur");
+
+    const rupRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Punjab&district=Rupnagar")
+      .set("Authorization", "Bearer token");
+    expect(rupRes.status).toBe(200);
+    expect(rupRes.body.markets).toEqual(["Anandpur Sahib", "Chamkaur Sahib", "Morinda", "Rupnagar"]);
+
+    const ttRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Punjab&district=Tarn%20Taran")
+      .set("Authorization", "Bearer token");
+    expect(ttRes.status).toBe(200);
+    expect(ttRes.body.markets).toContain("Khadur Sahib (Fatehabad)");
+    expect(ttRes.body.markets).toContain("Tarn Taran");
+  });
+
+  test("GET /api/prices/catalog/* for Rajasthan returns 41 clean districts and cross-district/typo normalized APMCs", async () => {
+    MandiCatalog.distinct = jest.fn().mockResolvedValue([
+      "Ajmer",
+      "Deedwana Kuchaman",
+      "Ganganagar",
+      "Jhunjunu",
+      " Jhunjhunu",
+      "Kekri",
+      "Khairthal Tijara",
+      "Kotputli- Behror",
+      "Neem Ka Thana",
+      "Rajasamand",
+      "Sanchore",
+      "Swai Madhopur",
+    ]);
+
+    const distRes = await request(app)
+      .get("/api/prices/catalog/districts?state=Rajasthan")
+      .set("Authorization", "Bearer token");
+
+    expect(distRes.status).toBe(200);
+    expect(distRes.body.districts).toHaveLength(41);
+    expect(distRes.body.districts).toContain("Balotra");
+    expect(distRes.body.districts).toContain("Didwana-Kuchaman");
+    expect(distRes.body.districts).toContain("Salumbar");
+    expect(distRes.body.districts).not.toContain("Kekri");
+    expect(distRes.body.districts).not.toContain("Neem Ka Thana");
+    expect(distRes.body.districts).not.toContain("Sanchore");
+    expect(distRes.body.districts).not.toContain("Jhunjunu");
+    expect(distRes.body.districts).not.toContain("Rajasamand");
+    expect(distRes.body.districts).not.toContain("Swai Madhopur");
+
+    MandiCatalog.distinct = jest
+      .fn()
+      .mockResolvedValueOnce([
+        "Ajmer",
+        "Ajmer(F&V) APMC",
+        "Beawar APMC",
+        "Gulabpura APMC",
+        "Kekri APMC",
+        "Madanganj Kishangarh APMC",
+        "Vijaynagar",
+      ])
+      .mockResolvedValueOnce(["Beawar APMC", "Bijaynagar APMC", "Jaitaran APMC"])
+      .mockResolvedValueOnce(["Chirawa APMC", "Jhunjhunu", "Nawalgarh APMC", "Surajgarh APMC"])
+      .mockResolvedValueOnce(["Fatehpur", "Neem Ka Thana", "Palsana", "Sikar", "Sri Madhopur", "Surajgarh APMC"]);
+
+    const ajmerRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Rajasthan&district=Ajmer")
+      .set("Authorization", "Bearer token");
+    expect(ajmerRes.status).toBe(200);
+    expect(ajmerRes.body.markets).toEqual(["Ajmer (F&V)", "Ajmer (Grain)", "Kekri", "Madanganj Kishangarh"]);
+
+    const beawarRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Rajasthan&district=Beawar")
+      .set("Authorization", "Bearer token");
+    expect(beawarRes.status).toBe(200);
+    expect(beawarRes.body.markets).toEqual(["Beawar", "Bijainagar", "Jaitaran"]);
+
+    const jhjRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Rajasthan&district=Jhunjhunu")
+      .set("Authorization", "Bearer token");
+    expect(jhjRes.status).toBe(200);
+    expect(jhjRes.body.markets).toContain("Surajgarh");
+
+    const sikarRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Rajasthan&district=Sikar")
+      .set("Authorization", "Bearer token");
+    expect(sikarRes.status).toBe(200);
+    expect(sikarRes.body.markets).not.toContain("Surajgarh");
+    expect(sikarRes.body.markets).toContain("Neem Ka Thana");
+    expect(sikarRes.body.markets).toContain("Sri Madhopur");
   });
 });
