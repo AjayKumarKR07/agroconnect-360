@@ -40,6 +40,7 @@ const {
   dedupeCleanList,
   dedupeCommodities,
   getDataGovCommodityQueries,
+  getDataGovStateQueries,
   getDataGovDistrictQueries,
   getDataGovMarketQuery,
   kaggleStatesClean,
@@ -533,6 +534,419 @@ describe("Catalog normalization & region removal helpers", () => {
     expect(getDataGovCommodityQueries("Paddy (Dhan) (Common)")[0]).toBe("Paddy(Dhan)(Common)");
     expect(getDataGovCommodityQueries("Soybean")[0]).toBe("Soyabean");
   });
+
+  test("normalizes Chhattisgarh 33 districts, split markets, Data.gov.in Chattisgarh queries, and UP Balrampur separation", () => {
+    const cgDists = dedupeDistricts("Chattisgarh", [
+      "Balodabazar",
+      "Balodabazar-Bhatapara",
+      "Balrampur-Ramanujganj",
+      "Dakshin Bastar Dantewada",
+      "Gariyaband",
+      "Gourela-Pendra-Marwahi",
+      "Janjgir",
+      "Jaspur",
+      "Kawardha",
+      "Uttar Bastar Kanker",
+      "Kondagoan",
+      "Koria",
+      "Korea",
+      "Munguli",
+      "Sarguja",
+      "Sarangarh-Bilaigarh",
+      "Sakti",
+    ]);
+    expect(cgDists).toEqual([
+      "Baloda Bazar",
+      "Balrampur",
+      "Dantewada",
+      "Gariaband",
+      "Gaurela-Pendra-Marwahi",
+      "Janjgir-Champa",
+      "Jashpur",
+      "Kabirdham",
+      "Kanker",
+      "Kondagaon",
+      "Koriya",
+      "Mungeli",
+      "Sakti",
+      "Sarangarh-Bilaigarh",
+      "Surguja",
+    ]);
+
+    expect(dedupeMarkets("Chattisgarh", "Baloda Bazar", ["Balodabazar", "Bhatapara", "Bhatgaon", "Kasdol"])).toEqual([
+      "Baloda Bazar",
+      "Bhatapara",
+      "Kasdol",
+    ]);
+    expect(dedupeMarkets("Chhattisgarh", "Sarangarh-Bilaigarh", ["Bhatgaon", "Baramkela", "Kedar", "Sarangarh"])).toEqual([
+      "Baramkela",
+      "Bhatgaon",
+      "Kedar",
+      "Sarangarh",
+    ]);
+    expect(dedupeMarkets("Chhattisgarh", "Gaurela-Pendra-Marwahi", ["Gaurella", "Pendraroad", "Bilaspur"])).toEqual([
+      "Gaurela",
+      "Pendra Road",
+    ]);
+    expect(dedupeMarkets("Chhattisgarh", "Sakti", ["Amadula", "Amandula APMC", "Hasoad APMC", "Shakti", "Sakti APMC", "Champa"])).toEqual([
+      "Amandula",
+      "Hasaud",
+      "Sakti",
+    ]);
+    expect(
+      dedupeMarkets("Chhattisgarh", "Khairagarh-Chhuikhadan-Gandai", [
+        "Bazar Atriya ",
+        "Gandai",
+        "Kheragarh",
+        "Rajnandgaon",
+      ])
+    ).toEqual(["Bazar Atriya", "Gandai", "Khairagarh"]);
+    expect(
+      dedupeMarkets("Chhattisgarh", "Mohla-Manpur-Ambagarh Chowki", ["Ambagarh Chowki", "Bandhabazar", "Dongargarh"])
+    ).toEqual(["Ambagarh Chowki", "Bandhabazar"]);
+    expect(dedupeMarkets("Chhattisgarh", "Kondagaon", ["Bededonger APMC", "Kondagoan", "Kondagoan APMC"])).toEqual([
+      "Bade Dongar",
+      "Kondagaon",
+    ]);
+    expect(dedupeMarkets("Chhattisgarh", "Balrampur", ["Bariya APMC", "Kusmee", "Rajpur APMC", "Ramanujganj"])).toEqual([
+      "Bariya",
+      "Kusmi",
+      "Rajpur",
+      "Ramanujganj",
+    ]);
+    expect(
+      dedupeMarkets("Uttar Pradesh", "Balrampur", ["Balrampur", "Bariya", "Kusmee", "Panchpedwa", "Rajpur", "Ramanujganj", "Tulsipur"])
+    ).toEqual(["Balrampur", "Panchpedwa", "Tulsipur"]);
+
+    expect(getDataGovStateQueries("Chhattisgarh")[0]).toBe("Chattisgarh");
+    expect(getDataGovDistrictQueries("Chhattisgarh", "Baloda Bazar")[0]).toBe("Balodabazar");
+    expect(getDataGovDistrictQueries("Chhattisgarh", "Sarangarh-Bilaigarh", "Bhatgaon")[0]).toBe("Balodabazar");
+    expect(getDataGovDistrictQueries("Chhattisgarh", "Sarangarh-Bilaigarh", "Sarangarh")[0]).toBe("Raigarh");
+    expect(getDataGovMarketQuery("Chhattisgarh", "Gaurela-Pendra-Marwahi", "Pendra Road")).toBe("Pendraroad");
+    expect(getDataGovMarketQuery("Chhattisgarh", "Kondagaon", "Bade Dongar")).toBe("Bededonger");
+
+    expect(kaggleDistrictsClean(KAGGLE_CATALOG, "Chhattisgarh")).toHaveLength(15);
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Chhattisgarh", "Balrampur")).toEqual([
+      "Bariya",
+      "Kusmi",
+      "Rajpur",
+      "Ramanujganj",
+    ]);
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Uttar Pradesh", "Balrampur")).toEqual([
+      "Balrampur",
+      "Panchpedwa",
+      "Tulsipur",
+    ]);
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Chhattisgarh", "Khairagarh-Chhuikhadan-Gandai")).toEqual([
+      "Bazar Atriya",
+      "Gandai",
+      "Khairagarh",
+    ]);
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Chhattisgarh", "Sakti")).toEqual(["Amandula", "Sakti"]);
+  });
+
+  test("normalizes Delhi 13 districts, Data.gov.in NCT of Delhi queries, DAMB markets, and commodities", () => {
+    const dlDists = dedupeDistricts("NCT of Delhi", [
+      "Central",
+      "Central North",
+      "Shahdara",
+      "New Delhi",
+      "Delhi",
+      "Old Delhi",
+      "Outer North",
+    ]);
+    expect(dlDists).toEqual([
+      "Central Delhi",
+      "Central North Delhi",
+      "New Delhi",
+      "North East Delhi",
+      "Old Delhi",
+      "Outer North Delhi",
+    ]);
+
+    expect(dedupeMarkets("Delhi", "North Delhi", ["Azadpur", "Azadpur APMC", "Delhi", "Keshopur"])).toEqual(["Azadpur"]);
+    expect(
+      dedupeMarkets("Delhi", "East Delhi", [
+        "Fish,Poultry & Egg Market, Gazipur",
+        "Flower Market,Gazipur",
+        "Shahdara",
+        "Shahdara APMC",
+      ])
+    ).toEqual([
+      "Fish, Poultry & Egg Market (Gazipur)",
+      "Flower Market (Gazipur)",
+      "Shahdara",
+    ]);
+    expect(
+      dedupeMarkets("Delhi", "Old Delhi", [
+        "Flower Market, Fatehpuri(Principal Yard, Mehrauli)",
+        "Khoya Market, Kashmiri Gate",
+      ])
+    ).toEqual([
+      "Flower Market (Fatehpuri, Mehrauli)",
+      "Khoya Market (Kashmere Gate)",
+    ]);
+    expect(
+      dedupeMarkets("Delhi", "New Delhi", [
+        "Flower Market, Canaught Place(Pr. Yard,Mehrauli)",
+        "Azadpur",
+        "Delhi",
+      ])
+    ).toEqual(["Flower Market (Connaught Place, Mehrauli)"]);
+
+    expect(getDataGovStateQueries("Delhi")[0]).toBe("NCT of Delhi");
+    expect(getDataGovDistrictQueries("Delhi", "North Delhi", "Azadpur")[0]).toBe("Delhi");
+    expect(getDataGovMarketQuery("Delhi", "East Delhi", "Fish, Poultry & Egg Market (Gazipur)")).toBe(
+      "Fish,Poultry & Egg Market, Gazipur"
+    );
+    expect(getDataGovMarketQuery("Delhi", "New Delhi", "Flower Market (Connaught Place, Mehrauli)")).toBe(
+      "Flower Market, Canaught Place(Pr. Yard,Mehrauli)"
+    );
+
+    expect(kaggleDistrictsClean(KAGGLE_CATALOG, "Delhi")).toEqual([
+      "East Delhi",
+      "North Delhi",
+      "Outer North Delhi",
+      "South West Delhi",
+      "West Delhi",
+    ]);
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Delhi", "North Delhi")).toEqual(["Azadpur"]);
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Delhi", "East Delhi")).toEqual(["Shahdara"]);
+
+    expect(
+      dedupeCommodities(["Anthorium", "Jarbara", "Lilly", "Mashrooms", "Rose(Loose))", "Seetapal"])
+    ).toEqual(["Anthurium", "Gerbera", "Lily", "Mushrooms", "Rose (Loose)", "Sitaphal"]);
+    expect(getDataGovCommodityQueries("Rose (Loose)")[0]).toBe("Rose(Loose))");
+    expect(getDataGovCommodityQueries("Mushrooms")[0]).toBe("Mashrooms");
+  });
+
+  test("normalizes Goa 3 districts (including Kushavati), GAPLMB/Data.gov.in markets, and T.V. Cumbu", () => {
+    const goaDists = dedupeDistricts("Goa", ["North", "North Goa", "South", "South Goa", "Kushavati"]);
+    expect(goaDists).toEqual(["Kushavati", "North Goa", "South Goa"]);
+
+    expect(
+      dedupeMarkets("Goa", "North Goa", [
+        "North Goa",
+        "Horticulture Corp,Caranzalem, Panaji",
+        "Mapusa APMC",
+        "Registrar Co Op,Panaji",
+        "Valpol",
+      ])
+    ).toEqual([
+      "Horticulture Corp (Caranzalem, Panaji)",
+      "Mapusa",
+      "Registrar Co Op (Panaji)",
+      "Valpoi",
+    ]);
+    expect(dedupeMarkets("Goa", "South Goa", ["South Goa", "Canacona", "Margao APMC", "Ponda"])).toEqual([
+      "Margao",
+      "Ponda",
+    ]);
+    expect(dedupeMarkets("Goa", "Kushavati", ["Canacona APMC", "Curchorem", "Margao"])).toEqual([
+      "Canacona",
+      "Curchorem",
+    ]);
+
+    expect(getDataGovDistrictQueries("Goa", "Kushavati")[0]).toBe("South Goa");
+    expect(getDataGovMarketQuery("Goa", "North Goa", "Valpoi")).toBe("Valpol");
+    expect(getDataGovMarketQuery("Goa", "North Goa", "Horticulture Corp (Caranzalem, Panaji)")).toBe(
+      "Horticulture Corp,Caranzalem, Panaji"
+    );
+    expect(getDataGovMarketQuery("Goa", "North Goa", "Registrar Co Op (Panaji)")).toBe(
+      "Registrar Co Op,Panaji"
+    );
+
+    expect(kaggleDistrictsClean(KAGGLE_CATALOG, "Goa")).toEqual(["North Goa"]);
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Goa", "North Goa")).toEqual(["Mapusa"]);
+    expect(dedupeCommodities(["T.V. Cumbu", "T. V. Cumbu"])).toEqual(["T.V. Cumbu"]);
+    expect(getDataGovCommodityQueries("T.V. Cumbu")[0]).toBe("T.V. Cumbu");
+  });
+
+  test("normalizes Gujarat 34 districts (including Vav-Tharad), split/typo markets, and Pigeon Pea", () => {
+    const gjDists = dedupeDistricts("Gujarat", [
+      "Banaskanth",
+      "Chhota Udaipur",
+      "Chhotaudepur",
+      "Devbhoomi Dwarka",
+      "Junagarh",
+      "Kachchh",
+      "Mahesana",
+      "Panchmahals",
+      "The Dangs",
+      "Vadodara(Baroda)",
+      "Vav Tharad",
+    ]);
+    expect(gjDists).toEqual([
+      "Banaskantha",
+      "Chhota Udepur",
+      "Dang",
+      "Devbhumi Dwarka",
+      "Junagadh",
+      "Kutch",
+      "Mehsana",
+      "Panchmahal",
+      "Vadodara",
+      "Vav-Tharad",
+    ]);
+
+    expect(
+      dedupeMarkets("Gujarat", "Vav-Tharad", [
+        "Bhabhar",
+        "Diyodar",
+        "Lakhani",
+        "Tharad",
+        "Tharad(Rah)",
+        "Vav",
+        "Deesa",
+        "Ahmedabad(Flower Market Jamalpur)",
+      ])
+    ).toEqual(["Bhabhar", "Diyodar", "Lakhani", "Tharad", "Tharad (Rah)", "Vav"]);
+
+    expect(
+      dedupeMarkets("Gujarat", "Ahmedabad", [
+        "Ahmedabad(Chimanbhai Patal Market Vasana)",
+        "Ahmedabad(Flower Market Jamalpur)",
+        "Sanad",
+      ])
+    ).toEqual([
+      "Ahmedabad (Chimanbhai Patel Market, Vasna)",
+      "Ahmedabad (Flower Market Jamalpur)",
+      "Sanand",
+    ]);
+
+    expect(
+      dedupeMarkets("Gujarat", "Chhota Udepur", [
+        "Bodeliu APMC",
+        "Hadad     APMC",
+        "Jetpur-Pavi     APMC",
+        "Modasar        ",
+        "Nasvadi",
+      ])
+    ).toEqual(["Bodeli", "Hadad", "Jetpur-Pavi", "Modasar", "Nasvadi"]);
+
+    expect(dedupeMarkets("Gujarat", "Mahisagar", ["Balasinor", "Lunavada", "Santrampur", "Godhra"])).toEqual([
+      "Balasinor",
+      "Lunavada",
+      "Santrampur",
+    ]);
+    expect(dedupeMarkets("Gujarat", "Gir Somnath", ["Kodinar(Dollasa)", "Talala", "Talalagir", "Una"])).toEqual([
+      "Kodinar (Dollasa)",
+      "Talala",
+      "Una",
+    ]);
+    expect(dedupeMarkets("Gujarat", "Sabarkantha", ["Sabarkantha", "Himatnagar", "Bhiloda", "Dhansura"])).toEqual([
+      "Himatnagar",
+    ]);
+
+    expect(getDataGovDistrictQueries("Gujarat", "Vav-Tharad")[0]).toBe("Banaskanth");
+    expect(getDataGovDistrictQueries("Gujarat", "Navsari", "Chikhli (Khergam)")[0]).toBe("Valsad");
+    expect(getDataGovDistrictQueries("Gujarat", "Ahmedabad", "Ahmedabad (Flower Market Jamalpur)")[0]).toBe(
+      "Banaskanth"
+    );
+    expect(getDataGovDistrictQueries("Gujarat", "Chhota Udepur", "Nasvadi")[0]).toBe("Vadodara(Baroda)");
+    expect(getDataGovMarketQuery("Gujarat", "Chhota Udepur", "Bodeli")).toBe("Bodeliu");
+    expect(getDataGovMarketQuery("Gujarat", "Surendranagar", "Wadhwan")).toBe("Vadhvan");
+
+    expect(kaggleDistrictsClean(KAGGLE_CATALOG, "Gujarat")).toHaveLength(17);
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Gujarat", "Aravalli")).toEqual(["Bhiloda", "Dhansura"]);
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Gujarat", "Rajkot")).toEqual([
+      "Dhoraji",
+      "Gondal",
+      "Gondal (Veg. Market)",
+      "Jasdan",
+      "Jetpur",
+      "Rajkot",
+      "Rajkot (Veg. Sub Yard)",
+    ]);
+
+    expect(dedupeCommodities(["Pegeon Pea (Arhar Fali)", "Pegeon Pea(Arhar Fali)"])).toEqual([
+      "Pigeon Pea (Arhar Fali)",
+    ]);
+    expect(getDataGovCommodityQueries("Pigeon Pea (Arhar Fali)")[0]).toBe("Pegeon Pea (Arhar Fali)");
+  });
+
+  test("normalizes Haryana 23 districts (including Hansi), disambiguates Barwala, and cleans typos", () => {
+    const hrDists = dedupeDistricts("Haryana", [
+      "Ch. Dadri",
+      "Charki Dadri",
+      "Gurgaon",
+      "Hansi",
+      "Hissar",
+      "Jhajar",
+      "Mahendragarh-Narnaul",
+      "Mohindergarh",
+      "Mewat",
+      "Sonepat",
+      "Yamuna Nagar",
+    ]);
+    expect(hrDists).toEqual([
+      "Charkhi Dadri",
+      "Gurugram",
+      "Hansi",
+      "Hisar",
+      "Jhajjar",
+      "Mahendragarh",
+      "Nuh",
+      "Sonipat",
+      "Yamunanagar",
+    ]);
+
+    expect(
+      dedupeMarkets("Haryana", "Ambala", ["Ambala", "Ambala Cantt.", "Ambala City(Subji Mandi)", "Naneola"])
+    ).toEqual(["Ambala Cantt.", "Ambala City (Sabzi Mandi)", "Naneola"]);
+    expect(dedupeMarkets("Haryana", "Hansi", ["Adampur", "Barwala(Hisar)", "Hansi", "Hansi APMC", "Narnaund"])).toEqual([
+      "Hansi",
+      "Narnaund",
+    ]);
+    expect(dedupeMarkets("Haryana", "Hisar", ["Adampur", "Barwala(Hisar)", "Hissar", "Hansi", "Uklana"])).toEqual([
+      "Adampur",
+      "Barwala (Hisar)",
+      "Hisar",
+      "Uklana",
+    ]);
+    expect(
+      dedupeMarkets("Haryana", "Panchkula", [
+        "Panchkula",
+        "Barwala",
+        "New Grain Market , Panchkula",
+        "Panchkul(Kalka)",
+        "Raipur Rai",
+      ])
+    ).toEqual(["Barwala (Panchkula)", "Panchkula (Kalka)", "Panchkula (New Grain Market)", "Raipur Rani"]);
+    expect(
+      dedupeMarkets("Haryana", "Mahendragarh", ["Ateli APMC", "Khanina APMC", "Mohindergarh", "Narnaul"])
+    ).toEqual(["Ateli", "Kanina", "Mahendragarh", "Narnaul"]);
+    expect(dedupeMarkets("Haryana", "Nuh", ["Mewat", "FerozpurZirkha(Nagina)", "Nuh", "Punhana", "Tauru"])).toEqual([
+      "Ferozepur Jhirka (Nagina)",
+      "Nuh",
+      "Punhana",
+      "Tauru",
+    ]);
+    expect(dedupeMarkets("Haryana", "Kurukshetra", ["Kurukshetra", "Babain", "Iamailabad", "Thanesar"])).toEqual([
+      "Babain",
+      "Ismailabad",
+      "Thanesar",
+    ]);
+
+    expect(getDataGovDistrictQueries("Haryana", "Mahendragarh")[0]).toBe("Mahendragarh-Narnaul");
+    expect(getDataGovDistrictQueries("Haryana", "Jhajjar")[0]).toBe("Jhajar");
+    expect(getDataGovDistrictQueries("Haryana", "Hansi")[0]).toBe("Hissar");
+    expect(getDataGovDistrictQueries("Haryana", "Charkhi Dadri")[0]).toBe("Bhiwani");
+    expect(getDataGovMarketQuery("Haryana", "Mahendragarh", "Kanina")).toBe("Khanina");
+    expect(getDataGovMarketQuery("Haryana", "Kurukshetra", "Ismailabad")).toBe("Iamailabad");
+    expect(getDataGovMarketQuery("Haryana", "Panchkula", "Raipur Rani")).toBe("Raipur Rai");
+    expect(getDataGovMarketQuery("Haryana", "Panchkula", "Barwala (Panchkula)")).toBe("Barwala");
+    expect(getDataGovMarketQuery("Haryana", "Hisar", "Barwala (Hisar)")).toBe("Barwala(Hisar)");
+
+    expect(kaggleDistrictsClean(KAGGLE_CATALOG, "Haryana")).toHaveLength(19);
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Haryana", "Charkhi Dadri")).toEqual(["Charkhi Dadri"]);
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Haryana", "Panchkula")).toEqual([
+      "Barwala (Panchkula)",
+      "Panchkula (Kalka)",
+      "Panchkula (New Grain Market)",
+      "Raipur Rani",
+    ]);
+  });
 });
 
 describe("Price Catalog & Options HTTP endpoints", () => {
@@ -851,5 +1265,251 @@ describe("Price Catalog & Options HTTP endpoints", () => {
       "Jaitipur Mandi (Lalganj)",
       "Parsoniya Mandi (Mahua)",
     ]);
+  });
+
+  test("GET /api/prices/catalog/* for Chhattisgarh returns 33 clean districts and deduplicated/split markets", async () => {
+    MandiCatalog.distinct = jest.fn().mockResolvedValue([
+      "Balodabazar",
+      "Gariyaband",
+      "Janjgir",
+      "Koria",
+      "Kondagoan",
+      "Munguli",
+      "Jaspur",
+    ]);
+
+    const distRes = await request(app)
+      .get("/api/prices/catalog/districts?state=Chhattisgarh")
+      .set("Authorization", "Bearer token");
+
+    expect(distRes.status).toBe(200);
+    expect(distRes.body.districts).toHaveLength(33);
+    expect(distRes.body.districts).not.toContain("Balodabazar");
+    expect(distRes.body.districts).not.toContain("Janjgir");
+    expect(distRes.body.districts).not.toContain("Koria");
+    expect(distRes.body.districts).toContain("Baloda Bazar");
+    expect(distRes.body.districts).toContain("Sakti");
+    expect(distRes.body.districts).toContain("Sarangarh-Bilaigarh");
+    expect(distRes.body.districts).toContain("Gaurela-Pendra-Marwahi");
+
+    MandiCatalog.distinct = jest
+      .fn()
+      .mockResolvedValueOnce(["Amadula", "Amandula APMC", "Hasoad APMC", "Shakti", "Sakti APMC", "Champa"])
+      .mockResolvedValueOnce(["Balrampur", "Bariya", "Kusmee", "Panchpedwa", "Rajpur", "Ramanujganj", "Tulsipur"]);
+
+    const saktiRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Chhattisgarh&district=Sakti")
+      .set("Authorization", "Bearer token");
+    expect(saktiRes.status).toBe(200);
+    expect(saktiRes.body.markets).toEqual([
+      "Amandula",
+      "Baradwar",
+      "Chandrapur",
+      "Hasaud",
+      "Jaijaipur",
+      "Kotmi",
+      "Sakti",
+    ]);
+    expect(saktiRes.body.markets).not.toContain("Champa");
+    expect(saktiRes.body.markets).not.toContain("Shakti");
+
+    const upBalRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Uttar%20Pradesh&district=Balrampur")
+      .set("Authorization", "Bearer token");
+    expect(upBalRes.status).toBe(200);
+    expect(upBalRes.body.markets).toEqual(["Balrampur", "Panchpedwa", "Tulsipur"]);
+  });
+
+  test("GET /api/prices/catalog/* for Delhi returns 13 clean districts and DAMB/Data.gov.in markets", async () => {
+    MandiCatalog.distinct = jest.fn().mockResolvedValue([
+      "Central",
+      "Central North",
+      "Delhi",
+      "Shahdara",
+      "Outer North",
+      "Old Delhi",
+    ]);
+
+    const distRes = await request(app)
+      .get("/api/prices/catalog/districts?state=NCT%20of%20Delhi")
+      .set("Authorization", "Bearer token");
+
+    expect(distRes.status).toBe(200);
+    expect(distRes.body.districts).toHaveLength(13);
+    expect(distRes.body.districts).not.toContain("Shahdara");
+    expect(distRes.body.districts).not.toContain("Delhi");
+    expect(distRes.body.districts).toContain("Central North Delhi");
+    expect(distRes.body.districts).toContain("Old Delhi");
+    expect(distRes.body.districts).toContain("Outer North Delhi");
+    expect(distRes.body.districts).toContain("North East Delhi");
+
+    MandiCatalog.distinct = jest
+      .fn()
+      .mockResolvedValueOnce([
+        "Azadpur",
+        "Delhi",
+        "Fish,Poultry & Egg Market, Gazipur",
+        "Flower Market,Gazipur",
+        "Shahdara",
+      ])
+      .mockResolvedValueOnce(["Azadpur", "Delhi", "Keshopur", "Najafgarh", "Narela", "Shahdara"]);
+
+    const eastRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Delhi&district=East%20Delhi")
+      .set("Authorization", "Bearer token");
+    expect(eastRes.status).toBe(200);
+    expect(eastRes.body.markets).toEqual([
+      "Fish, Poultry & Egg Market (Gazipur)",
+      "Flower Market (Gazipur)",
+      "Shahdara",
+    ]);
+
+    const northRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Delhi&district=North%20Delhi")
+      .set("Authorization", "Bearer token");
+    expect(northRes.status).toBe(200);
+    expect(northRes.body.markets).toEqual(["Azadpur"]);
+  });
+
+  test("GET /api/prices/catalog/* for Goa returns 3 clean districts and GAPLMB/Data.gov.in markets", async () => {
+    MandiCatalog.distinct = jest.fn().mockResolvedValue(["North Goa", "South Goa"]);
+
+    const distRes = await request(app)
+      .get("/api/prices/catalog/districts?state=Goa")
+      .set("Authorization", "Bearer token");
+
+    expect(distRes.status).toBe(200);
+    expect(distRes.body.districts).toEqual(["Kushavati", "North Goa", "South Goa"]);
+
+    MandiCatalog.distinct = jest
+      .fn()
+      .mockResolvedValueOnce(["Canacona", "Curchorem", "Margao", "Ponda"])
+      .mockResolvedValueOnce([
+        "North Goa",
+        "Horticulture Corp,Caranzalem, Panaji",
+        "Mapusa",
+        "Pernem",
+        "Registrar Co Op,Panaji",
+        "Sanquelim",
+        "Valpol",
+      ]);
+
+    const kushavatiRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Goa&district=Kushavati")
+      .set("Authorization", "Bearer token");
+    expect(kushavatiRes.status).toBe(200);
+    expect(kushavatiRes.body.markets).toEqual(["Canacona", "Curchorem"]);
+
+    const northGoaRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Goa&district=North%20Goa")
+      .set("Authorization", "Bearer token");
+    expect(northGoaRes.status).toBe(200);
+    expect(northGoaRes.body.markets).toEqual([
+      "Horticulture Corp (Caranzalem, Panaji)",
+      "Mapusa",
+      "Pernem",
+      "Registrar Co Op (Panaji)",
+      "Sanquelim",
+      "Valpoi",
+    ]);
+  });
+
+  test("GET /api/prices/catalog/* for Gujarat returns 34 clean districts and deduplicated/split markets", async () => {
+    MandiCatalog.distinct = jest.fn().mockResolvedValue([
+      "Banaskanth",
+      "Chhota Udaipur",
+      "Junagarh",
+      "Kachchh",
+      "Panchmahals",
+      "The Dangs",
+      "Vadodara(Baroda)",
+    ]);
+
+    const distRes = await request(app)
+      .get("/api/prices/catalog/districts?state=Gujarat")
+      .set("Authorization", "Bearer token");
+
+    expect(distRes.status).toBe(200);
+    expect(distRes.body.districts).toHaveLength(34);
+    expect(distRes.body.districts).not.toContain("Banaskanth");
+    expect(distRes.body.districts).not.toContain("Chhota Udaipur");
+    expect(distRes.body.districts).toContain("Chhota Udepur");
+    expect(distRes.body.districts).toContain("Devbhumi Dwarka");
+    expect(distRes.body.districts).toContain("Vav-Tharad");
+
+    MandiCatalog.distinct = jest
+      .fn()
+      .mockResolvedValueOnce(["Bhabhar", "Deesa", "Dhanera", "Diyodar", "Lakhani", "Tharad", "Tharad(Rah)", "Vav"])
+      .mockResolvedValueOnce(["Bayad", "Bhiloda", "Dhansura", "Himatnagar", "Meghraj", "Modasa", "Modasa(Tintoi)", "Talod"])
+      .mockResolvedValueOnce(["Sabarkantha", "Bhiloda", "Dhansura", "Himatnagar", "Idar", "Khedbrahma", "Prantij", "Prantij(Salala)", "Talod", "Vadali"]);
+
+    const vavRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Gujarat&district=Vav-Tharad")
+      .set("Authorization", "Bearer token");
+    expect(vavRes.status).toBe(200);
+    expect(vavRes.body.markets).toEqual(["Bhabhar", "Diyodar", "Lakhani", "Tharad", "Tharad (Rah)", "Vav"]);
+
+    const aravalliRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Gujarat&district=Aravalli")
+      .set("Authorization", "Bearer token");
+    expect(aravalliRes.status).toBe(200);
+    expect(aravalliRes.body.markets).toEqual(["Bayad", "Bhiloda", "Dhansura", "Meghraj", "Modasa", "Modasa (Tintoi)"]);
+
+    const skRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Gujarat&district=Sabarkantha")
+      .set("Authorization", "Bearer token");
+    expect(skRes.status).toBe(200);
+    expect(skRes.body.markets).toEqual(["Himatnagar", "Idar", "Khedbrahma", "Prantij", "Prantij (Salala)", "Talod", "Vadali"]);
+  });
+
+  test("GET /api/prices/catalog/* for Haryana returns 23 clean districts and deduplicated/split markets", async () => {
+    MandiCatalog.distinct = jest.fn().mockResolvedValue([
+      "Gurgaon",
+      "Hissar",
+      "Jhajar",
+      "Mahendragarh-Narnaul",
+      "Mewat",
+      "Sonepat",
+      "Yamuna Nagar",
+    ]);
+
+    const distRes = await request(app)
+      .get("/api/prices/catalog/districts?state=Haryana")
+      .set("Authorization", "Bearer token");
+
+    expect(distRes.status).toBe(200);
+    expect(distRes.body.districts).toHaveLength(23);
+    expect(distRes.body.districts).not.toContain("Gurgaon");
+    expect(distRes.body.districts).not.toContain("Hissar");
+    expect(distRes.body.districts).not.toContain("Jhajar");
+    expect(distRes.body.districts).not.toContain("Mewat");
+    expect(distRes.body.districts).toContain("Charkhi Dadri");
+    expect(distRes.body.districts).toContain("Hansi");
+    expect(distRes.body.districts).toContain("Hisar");
+    expect(distRes.body.districts).toContain("Mahendragarh");
+
+    MandiCatalog.distinct = jest
+      .fn()
+      .mockResolvedValueOnce(["Adampur", "Barwala(Hisar)", "Hansi", "Hissar", "Narnaund", "Uklana"])
+      .mockResolvedValueOnce(["Kurukshetra", "Babain", "Iamailabad", "Ladwa", "Pehowa", "Pipli", "Shahabad", "Thanesar"])
+      .mockResolvedValueOnce(["Mewat", "FerozpurZirkha(Nagina)", "Nuh", "Punhana", "Tauru"]);
+
+    const hansiRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Haryana&district=Hansi")
+      .set("Authorization", "Bearer token");
+    expect(hansiRes.status).toBe(200);
+    expect(hansiRes.body.markets).toEqual(["Hansi", "Narnaund"]);
+
+    const kkrRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Haryana&district=Kurukshetra")
+      .set("Authorization", "Bearer token");
+    expect(kkrRes.status).toBe(200);
+    expect(kkrRes.body.markets).toEqual(["Babain", "Ismailabad", "Ladwa", "Pehowa", "Pipli", "Shahabad", "Thanesar"]);
+
+    const nuhRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Haryana&district=Nuh")
+      .set("Authorization", "Bearer token");
+    expect(nuhRes.status).toBe(200);
+    expect(nuhRes.body.markets).toEqual(["Ferozepur Jhirka (Nagina)", "Nuh", "Punhana", "Tauru"]);
   });
 });

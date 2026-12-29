@@ -14,6 +14,7 @@ const {
 );
 
 const {
+  getDataGovStateQueries,
   getDataGovDistrictQueries,
   getDataGovMarketQuery,
   dedupeStates,
@@ -22,8 +23,11 @@ const {
   dedupeCommodities,
 } = require("../utils/catalogNormalizer");
 
-const getPrimaryDataGovDistrict = (state, district) =>
-  getDataGovDistrictQueries(state, district)[0] || district;
+const getPrimaryDataGovState = (state) =>
+  getDataGovStateQueries(state)[0] || state;
+
+const getPrimaryDataGovDistrict = (state, district, market = "") =>
+  getDataGovDistrictQueries(state, district, market)[0] || district;
 
 const getPrimaryDataGovMarket = (state, district, market) =>
   getDataGovMarketQuery(state, district, market) || market;
@@ -186,7 +190,12 @@ const requestAllGovernmentData = async (
         offset: String(offset),
       });
 
-    Object.entries(filters).forEach(
+    const resolvedFilters = { ...filters };
+    if (resolvedFilters.State) {
+      resolvedFilters.State = getPrimaryDataGovState(resolvedFilters.State);
+    }
+
+    Object.entries(resolvedFilters).forEach(
       ([key, value]) => {
         if (value) {
           params.append(
@@ -464,7 +473,7 @@ const getGovernmentCommodities =
       await requestAllGovernmentData(
         {
           State: state,
-          District: getPrimaryDataGovDistrict(state, district),
+          District: getPrimaryDataGovDistrict(state, district, market),
           Market: getPrimaryDataGovMarket(state, district, market),
         },
         10000
@@ -872,7 +881,7 @@ const getHybridCommodities = async (
         const syncPromise = requestAllGovernmentData(
           {
             State: state,
-            District: getPrimaryDataGovDistrict(state, district),
+            District: getPrimaryDataGovDistrict(state, district, market),
             Market: getPrimaryDataGovMarket(state, district, market),
           },
           10000
@@ -928,7 +937,7 @@ const getHybridCommodities = async (
     const syncPromise = requestAllGovernmentData(
       {
         State: state,
-        District: getPrimaryDataGovDistrict(state, district),
+        District: getPrimaryDataGovDistrict(state, district, market),
         Market: getPrimaryDataGovMarket(state, district, market),
       },
       10000

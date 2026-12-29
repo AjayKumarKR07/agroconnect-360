@@ -68,22 +68,22 @@ const POPULAR_DISTRICTS = {
     "Dantewada", "Dhamtari", "Durg", "Gariaband", "Gaurela-Pendra-Marwahi", "Janjgir-Champa", 
     "Jashpur", "Kabirdham", "Kanker", "Khairagarh-Chhuikhadan-Gandai", "Kondagaon", 
     "Korba", "Koriya", "Mahasamund", "Manendragarh-Chirmiri-Bharatpur", "Mohla-Manpur-Ambagarh Chowki", 
-    "Mungeli", "Narayanpur", "Raigarh", "Raipur", "Rajnandgaon", "Sarangarh-Bilaigarh", 
-    "Sakti", "Sukma", "Surajpur", "Surguja"
+    "Mungeli", "Narayanpur", "Raigarh", "Raipur", "Rajnandgaon", "Sakti", 
+    "Sarangarh-Bilaigarh", "Sukma", "Surajpur", "Surguja"
   ],
   "Goa": [
-    "North Goa", "South Goa"
+    "Kushavati", "North Goa", "South Goa"
   ],
   "Gujarat": [
     "Ahmedabad", "Amreli", "Anand", "Aravalli", "Banaskantha", "Bharuch", "Bhavnagar", 
-    "Botad", "Chhota Udaipur", "Dahod", "Dang", "Devbhoomi Dwarka", "Gandhinagar", 
+    "Botad", "Chhota Udepur", "Dahod", "Dang", "Devbhumi Dwarka", "Gandhinagar", 
     "Gir Somnath", "Jamnagar", "Junagadh", "Kheda", "Kutch", "Mahisagar", "Mehsana", 
     "Morbi", "Narmada", "Navsari", "Panchmahal", "Patan", "Porbandar", "Rajkot", 
-    "Sabarkantha", "Surat", "Surendranagar", "Tapi", "Vadodara", "Valsad"
+    "Sabarkantha", "Surat", "Surendranagar", "Tapi", "Vadodara", "Valsad", "Vav-Tharad"
   ],
   "Haryana": [
     "Ambala", "Bhiwani", "Charkhi Dadri", "Faridabad", "Fatehabad", "Gurugram", 
-    "Hisar", "Jhajjar", "Jind", "Kaithal", "Karnal", "Kurukshetra", "Mahendragarh", 
+    "Hansi", "Hisar", "Jhajjar", "Jind", "Kaithal", "Karnal", "Kurukshetra", "Mahendragarh", 
     "Nuh", "Palwal", "Panchkula", "Panipat", "Rewari", "Rohtak", "Sirsa", "Sonipat", "Yamunanagar"
   ],
   "Himachal Pradesh": [
@@ -214,8 +214,9 @@ const POPULAR_DISTRICTS = {
     "Purba Bardhaman", "Purba Medinipur", "Purulia", "South 24 Parganas", "Uttar Dinajpur"
   ],
   "Delhi": [
-    "Central Delhi", "East Delhi", "New Delhi", "North Delhi", "North East Delhi", 
-    "North West Delhi", "Shahdara", "South Delhi", "South East Delhi", "South West Delhi", "West Delhi"
+    "Central Delhi", "Central North Delhi", "East Delhi", "New Delhi", "North Delhi",
+    "North East Delhi", "North West Delhi", "Old Delhi", "Outer North Delhi", "South Delhi",
+    "South East Delhi", "South West Delhi", "West Delhi"
   ]
 };
 

@@ -197,6 +197,20 @@
     }
   },
   "Chhattisgarh": {
+    "Balrampur": {
+      "Bariya": [
+        "Wheat"
+      ],
+      "Kusmi": [
+        "Wheat"
+      ],
+      "Rajpur": [
+        "Wheat"
+      ],
+      "Ramanujganj": [
+        "Wheat"
+      ]
+    },
     "Bilaspur": {
       "Bilaspur": [
         "Onion",
@@ -205,9 +219,6 @@
         "Wheat"
       ],
       "Kota": [
-        "Wheat"
-      ],
-      "Pendraroad": [
         "Wheat"
       ],
       "Takhatpur": [
@@ -235,19 +246,18 @@
         "Wheat"
       ]
     },
+    "Gaurela-Pendra-Marwahi": {
+      "Pendra Road": [
+        "Wheat"
+      ]
+    },
     "Janjgir-Champa": {
-      "Amadula": [
-        "Wheat"
-      ],
       "Champa": [
-        "Wheat"
-      ],
-      "Shakti": [
         "Wheat"
       ]
     },
     "Jashpur": {
-      "Jaspur": [
+      "Jashpur": [
         "Wheat"
       ],
       "Pathalgaon": [
@@ -259,13 +269,30 @@
         "Wheat"
       ]
     },
+    "Khairagarh-Chhuikhadan-Gandai": {
+      "Bazar Atriya": [
+        "Wheat"
+      ],
+      "Gandai": [
+        "Potato",
+        "Wheat"
+      ],
+      "Khairagarh": [
+        "Wheat"
+      ]
+    },
     "Korba": {
       "Katghora": [
         "Wheat"
       ]
     },
     "Mahasamund": {
-      "Basana": [
+      "Basna": [
+        "Wheat"
+      ]
+    },
+    "Mohla-Manpur-Ambagarh Chowki": {
+      "Bandhabazar": [
         "Wheat"
       ]
     },
@@ -275,20 +302,7 @@
       ]
     },
     "Rajnandgaon": {
-      "Bandhabazar": [
-        "Wheat"
-      ],
-      "Bazar Atriya": [
-        "Wheat"
-      ],
       "Dongargarh": [
-        "Wheat"
-      ],
-      "Gandai": [
-        "Potato",
-        "Wheat"
-      ],
-      "Kheragarh": [
         "Wheat"
       ],
       "Rajnandgaon": [
@@ -297,28 +311,44 @@
         "Tomato",
         "Wheat"
       ]
+    },
+    "Sakti": {
+      "Amandula": [
+        "Wheat"
+      ],
+      "Sakti": [
+        "Wheat"
+      ]
     }
   },
   "Delhi": {
-    "New Delhi": {
+    "East Delhi": {
+      "Shahdara": [
+        "Onion",
+        "Potato",
+        "Tomato"
+      ]
+    },
+    "North Delhi": {
       "Azadpur": [
         "Onion",
         "Potato",
         "Tomato"
-      ],
-      "Keshopur": [
-        "Onion",
-        "Potato",
-        "Tomato"
-      ],
+      ]
+    },
+    "Outer North Delhi": {
+      "Narela": [
+        "Wheat"
+      ]
+    },
+    "South West Delhi": {
       "Najafgarh": [
         "Rice",
         "Wheat"
-      ],
-      "Narela": [
-        "Wheat"
-      ],
-      "Shahdara": [
+      ]
+    },
+    "West Delhi": {
+      "Keshopur": [
         "Onion",
         "Potato",
         "Tomato"
@@ -337,7 +367,7 @@
       "Ahmedabad": [
         "Tomato"
       ],
-      "Ahmedabad (Chimanbhai Patal Market Vasana)": [
+      "Ahmedabad (Chimanbhai Patel Market, Vasna)": [
         "Onion",
         "Potato"
       ],
@@ -347,7 +377,7 @@
       "Mandal": [
         "Wheat"
       ],
-      "Sanad": [
+      "Sanand": [
         "Wheat"
       ]
     },
@@ -374,7 +404,7 @@
       ]
     },
     "Anand": {
-      "Anand (Veg, Yard, Anand)": [
+      "Anand (Veg. Yard)": [
         "Onion",
         "Potato",
         "Tomato"
@@ -385,11 +415,19 @@
       "Khambhat (Grain Market)": [
         "Wheat"
       ],
-      "Khambhat (Veg Yard Khambhat)": [
+      "Khambhat (Veg. Yard)": [
         "Onion",
         "Potato"
       ],
       "Tarapur": [
+        "Wheat"
+      ]
+    },
+    "Aravalli": {
+      "Bhiloda": [
+        "Wheat"
+      ],
+      "Dhansura": [
         "Wheat"
       ]
     },
@@ -423,7 +461,7 @@
         "Tomato",
         "Wheat"
       ],
-      "Taleja": [
+      "Talaja": [
         "Onion",
         "Wheat"
       ]
@@ -438,10 +476,10 @@
         "Potato",
         "Tomato"
       ],
-      "Limkheda": [
+      "Jhalod (Sanjeli)": [
         "Wheat"
       ],
-      "Zalod (Sanjeli)": [
+      "Limkheda": [
         "Wheat"
       ]
     },
@@ -455,13 +493,13 @@
       "Kalol": [
         "Wheat"
       ],
-      "Kalol (Veg, Market, Kalol)": [
+      "Kalol (Veg. Market)": [
         "Tomato"
       ],
       "Mansa": [
         "Wheat"
       ],
-      "Mansa (Manas Veg Yard)": [
+      "Mansa (Mansa Veg Yard)": [
         "Potato",
         "Tomato"
       ]
@@ -495,10 +533,10 @@
         "Onion",
         "Potato"
       ],
-      "Nadiyad (Chaklasi)": [
+      "Nadiad (Chaklasi)": [
         "Potato"
       ],
-      "Nadiyad (Piplag)": [
+      "Nadiad (Piplag)": [
         "Onion",
         "Potato"
       ]
@@ -549,14 +587,14 @@
         "Onion",
         "Wheat"
       ],
-      "Gondal (Veg. Market Gondal)": [
+      "Gondal (Veg. Market)": [
         "Potato",
         "Tomato"
       ],
       "Jasdan": [
         "Wheat"
       ],
-      "Jetpur (Dist. Rajkot)": [
+      "Jetpur": [
         "Onion",
         "Wheat"
       ],
@@ -570,12 +608,6 @@
       ]
     },
     "Sabarkantha": {
-      "Bhiloda": [
-        "Wheat"
-      ],
-      "Dhansura": [
-        "Wheat"
-      ],
       "Himatnagar": [
         "Wheat"
       ],
@@ -597,10 +629,10 @@
       "Chotila": [
         "Wheat"
       ],
-      "Dhragradhra": [
+      "Dhrangadhra": [
         "Wheat"
       ],
-      "Vadhvan": [
+      "Wadhwan": [
         "Onion",
         "Potato",
         "Tomato"
@@ -618,7 +650,7 @@
         "Onion",
         "Potato"
       ],
-      "Ambala City (Subji Mandi)": [
+      "Ambala City (Sabzi Mandi)": [
         "Onion",
         "Potato",
         "Tomato"
@@ -649,18 +681,20 @@
         "Potato",
         "Tomato"
       ],
-      "Ch. Dadri": [
-        "Onion",
-        "Potato",
-        "Tomato"
-      ],
       "Loharu": [
         "Onion",
         "Potato"
       ]
     },
+    "Charkhi Dadri": {
+      "Charkhi Dadri": [
+        "Onion",
+        "Potato",
+        "Tomato"
+      ]
+    },
     "Faridabad": {
-      "Ballabhgarh": [
+      "Ballabgarh": [
         "Onion",
         "Potato",
         "Tomato"
@@ -669,7 +703,7 @@
         "Onion",
         "Potato"
       ],
-      "New Grain Market, Faridabad": [
+      "Faridabad (New Grain Market)": [
         "Onion",
         "Potato",
         "Tomato"
@@ -711,12 +745,12 @@
       ]
     },
     "Gurugram": {
-      "Farukh Nagar": [
+      "Farrukhnagar": [
         "Onion",
         "Potato",
         "Tomato"
       ],
-      "Gurgaon": [
+      "Gurugram": [
         "Onion",
         "Potato",
         "Tomato"
@@ -789,12 +823,12 @@
         "Onion",
         "Potato"
       ],
-      "New Grain Market (Main), Karnal": [
+      "Karnal (New Grain Market)": [
         "Onion",
         "Potato",
         "Tomato"
       ],
-      "Tarori": [
+      "Taraori": [
         "Onion",
         "Potato",
         "Tomato"
@@ -805,7 +839,7 @@
         "Onion",
         "Potato"
       ],
-      "Iamailabad": [
+      "Ismailabad": [
         "Onion",
         "Potato"
       ],
@@ -835,7 +869,7 @@
       ]
     },
     "Nuh": {
-      "Ferozpurzirkha (Nagina)": [
+      "Ferozepur Jhirka (Nagina)": [
         "Onion",
         "Potato",
         "Tomato"
@@ -857,7 +891,7 @@
       ]
     },
     "Palwal": {
-      "Hassanpur": [
+      "Hasanpur": [
         "Onion",
         "Potato",
         "Tomato"
@@ -874,22 +908,22 @@
       ]
     },
     "Panchkula": {
-      "Barwala": [
+      "Barwala (Panchkula)": [
         "Onion",
         "Potato",
         "Tomato"
       ],
-      "New Grain Market, Panchkula": [
+      "Panchkula (Kalka)": [
         "Onion",
         "Potato",
         "Tomato"
       ],
-      "Panchkul (Kalka)": [
+      "Panchkula (New Grain Market)": [
         "Onion",
         "Potato",
         "Tomato"
       ],
-      "Raipur Rai": [
+      "Raipur Rani": [
         "Onion",
         "Potato",
         "Tomato"
@@ -947,7 +981,7 @@
         "Potato",
         "Tomato"
       ],
-      "Ellanabad": [
+      "Ellenabad": [
         "Onion",
         "Potato",
         "Tomato"
@@ -982,19 +1016,19 @@
         "Potato",
         "Tomato"
       ],
-      "Sonepat": [
+      "Sonipat": [
         "Onion",
         "Potato",
         "Tomato"
       ],
-      "Sonepat (Kharkhoda)": [
+      "Sonipat (Kharkhoda)": [
         "Onion",
         "Potato",
         "Tomato"
       ]
     },
     "Yamunanagar": {
-      "Chhachrauli": [
+      "Chhachhrauli": [
         "Onion",
         "Potato",
         "Tomato"
@@ -1019,7 +1053,7 @@
         "Potato",
         "Tomato"
       ],
-      "Yamuna Nagar": [
+      "Yamunanagar": [
         "Onion",
         "Potato",
         "Tomato"
@@ -5922,22 +5956,10 @@
         "Tomato",
         "Wheat"
       ],
-      "Bariya": [
-        "Wheat"
-      ],
-      "Kusmee": [
-        "Wheat"
-      ],
       "Panchpedwa": [
         "Onion",
         "Potato",
         "Rice",
-        "Wheat"
-      ],
-      "Rajpur": [
-        "Wheat"
-      ],
-      "Ramanujganj": [
         "Wheat"
       ],
       "Tulsipur": [

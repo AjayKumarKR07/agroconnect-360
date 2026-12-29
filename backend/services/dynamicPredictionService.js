@@ -14,6 +14,7 @@ const {
   canonicalizeCommodity,
   getStateAliases,
   getDistrictAliasesForMarket,
+  getDataGovStateQueries,
   getDataGovDistrictQueries,
   getDataGovMarketQuery,
   getDataGovCommodityQueries,
@@ -35,40 +36,52 @@ const fetchGovernmentHistoryWithAliases = async ({
   const canonMkt = canonicalizeMarket(canonState, canonDist, market);
   const canonCmd = canonicalizeCommodity(commodity);
 
-  const dgDistricts = getDataGovDistrictQueries(canonState, canonDist);
+  const dgStates = getDataGovStateQueries(canonState);
+  const primaryState = dgStates[0] || canonState || state;
+  const fallbackState = dgStates[1] || primaryState;
+
+  const dgDistricts = getDataGovDistrictQueries(canonState, canonDist, canonMkt);
   const primaryDist = dgDistricts[0] || canonDist || district;
   const fallbackDist = dgDistricts[1] || primaryDist;
 
   const dgPrimaryMkt = getDataGovMarketQuery(canonState, canonDist, canonMkt) || market;
   const mktAliases = getMarketAliases(canonState, canonDist, canonMkt);
+  const nonApmcAliases = mktAliases.filter((m) => m !== dgPrimaryMkt && !/\bAPMC\b/i.test(m));
   const fallbackMkt =
-    mktAliases.find((m) => m !== dgPrimaryMkt && !/\bAPMC\b/i.test(m)) ||
+    nonApmcAliases[0] ||
     mktAliases.find((m) => m !== dgPrimaryMkt) ||
     canonMkt;
+  const altNonApmcMkt = nonApmcAliases[1] || fallbackMkt;
 
   const dgCommodities = getDataGovCommodityQueries(canonCmd);
   const primaryCmd = dgCommodities[0] || canonCmd || commodity;
   const fallbackCmd = dgCommodities[1] || canonCmd || commodity;
 
-  const attempts = [[primaryDist, dgPrimaryMkt, primaryCmd]];
+  const attempts = [[primaryState, primaryDist, dgPrimaryMkt, primaryCmd]];
   if (fallbackDist !== primaryDist) {
-    attempts.push([fallbackDist, dgPrimaryMkt, primaryCmd]);
-    attempts.push([fallbackDist, fallbackMkt, fallbackCmd]);
+    attempts.push([primaryState, fallbackDist, dgPrimaryMkt, primaryCmd]);
+    attempts.push([primaryState, fallbackDist, fallbackMkt, fallbackCmd]);
+    if (altNonApmcMkt !== fallbackMkt) {
+      attempts.push([primaryState, fallbackDist, altNonApmcMkt, fallbackCmd]);
+    }
   } else if (fallbackMkt !== dgPrimaryMkt || fallbackCmd !== primaryCmd) {
-    attempts.push([primaryDist, fallbackMkt, fallbackCmd]);
+    attempts.push([primaryState, primaryDist, fallbackMkt, fallbackCmd]);
   }
   if (primaryCmd !== fallbackCmd) {
-    attempts.push([primaryDist, dgPrimaryMkt, fallbackCmd]);
+    attempts.push([primaryState, primaryDist, dgPrimaryMkt, fallbackCmd]);
+  }
+  if (fallbackState !== primaryState) {
+    attempts.push([fallbackState, primaryDist, dgPrimaryMkt, primaryCmd]);
   }
 
   let best = { records: [] };
   const seenKeys = new Set();
-  for (const [qDist, qMkt, qCmd] of attempts) {
-    const key = `${qDist}|${qMkt}|${qCmd}`;
+  for (const [qState, qDist, qMkt, qCmd] of attempts) {
+    const key = `${qState}|${qDist}|${qMkt}|${qCmd}`;
     if (seenKeys.has(key)) continue;
     seenKeys.add(key);
     const res = await fetchHistoricalPrices({
-      state: canonState || state,
+      state: qState,
       district: qDist,
       market: qMkt,
       commodity: qCmd,

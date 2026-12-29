@@ -1,3 +1,10 @@
+const {
+  getDataGovStateQueries,
+  getDataGovDistrictQueries,
+  getDataGovMarketQuery,
+  getDataGovCommodityQueries,
+} = require("../utils/catalogNormalizer");
+
 const RESOURCE_ID =
   process.env.DATA_GOV_RESOURCE_ID ||
   "9ef84268-d588-465a-a308-a864a43d0070";
@@ -233,10 +240,15 @@ const getLiveMandiPrices = async ({
     limit: String(limit),
   });
 
-  if (state) params.append("filters[state]", state);
-  if (commodity) params.append("filters[commodity]", commodity);
-  if (district) params.append("filters[district]", district);
-  if (market) params.append("filters[market]", market);
+  const dgState = state ? (getDataGovStateQueries(state)[0] || state) : state;
+  const dgDistrict = district ? (getDataGovDistrictQueries(state, district, market)[0] || district) : district;
+  const dgMarket = market ? (getDataGovMarketQuery(state, district, market) || market) : market;
+  const dgCommodity = commodity ? (getDataGovCommodityQueries(commodity)[0] || commodity) : commodity;
+
+  if (dgState) params.append("filters[state]", dgState);
+  if (dgCommodity) params.append("filters[commodity]", dgCommodity);
+  if (dgDistrict) params.append("filters[district]", dgDistrict);
+  if (dgMarket) params.append("filters[market]", dgMarket);
 
   const url = `https://api.data.gov.in/resource/${RESOURCE_ID}?${params.toString()}`;
 

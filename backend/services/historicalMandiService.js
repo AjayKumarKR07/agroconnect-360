@@ -2,6 +2,7 @@ const {
   fetch,
   Agent,
 } = require("undici");
+const { getDataGovStateQueries } = require("../utils/catalogNormalizer");
 
 const HISTORICAL_RESOURCE_ID =
   "35985678-0d79-46b4-9ed6-6f13308a1d24";
@@ -195,7 +196,7 @@ const fetchHistoricalPrices = async ({
     if (state) {
       params.append(
         "filters[State]",
-        state
+        getDataGovStateQueries(state)[0] || state
       );
     }
 
