@@ -51,14 +51,14 @@ const fetchGovernmentHistoryWithAliases = async ({
   const fallbackCmd = dgCommodities[1] || canonCmd || commodity;
 
   const attempts = [[primaryDist, dgPrimaryMkt, primaryCmd]];
-  if (fallbackDist !== primaryDist || fallbackMkt !== dgPrimaryMkt || fallbackCmd !== primaryCmd) {
+  if (fallbackDist !== primaryDist) {
+    attempts.push([fallbackDist, dgPrimaryMkt, primaryCmd]);
     attempts.push([fallbackDist, fallbackMkt, fallbackCmd]);
+  } else if (fallbackMkt !== dgPrimaryMkt || fallbackCmd !== primaryCmd) {
+    attempts.push([primaryDist, fallbackMkt, fallbackCmd]);
   }
-  if (primaryDist === fallbackDist && fallbackMkt !== dgPrimaryMkt && fallbackCmd === primaryCmd) {
-    // Same district, alternate market spelling
-    attempts[1] = [primaryDist, fallbackMkt, primaryCmd];
-  } else if (primaryCmd !== fallbackCmd) {
-    attempts.push([primaryDist, dgPrimaryMkt, canonCmd]);
+  if (primaryCmd !== fallbackCmd) {
+    attempts.push([primaryDist, dgPrimaryMkt, fallbackCmd]);
   }
 
   let best = { records: [] };

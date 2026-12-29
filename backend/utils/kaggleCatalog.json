@@ -26,39 +26,15 @@
         "Potato"
       ]
     },
-    "Kamrup": {
+    "Kamrup Metropolitan": {
       "Pamohi (Garchuk)": [
         "Onion",
         "Potato",
         "Tomato"
       ]
     },
-    "Lakhimpur": {
-      "Golagokarnath": [
-        "Onion",
-        "Potato",
-        "Rice",
-        "Tomato",
-        "Wheat"
-      ],
-      "Lakhimpur": [
-        "Onion",
-        "Potato",
-        "Rice",
-        "Tomato",
-        "Wheat"
-      ],
-      "Paliakala": [
-        "Onion",
-        "Potato",
-        "Wheat"
-      ]
-    },
     "Nalbari": {
       "Dhamdhama": [
-        "Potato"
-      ],
-      "Kumrikata": [
         "Potato"
       ],
       "Nalbari": [
@@ -70,6 +46,11 @@
         "Potato"
       ],
       "Dhekiajuli": [
+        "Potato"
+      ]
+    },
+    "Tamulpur": {
+      "Kumarikata": [
         "Potato"
       ]
     }
@@ -86,7 +67,7 @@
       ]
     },
     "Bhojpur": {
-      "Aarah": [
+      "Arrah": [
         "Potato"
       ],
       "Piro": [
@@ -99,7 +80,7 @@
         "Onion",
         "Potato"
       ],
-      "Buxur": [
+      "Buxar": [
         "Potato"
       ]
     },
@@ -141,13 +122,13 @@
       ]
     },
     "Madhubani": {
-      "Jahajharpur": [
-        "Onion",
-        "Potato"
-      ],
       "Jainagar": [
         "Onion",
         "Wheat"
+      ],
+      "Jhanjharpur": [
+        "Onion",
+        "Potato"
       ]
     },
     "Muzaffarpur": {
@@ -183,7 +164,7 @@
       ]
     },
     "Samastipur": {
-      "Saidpurhat": [
+      "Saidpur Hat": [
         "Wheat"
       ],
       "Tajpur": [
@@ -194,7 +175,7 @@
       "Barbigha": [
         "Tomato"
       ],
-      "Shekhpura": [
+      "Sheikhpura": [
         "Tomato"
       ]
     },
@@ -210,7 +191,7 @@
       ]
     },
     "Vaishali": {
-      "Jaitipir Mandi, Lalganj Block": [
+      "Jaitipur Mandi (Lalganj)": [
         "Potato"
       ]
     }
@@ -6486,6 +6467,27 @@
         "Onion",
         "Potato",
         "Rice"
+      ]
+    },
+    "Kheri (Lakhimpur)": {
+      "Golagokarnath": [
+        "Onion",
+        "Potato",
+        "Rice",
+        "Tomato",
+        "Wheat"
+      ],
+      "Lakhimpur": [
+        "Onion",
+        "Potato",
+        "Rice",
+        "Tomato",
+        "Wheat"
+      ],
+      "Paliakala": [
+        "Onion",
+        "Potato",
+        "Wheat"
       ]
     },
     "Kushinagar": {

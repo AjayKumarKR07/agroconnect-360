@@ -1603,6 +1603,7 @@ const getMarketTrends = async (req, res) => {
       if (st === "Andhra Pradesh" && isTelanganaFormerApDistrict(d)) continue;
       const cmds = new Set(dedupeCommodities(row.commodities || []));
       const mkts = dedupeMarkets(st, d, row.markets || []);
+      if ((row.markets || []).length > 0 && mkts.length === 0) continue;
       if (!distAgg.has(d)) {
         distAgg.set(d, {
           district: d,
