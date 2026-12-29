@@ -2878,8 +2878,8 @@
     }
   },
   "Maharashtra": {
-    "Ahmednagar": {
-      "Ahmednagar": [
+    "Ahilyanagar": {
+      "Ahilyanagar": [
         "Onion",
         "Potato",
         "Tomato",
@@ -2906,7 +2906,7 @@
       "Newasa (Ghodegaon)": [
         "Onion"
       ],
-      "Om Chaitanya Multistate Agro Purpose Coop Society": [
+      "Om Chaitanya Multistate Agro Purpose Co-op Society": [
         "Onion",
         "Wheat"
       ],
@@ -2994,15 +2994,15 @@
       "Achalpur": [
         "Wheat"
       ],
-      "Amarawati": [
+      "Amravati": [
         "Wheat"
       ],
-      "Amrawati (Frui & Veg. Market)": [
+      "Amravati (Fruit & Veg. Market)": [
         "Onion",
         "Potato",
         "Tomato"
       ],
-      "Anajngaon": [
+      "Anjangaon Surji": [
         "Wheat"
       ],
       "Chandur Bazar": [
@@ -3014,7 +3014,7 @@
       "Daryapur": [
         "Wheat"
       ],
-      "Dhamngaon-Railway": [
+      "Dhamangaon Railway": [
         "Wheat"
       ],
       "Dharni": [
@@ -3026,7 +3026,7 @@
       "Nandgaon Khandeshwar": [
         "Wheat"
       ],
-      "Varud": [
+      "Warud": [
         "Wheat"
       ]
     },
@@ -3067,11 +3067,6 @@
         "Tomato"
       ]
     },
-    "Chhatrapati Sambhajinagar (Aurangabad)": {
-      "Amba": [
-        "Potato"
-      ]
-    },
     "Dhule": {
       "Dhule": [
         "Onion",
@@ -3083,7 +3078,7 @@
       "Dondaicha (Sindhkheda)": [
         "Wheat"
       ],
-      "Pratap Nana Mahale Khajgi Bajar Samiti": [
+      "Pratap Nana Mahale Khajgi Bazar Samiti": [
         "Onion"
       ],
       "Sakri": [
@@ -3097,13 +3092,13 @@
       ]
     },
     "Hingoli": {
-      "Akhadabalapur": [
+      "Akhada Balapur": [
         "Wheat"
       ],
       "Hingoli": [
         "Wheat"
       ],
-      "Hingoli (Kanegoan Naka)": [
+      "Hingoli (Kanegaon Naka)": [
         "Wheat"
       ]
     },
@@ -3111,7 +3106,7 @@
       "Amalner": [
         "Wheat"
       ],
-      "Bhusaval": [
+      "Bhusawal": [
         "Onion",
         "Potato",
         "Tomato"
@@ -3119,7 +3114,7 @@
       "Chalisgaon": [
         "Wheat"
       ],
-      "Chopada": [
+      "Chopda": [
         "Wheat"
       ],
       "Dharangaon": [
@@ -3184,7 +3179,7 @@
         "Tomato",
         "Wheat"
       ],
-      "Vashi New Mumbai": [
+      "Vashi (New Mumbai)": [
         "Onion",
         "Potato"
       ]
@@ -3198,7 +3193,7 @@
       "Kalmeshwar": [
         "Tomato"
       ],
-      "Kamthi": [
+      "Kamptee": [
         "Onion",
         "Potato",
         "Tomato"
@@ -3212,7 +3207,7 @@
         "Tomato",
         "Wheat"
       ],
-      "Parshiwani": [
+      "Parseoni": [
         "Tomato"
       ],
       "Ramtek": [
@@ -3221,10 +3216,10 @@
         "Tomato",
         "Wheat"
       ],
-      "Savner": [
+      "Saoner": [
         "Wheat"
       ],
-      "Umared": [
+      "Umred": [
         "Rice",
         "Wheat"
       ]
@@ -3261,11 +3256,11 @@
       ]
     },
     "Nashik": {
-      "Chandvad": [
+      "Chandwad": [
         "Onion",
         "Tomato"
       ],
-      "Devala": [
+      "Deola": [
         "Onion",
         "Wheat"
       ],
@@ -3278,7 +3273,7 @@
       "Ghoti": [
         "Tomato"
       ],
-      "Kalvan": [
+      "Kalwan": [
         "Onion",
         "Wheat"
       ],
@@ -3297,10 +3292,10 @@
       "Malegaon": [
         "Wheat"
       ],
-      "Malharshree Farmers Producer Co Ltd": [
+      "Malharshree Khajgi Krushi Utpanna Bazar (Malegaon)": [
         "Onion"
       ],
-      "Mankamneshwar Farmar Producer Coltd Sanchalit Mank": [
+      "Mankamneshwar Farmer Producer Co. Ltd.": [
         "Onion"
       ],
       "Manmad": [
@@ -3314,12 +3309,12 @@
         "Onion",
         "Wheat"
       ],
-      "Nasik": [
+      "Nashik": [
         "Onion",
         "Potato",
         "Tomato"
       ],
-      "Pimpalgaon": [
+      "Pimpalgaon Baswant": [
         "Onion",
         "Tomato"
       ],
@@ -3330,17 +3325,17 @@
         "Onion",
         "Wheat"
       ],
-      "Shivsiddha Govind Producer Company Limited Sanchal": [
+      "Shivsiddha Govind Producer Co. Ltd. (Kalwan)": [
         "Onion"
       ],
-      "Shree Rameshwar Krushi Market": [
+      "Shree Rameshwar Krushi Market (Deola)": [
         "Onion"
       ],
-      "Sinner": [
+      "Sinnar": [
         "Onion",
         "Wheat"
       ],
-      "Suragana": [
+      "Surgana": [
         "Onion"
       ],
       "Umrane": [
@@ -3348,6 +3343,16 @@
       ],
       "Yeola": [
         "Onion",
+        "Wheat"
+      ]
+    },
+    "Palghar": {
+      "Palghar": [
+        "Rice",
+        "Wheat"
+      ],
+      "Vasai": [
+        "Rice",
         "Wheat"
       ]
     },
@@ -3382,7 +3387,7 @@
         "Onion",
         "Wheat"
       ],
-      "Dound": [
+      "Daund": [
         "Wheat"
       ],
       "Indapur": [
@@ -3426,12 +3431,12 @@
         "Tomato",
         "Wheat"
       ],
-      "Pune (Khadiki)": [
+      "Pune (Khadki)": [
         "Onion",
         "Potato",
         "Tomato"
       ],
-      "Pune (Manjri)": [
+      "Pune (Manjari)": [
         "Onion",
         "Potato",
         "Tomato"
@@ -3452,7 +3457,7 @@
       ]
     },
     "Raigad": {
-      "Alibagh": [
+      "Alibag": [
         "Rice"
       ],
       "Karjat (Raigad)": [
@@ -3493,7 +3498,7 @@
         "Rice",
         "Wheat"
       ],
-      "Sangli (Phale, Bhajipura Market)": [
+      "Sangli (Phale, Bhajipala Market)": [
         "Onion",
         "Potato"
       ],
@@ -3530,7 +3535,7 @@
       "Vaduj": [
         "Wheat"
       ],
-      "Vai": [
+      "Wai": [
         "Onion",
         "Potato",
         "Tomato"
@@ -3553,14 +3558,14 @@
       "Karmala": [
         "Wheat"
       ],
-      "Kurdwadi (Modnimb)": [
+      "Kurduwadi (Modnimb)": [
         "Onion",
         "Wheat"
       ],
-      "Laxmi Sopan Agriculture Produce Marketing Co Ltd": [
+      "Laxmi-Sopan Agriculture Produce Marketing Co. Ltd. (Barshi)": [
         "Onion"
       ],
-      "Mangal Wedha": [
+      "Mangalwedha": [
         "Onion",
         "Tomato",
         "Wheat"
@@ -3587,15 +3592,7 @@
         "Potato",
         "Tomato"
       ],
-      "Palghar": [
-        "Rice",
-        "Wheat"
-      ],
       "Ulhasnagar": [
-        "Rice",
-        "Wheat"
-      ],
-      "Vasai": [
         "Rice",
         "Wheat"
       ]
@@ -3621,7 +3618,7 @@
   },
   "Manipur": {
     "Bishnupur": {
-      "Bishenpur": [
+      "Bishnupur": [
         "Onion",
         "Potato",
         "Rice"
@@ -3677,23 +3674,13 @@
     }
   },
   "Nagaland": {
-    "Dimapur": {
-      "Nuiland": [
-        "Onion"
-      ]
-    },
     "Kiphire": {
-      "Kipheri": [
+      "Kiphire": [
         "Potato",
         "Tomato"
       ]
     },
     "Kohima": {
-      "Jalukie": [
-        "Onion",
-        "Potato",
-        "Tomato"
-      ],
       "Kohima": [
         "Potato"
       ]
@@ -3721,14 +3708,24 @@
         "Potato"
       ]
     },
+    "Niuland": {
+      "Niuland": [
+        "Onion"
+      ]
+    },
     "Peren": {
-      "Tenning": [
+      "Jalukie": [
+        "Onion",
+        "Potato",
+        "Tomato"
+      ],
+      "Tening": [
         "Onion",
         "Potato"
       ]
     },
     "Phek": {
-      "Pfatsero": [
+      "Pfutsero": [
         "Potato",
         "Tomato"
       ],
@@ -3820,7 +3817,7 @@
         "Potato",
         "Tomato"
       ],
-      "Sahidngar": [
+      "Sahidnagar": [
         "Potato",
         "Tomato"
       ]
@@ -3886,7 +3883,7 @@
       "Junagarh": [
         "Tomato"
       ],
-      "Kalahandi (Dharamagarh)": [
+      "Kalahandi (Dharmagarh)": [
         "Onion",
         "Tomato"
       ],
@@ -3929,6 +3926,11 @@
         "Potato",
         "Tomato"
       ],
+      "Jhumpura": [
+        "Onion",
+        "Potato",
+        "Tomato"
+      ],
       "Keonjhar": [
         "Onion",
         "Potato",
@@ -3936,11 +3938,6 @@
         "Tomato"
       ],
       "Keonjhar (Dhekikote)": [
-        "Onion",
-        "Potato",
-        "Tomato"
-      ],
-      "Keonjhar (Jhumpura)": [
         "Onion",
         "Potato",
         "Tomato"
@@ -3975,12 +3972,11 @@
         "Potato",
         "Tomato"
       ],
-      "Koraput (Semilguda)": [
+      "Koraput (Semiliguda)": [
         "Potato",
         "Tomato"
       ]
     },
-    "Malkangiri": {},
     "Nayagarh": {
       "Bahadajholla": [
         "Tomato"
@@ -4008,7 +4004,7 @@
       ]
     },
     "Rayagada": {
-      "Gunpur": [
+      "Gunupur": [
         "Tomato"
       ],
       "Rayagada": [

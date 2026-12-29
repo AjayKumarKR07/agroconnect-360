@@ -119,12 +119,11 @@ export const ALL_INDIA_DISTRICTS = {
     "Ujjain", "Umaria", "Vidisha"
   ],
   "Maharashtra": [
-    "Ahmednagar", "Akola", "Amravati", "Chhatrapati Sambhajinagar (Aurangabad)", "Beed", 
-    "Bhandara", "Buldhana", "Chandrapur", "Dhule", "Gadchiroli", "Gondia", "Hingoli", 
+    "Ahilyanagar", "Akola", "Amravati", "Beed", "Bhandara", "Buldhana", "Chandrapur", 
+    "Chhatrapati Sambhajinagar", "Dharashiv", "Dhule", "Gadchiroli", "Gondia", "Hingoli", 
     "Jalgaon", "Jalna", "Kolhapur", "Latur", "Mumbai City", "Mumbai Suburban", "Nagpur", 
-    "Nanded", "Nandurbar", "Nashik", "Dharashiv (Osmanabad)", "Palghar", "Parbhani", 
-    "Pune", "Raigad", "Ratnagiri", "Sangli", "Satara", "Sindhudurg", "Solapur", 
-    "Thane", "Wardha", "Washim", "Yavatmal"
+    "Nanded", "Nandurbar", "Nashik", "Palghar", "Parbhani", "Pune", "Raigad", "Ratnagiri", 
+    "Sangli", "Satara", "Sindhudurg", "Solapur", "Thane", "Wardha", "Washim", "Yavatmal"
   ],
   "Manipur": [
     "Bishnupur", "Chandel", "Churachandpur", "Imphal East", "Imphal West", "Jiribam", 
@@ -132,7 +131,7 @@ export const ALL_INDIA_DISTRICTS = {
     "Tengnoupal", "Thoubal", "Ukhrul"
   ],
   "Meghalaya": [
-    "Eastern West Khasi Hills", "East Garo Hills", "East Jaintia Hills", "East Khasi Hills", 
+    "East Garo Hills", "East Jaintia Hills", "East Khasi Hills", "Eastern West Khasi Hills", 
     "North Garo Hills", "Ri Bhoi", "South Garo Hills", "South West Garo Hills", 
     "South West Khasi Hills", "West Garo Hills", "West Jaintia Hills", "West Khasi Hills"
   ],
@@ -141,8 +140,9 @@ export const ALL_INDIA_DISTRICTS = {
     "Mamit", "Saitual", "Serchhip", "Siaha"
   ],
   "Nagaland": [
-    "Chumoukedima", "Dimapur", "Kiphire", "Kohima", "Longleng", "Mokokchung", "Mon", 
-    "Niuland", "Noklak", "Peren", "Phek", "Shamator", "Tseminyu", "Tuensang", "Wokha", "Zunheboto"
+    "Chumoukedima", "Dimapur", "Kiphire", "Kohima", "Longleng", "Meluri", "Mokokchung", 
+    "Mon", "Niuland", "Noklak", "Peren", "Phek", "Shamator", "Tseminyu", "Tuensang", 
+    "Wokha", "Zunheboto"
   ],
   "Odisha": [
     "Angul", "Balangir", "Balasore", "Bargarh", "Bhadrak", "Boudh", "Cuttack", 
