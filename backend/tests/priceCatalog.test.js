@@ -4901,4 +4901,85 @@ describe("Price Catalog & Options HTTP endpoints", () => {
       if (prevKey !== undefined) process.env.DATA_GOV_API_KEY = prevKey;
     }
   });
+
+  test("GET /api/prices/market-trends builds valid MongoDB query for Telangana + Hyderabad and rolls AP NTR parent placeholders cleanly", async () => {
+    MarketPrice.aggregate = jest
+      .fn()
+      .mockResolvedValueOnce([
+        { commodity: "Tomato", variety: "Local", market: "Hyderabad (F&V)", district: "Hyderabad", maxPrice: 1800 },
+      ])
+      .mockResolvedValueOnce([
+        { commodity: "Tomato", variety: "Local", market: "Hyderabad (F&V)", district: "Hyderabad", minPrice: 1000 },
+      ])
+      .mockResolvedValueOnce([{ _id: "Tomato", averagePrice: 1400, records: 10 }])
+      .mockResolvedValueOnce([{ _id: { market: "Hyderabad (F&V)", district: "Hyderabad", state: "Telangana" }, records: 10 }])
+      .mockResolvedValueOnce([
+        { state: "Telangana", district: "Hyderabad", commodities: ["Tomato"], markets: ["Hyderabad (F&V)"], avgPrice: 1400 },
+      ]);
+    MarketPrice.find = jest.fn().mockReturnValue({
+      sort: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockReturnThis(),
+      select: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockResolvedValue([
+        {
+          commodity: "Tomato",
+          variety: "Local",
+          market: "Hyderabad (F&V)",
+          district: "Hyderabad",
+          state: "Telangana",
+          minPrice: 1000,
+          maxPrice: 1800,
+          modalPrice: 1400,
+        },
+      ]),
+    });
+
+    const tgHydRes = await request(app)
+      .get("/api/prices/market-trends?state=Telangana&district=Hyderabad")
+      .set("Authorization", "Bearer token");
+
+    expect(tgHydRes.status).toBe(200);
+    expect(tgHydRes.body.success).toBe(true);
+    expect(tgHydRes.body.districtStats).toHaveLength(1);
+    expect(tgHydRes.body.districtStats[0].district).toBe("Hyderabad");
+
+    // Ensure MongoDB match stage never nests $and inside a field selector like { district: { $and: ... } }
+    const aggPipeline = MarketPrice.aggregate.mock.calls[0][0];
+    const matchClause = aggPipeline[0].$match;
+    const apBranch = matchClause.$or[1];
+    expect(Array.isArray(apBranch.$and)).toBe(true);
+    expect(apBranch.district).toBeUndefined();
+
+    // Ensure legacy parent placeholder "Krishna" is stripped from Andhra Pradesh|NTR options & districtStats
+    MarketPrice.distinct = jest.fn().mockResolvedValueOnce(["Krishna", "Tiruvuru"]);
+    const ntrMktRes = await request(app)
+      .get("/api/prices/options/markets?state=Andhra%20Pradesh&district=NTR")
+      .set("Authorization", "Bearer token");
+    expect(ntrMktRes.status).toBe(200);
+    expect(ntrMktRes.body.markets).toEqual(["Tiruvuru"]);
+
+    MarketPrice.aggregate = jest
+      .fn()
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { state: "Andhra Pradesh", district: "Krishna", commodities: ["Potato"], markets: ["Krishna", "Tiruvuru"], avgPrice: 1500 },
+      ]);
+    MarketPrice.find = jest.fn().mockReturnValue({
+      sort: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockReturnThis(),
+      select: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockResolvedValue([]),
+    });
+
+    const ntrTrendsRes = await request(app)
+      .get("/api/prices/market-trends?state=Andhra%20Pradesh&district=NTR")
+      .set("Authorization", "Bearer token");
+    expect(ntrTrendsRes.status).toBe(200);
+    expect(ntrTrendsRes.body.districtStats).toEqual([
+      { _id: "NTR", district: "NTR", cropCount: 1, marketCount: 1, avgPrice: 1500 },
+    ]);
+  });
 });

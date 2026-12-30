@@ -70,7 +70,15 @@ export default function MarketTrends() {
       setMarketStats(d.marketStats || []);
       setDistrictStats(d.districtStats || []);
       setLatestPrices(d.latestPrices || []);
-    } catch (e) { setError(e.message); }
+    } catch (e) {
+      setError(e.message);
+      setTopHighest([]);
+      setTopLowest([]);
+      setCommodityAverage([]);
+      setMarketStats([]);
+      setDistrictStats([]);
+      setLatestPrices([]);
+    }
     finally { setLoading(false); }
   }, [selState, selDistrict, token]);
 

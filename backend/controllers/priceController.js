@@ -83,10 +83,18 @@ const buildMarketPriceScopeQuery = (rawState, districtFilter = null, extraFields
     return q;
   }
   const tgDistRegexes = buildApTelanganaExcludeRegexes();
-  const apLegacies = {
-    state: /^andhra\s*pradesh$/i,
-    district: districtFilter ? { $and: [districtFilter, { $in: tgDistRegexes }] } : { $in: tgDistRegexes },
-  };
+  const apLegacies = districtFilter
+    ? {
+        $and: [
+          { state: /^andhra\s*pradesh$/i },
+          { district: districtFilter },
+          { district: { $in: tgDistRegexes } },
+        ],
+      }
+    : {
+        state: /^andhra\s*pradesh$/i,
+        district: { $in: tgDistRegexes },
+      };
   const tgOwn = { state: stateFilter };
   if (districtFilter) tgOwn.district = districtFilter;
   return { $or: [tgOwn, apLegacies], ...extraFields };
@@ -1632,27 +1640,46 @@ const getMarketTrends = async (req, res) => {
       .slice(0, 10);
 
     const distAgg = new Map();
-    for (const row of districtStats) {
-      const st = canonState || canonicalizeState(row.state);
-      const d = canonicalizeDistrict(st, row.district);
-      if (st === "Andhra Pradesh" && isTelanganaFormerApDistrict(d)) continue;
-      const cmds = new Set(dedupeCommodities(row.commodities || []));
-      const mkts = dedupeMarkets(st, d, row.markets || []);
-      if ((row.markets || []).length > 0 && mkts.length === 0) continue;
-      if (!distAgg.has(d)) {
-        distAgg.set(d, {
-          district: d,
-          commodities: cmds,
+    const addToDistAgg = (targetDist, cmds, mkts, avgPrice) => {
+      if (canonDistrict && targetDist !== canonDistrict) return;
+      if (!distAgg.has(targetDist)) {
+        distAgg.set(targetDist, {
+          district: targetDist,
+          commodities: new Set(cmds),
           markets: new Set(mkts),
-          priceSum: (row.avgPrice || 0),
+          priceSum: avgPrice || 0,
           buckets: 1,
         });
       } else {
-        const prev = distAgg.get(d);
+        const prev = distAgg.get(targetDist);
         for (const c of cmds) prev.commodities.add(c);
         for (const mk of mkts) prev.markets.add(mk);
-        prev.priceSum += row.avgPrice || 0;
+        prev.priceSum += avgPrice || 0;
         prev.buckets += 1;
+      }
+    };
+
+    for (const row of districtStats) {
+      const st = canonState || canonicalizeState(row.state);
+      const baseDist = canonicalizeDistrict(st, row.district);
+      if (st === "Andhra Pradesh" && isTelanganaFormerApDistrict(baseDist)) continue;
+      const cmds = dedupeCommodities(row.commodities || []);
+      const rawMkts = row.markets || [];
+      if (rawMkts.length === 0) {
+        addToDistAgg(baseDist, cmds, [], row.avgPrice);
+        continue;
+      }
+      const mktsByOwner = new Map();
+      for (const rawMkt of rawMkts) {
+        const ownerDist = resolveStateOwnerDistrict(st, baseDist, rawMkt);
+        if (st === "Andhra Pradesh" && isTelanganaFormerApDistrict(ownerDist)) continue;
+        const cm = canonicalizeMarket(st, ownerDist, rawMkt);
+        if (!cm) continue;
+        if (!mktsByOwner.has(ownerDist)) mktsByOwner.set(ownerDist, new Set());
+        mktsByOwner.get(ownerDist).add(cm);
+      }
+      for (const [ownerDist, mktSet] of mktsByOwner.entries()) {
+        addToDistAgg(ownerDist, cmds, [...mktSet], row.avgPrice);
       }
     }
     const cleanDistrictStats = [...distAgg.values()]

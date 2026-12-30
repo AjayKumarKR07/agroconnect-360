@@ -894,6 +894,32 @@ const isIgnoredScopedMarket = (canonState, canonDist, rawMarket) => {
   return bucket.has(normalizeKey(rawMarket));
 };
 
+const isAliasOrParentDistrictPlaceholder = (adapter, canonState, canonDist, rawMarket) => {
+  if (!adapter || !canonDist || !rawMarket) return false;
+  const formatted = toCleanTitleCase(rawMarket);
+  const mKey = normalizeKey(formatted);
+  const mStrippedKey = normalizeKey(formatted.replace(/\s+apmc$/i, ""));
+  if (!mKey) return false;
+
+  const knownMarkets = adapter.getMarketsForDistrict?.(canonDist) || [];
+  const resolvedInDist = adapter.canonicalizeMarket?.(canonDist, rawMarket);
+  if (resolvedInDist && knownMarkets.some((m) => normalizeKey(m) === normalizeKey(resolvedInDist))) {
+    return false;
+  }
+
+  const baseAliases = getDistrictAliases(canonState, canonDist);
+  const parentAliases = adapter.getQueryDistrictsForMarket?.(canonDist, "", baseAliases) || baseAliases;
+  for (const pAlias of parentAliases) {
+    const pKey = normalizeKey(pAlias);
+    if (!pKey || (pKey !== mKey && pKey !== mStrippedKey)) continue;
+    const pCanon = canonicalizeDistrict(canonState, pAlias);
+    if (adapter.isIgnoredMarket?.(formatted, pCanon) || adapter.isIgnoredMarket?.(pAlias, pCanon)) {
+      return true;
+    }
+  }
+  return false;
+};
+
 const canonicalizeMarket = (rawState, rawDistrict, rawMarket) => {
   const formatted = toCleanTitleCase(rawMarket);
   if (!formatted) return "";
@@ -903,6 +929,7 @@ const canonicalizeMarket = (rawState, rawDistrict, rawMarket) => {
   const adapter = STATE_CATALOG_ADAPTERS[canonState];
   if (adapter) {
     if (adapter.isIgnoredMarket(formatted, canonDist)) return "";
+    if (isAliasOrParentDistrictPlaceholder(adapter, canonState, canonDist, rawMarket)) return "";
     return adapter.canonicalizeMarket(canonDist, rawMarket);
   }
   const scopeKey = `${canonState}|${canonDist}`;
@@ -968,7 +995,9 @@ const belongsToStateDistrict = (rawState, rawDistrict, rawMarket) => {
   const canonDist = canonicalizeDistrict(canonState, rawDistrict);
   if (canonDist && isIgnoredScopedMarket(canonState, canonDist, rawMarket)) return false;
   const adapter = STATE_CATALOG_ADAPTERS[canonState];
-  return adapter ? adapter.belongsToDistrict(canonDist, rawMarket) : true;
+  if (!adapter) return true;
+  if (isAliasOrParentDistrictPlaceholder(adapter, canonState, canonDist, rawMarket)) return false;
+  return adapter.belongsToDistrict(canonDist, rawMarket);
 };
 
 const getDistrictAliasesForMarket = (rawState, rawDistrict, rawMarket = "") => {
