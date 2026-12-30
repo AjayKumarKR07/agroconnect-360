@@ -190,19 +190,33 @@ async function main() {
 
     const row = parseCSV(line, headers);
 
-    // ── Parse and validate ──────────────────────────────────
-    // Preserve exact cleaned names from CSV — do NOT titleCase state/district/commodity
-    // as that would re-corrupt carefully standardised names like "Tamilnadu", "Jammu & Kashmir" etc.
-    const state     = (row.state     || "").trim();
-    const district  = (row.district  || "").trim();
-    const market    = titleCase(row.market || district); // market: titleCase is fine
-    const commodity = (row.commodity || "").trim();
-    const variety   = titleCase(row.variety || "Other");
+    const {
+      isExcludedState,
+      isTelanganaFormerApDistrict,
+      canonicalizeState,
+      canonicalizeDistrict,
+      resolveStateOwnerDistrict,
+      canonicalizeMarket,
+      canonicalizeCommodity,
+    } = require("./utils/catalogNormalizer");
 
-const { isExcludedState } = require("./utils/catalogNormalizer");
+    const rawState = (row.state || "").trim();
+    if (!rawState || rawState.toLowerCase() === "nan" || isExcludedState(rawState)) { totalSkipped++; continue; }
+    let state = canonicalizeState(rawState);
+    if (!state || isExcludedState(state)) { totalSkipped++; continue; }
+    let district = canonicalizeDistrict(state, (row.district || "").trim());
+    if (state === "Andhra Pradesh" && isTelanganaFormerApDistrict(district)) {
+      state = "Telangana";
+    }
+    const rawMkt = (row.market || "").trim();
+    if (rawMkt) {
+      district = resolveStateOwnerDistrict(state, district, rawMkt);
+    }
+    const market = rawMkt ? canonicalizeMarket(state, district, rawMkt) : "";
+    const commodity = canonicalizeCommodity((row.commodity || "").trim());
+    const variety = titleCase(row.variety || "Other");
 
-// Skip rows with missing core fields, corrupted NaN state, or excluded regions
-if (!state || state.toLowerCase() === "nan" || isExcludedState(state) || !district || !commodity) { totalSkipped++; continue; }
+    if (!district || !market || !commodity) { totalSkipped++; continue; }
 
     const modalPrice = toNum(row.modalPrice);
     const minPrice   = toNum(row.minPrice)   ?? modalPrice;

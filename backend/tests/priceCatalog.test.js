@@ -515,7 +515,8 @@ describe("Catalog normalization & region removal helpers", () => {
       "Jaitipir Mandi, Lalganj block"
     );
 
-    expect(kaggleDistrictsClean(KAGGLE_CATALOG, "Bihar")).toHaveLength(19);
+    expect(kaggleDistrictsClean(KAGGLE_CATALOG, "Bihar")).toHaveLength(20);
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Bihar", "Aurangabad")).toEqual(["Amba"]);
     expect(kaggleMarketsClean(KAGGLE_CATALOG, "Bihar", "Bhojpur")).toEqual(["Arrah", "Piro"]);
     expect(kaggleMarketsClean(KAGGLE_CATALOG, "Bihar", "Madhubani")).toEqual(["Jainagar", "Jhanjharpur"]);
     expect(kaggleMarketsClean(KAGGLE_CATALOG, "Bihar", "Vaishali")).toEqual(["Jaitipur Mandi (Lalganj)"]);
@@ -1938,7 +1939,8 @@ describe("Catalog normalization & region removal helpers", () => {
     ]);
     expect(getDataGovCommodityQueries("Cashew Kernel")[0]).toBe("Cashew Kernnel");
 
-    expect(kaggleDistrictsClean(KAGGLE_CATALOG, "Odisha")).toHaveLength(18);
+    expect(kaggleDistrictsClean(KAGGLE_CATALOG, "Odisha")).toHaveLength(19);
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Odisha", "Malkangiri")).toEqual(["Malkangiri"]);
     expect(kaggleMarketsClean(KAGGLE_CATALOG, "Odisha", "Bhadrak")).toEqual([
       "Bhadrak",
       "Chandabali",
@@ -3088,6 +3090,63 @@ describe("Catalog normalization & region removal helpers", () => {
       "Ramkrishanpur (Howrah)",
       "Uluberia",
     ]);
+  });
+
+  test("All 29 active states, 753 districts, 3592 catalog markets, and Kaggle catalog entries satisfy global canonical invariants", () => {
+    const { POPULAR_DISTRICTS } = require("../utils/indiaData");
+    const {
+      normalizeKey,
+      canonicalizeState,
+      canonicalizeDistrict,
+      resolveStateOwnerDistrict,
+      canonicalizeMarket,
+      canonicalizeCommodity,
+    } = require("../utils/catalogNormalizer");
+
+    expect(ALL_INDIA_STATES).toHaveLength(29);
+    expect(ALL_INDIA_STATES).toEqual([...ALL_INDIA_STATES].sort((a, b) => a.localeCompare(b)));
+    for (const removed of REMOVED_REGIONS) {
+      expect(ALL_INDIA_STATES).not.toContain(removed);
+    }
+
+    let distCount = 0;
+    for (const state of ALL_INDIA_STATES) {
+      expect(canonicalizeState(state)).toBe(state);
+      const dists = POPULAR_DISTRICTS[state] || [];
+      expect(dists.length).toBeGreaterThan(0);
+      expect(dists).toEqual([...dists].sort((a, b) => a.localeCompare(b)));
+      const seen = new Set();
+      for (const dist of dists) {
+        expect(canonicalizeDistrict(state, dist)).toBe(dist);
+        const k = normalizeKey(dist);
+        expect(seen.has(k)).toBe(false);
+        seen.add(k);
+        distCount++;
+      }
+    }
+    expect(distCount).toBe(753);
+
+    const kStates = Object.keys(KAGGLE_CATALOG);
+    expect(kStates).toHaveLength(25);
+    let kMarkets = 0;
+    for (const st of kStates) {
+      expect(isExcludedState(st)).toBe(false);
+      expect(canonicalizeState(st)).toBe(st);
+      expect(ALL_INDIA_STATES).toContain(st);
+      for (const [dt, mktsObj] of Object.entries(KAGGLE_CATALOG[st] || {})) {
+        expect(POPULAR_DISTRICTS[st]).toContain(dt);
+        expect(canonicalizeDistrict(st, dt)).toBe(dt);
+        for (const [mk, cmds] of Object.entries(mktsObj || {})) {
+          kMarkets++;
+          expect(resolveStateOwnerDistrict(st, dt, mk)).toBe(dt);
+          expect(canonicalizeMarket(st, dt, mk)).toBe(mk);
+          for (const cmd of cmds || []) {
+            expect(canonicalizeCommodity(cmd)).toBe(cmd);
+          }
+        }
+      }
+    }
+    expect(kMarkets).toBe(1513);
   });
 });
 
@@ -4809,5 +4868,37 @@ describe("Price Catalog & Options HTTP endpoints", () => {
       .set("Authorization", "Bearer token");
     expect(optMktRes.status).toBe(200);
     expect(optMktRes.body.markets).toEqual(["Kasipur", "Purulia"]);
+  });
+
+  test("GET /api/prices/live normalizes fallback locations/commodities and blocks excluded UTs", async () => {
+    const prevKey = process.env.DATA_GOV_API_KEY;
+    delete process.env.DATA_GOV_API_KEY;
+    try {
+      const exclRes = await request(app)
+        .get("/api/prices/live?state=Chandigarh&commodity=Tomato")
+        .set("Authorization", "Bearer token");
+      expect(exclRes.status).toBe(200);
+      expect(exclRes.body.prices).toEqual([]);
+
+      const potRes = await request(app)
+        .get("/api/prices/live?state=West%20Bangal&commodity=Potato")
+        .set("Authorization", "Bearer token");
+      expect(potRes.status).toBe(200);
+      expect(potRes.body.state).toBe("West Bengal");
+      expect(potRes.body.prices.map((p) => `${p.state}|${p.district}|${p.market}`)).toContain(
+        "West Bengal|Hooghly|Sheoraphuly"
+      );
+
+      const tomRes = await request(app)
+        .get("/api/prices/live?state=Karnataka&commodity=Tomato")
+        .set("Authorization", "Bearer token");
+      expect(tomRes.status).toBe(200);
+      expect(tomRes.body.prices.map((p) => `${p.district}|${p.market}`)).toEqual([
+        "Bengaluru Urban|Yeshwanthpur",
+        "Mysuru|Mysuru (Bandipalya)",
+      ]);
+    } finally {
+      if (prevKey !== undefined) process.env.DATA_GOV_API_KEY = prevKey;
+    }
   });
 });

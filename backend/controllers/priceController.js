@@ -151,29 +151,60 @@ const getLivePrices = async (
       });
     }
 
+    const canonReqState = canonicalizeState(state);
+    if (isExcludedState(canonReqState)) {
+      return res.status(200).json({
+        success: true,
+        count: 0,
+        state: canonReqState,
+        district,
+        commodity: canonicalizeCommodity(commodity) || commodity,
+        prices: [],
+        highest: [],
+        lowest: [],
+      });
+    }
+
     const records =
       await getLiveMandiPrices({
-        state,
-        commodity,
+        state: canonReqState,
+        commodity: canonicalizeCommodity(commodity) || commodity,
         district,
         market,
       });
 
-    const prices = records.map(
-      (record) => ({
-        state: record.state || state,
-        district: record.district || district,
-        market: record.market || market,
-        commodity: record.commodity || commodity,
-        variety: record.variety || "",
-        grade: record.grade || "",
-        arrivalDate: record.arrival_date,
-        minPrice: Number(record.min_price || 0),
-        maxPrice: Number(record.max_price || 0),
-        modalPrice: Number(record.modal_price || 0),
-        unit: "quintal",
+    const prices = records
+      .map((record) => {
+        let cState = canonicalizeState(record.state || canonReqState);
+        if (!cState || isExcludedState(cState)) return null;
+        const rawDist = record.district || district || "";
+        let cDistrict = canonicalizeDistrict(cState, rawDist);
+        if (cState === "Andhra Pradesh" && isTelanganaFormerApDistrict(cDistrict)) {
+          cState = "Telangana";
+        }
+        const rawMkt = record.market || market || "";
+        cDistrict = resolveStateOwnerDistrict(cState, cDistrict, rawMkt);
+        let cMarket = "";
+        if (rawMkt) {
+          cMarket = canonicalizeMarket(cState, cDistrict, rawMkt);
+          if (!cMarket) return null;
+        }
+        const cCommodity = canonicalizeCommodity(record.commodity || commodity) || record.commodity || commodity;
+        return {
+          state: cState,
+          district: cDistrict,
+          market: cMarket,
+          commodity: cCommodity,
+          variety: record.variety || "",
+          grade: record.grade || "",
+          arrivalDate: record.arrival_date,
+          minPrice: Number(record.min_price || 0),
+          maxPrice: Number(record.max_price || 0),
+          modalPrice: Number(record.modal_price || 0),
+          unit: "quintal",
+        };
       })
-    );
+      .filter(Boolean);
 
     // Deduplicate by commodity+variety+market, keep highest/lowest price
     const grouped = {};
@@ -194,9 +225,9 @@ const getLivePrices = async (
     return res.status(200).json({
       success: true,
       count: prices.length,
-      state,
-      district,
-      commodity,
+      state: canonReqState,
+      district: district ? canonicalizeDistrict(canonReqState, district) : district,
+      commodity: canonicalizeCommodity(commodity) || commodity,
       prices,
       highest,
       lowest,

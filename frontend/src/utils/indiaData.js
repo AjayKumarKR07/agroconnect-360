@@ -1,4 +1,4 @@
-// Comprehensive All-India States and Complete Districts Mapping (All 28 States & 8 Union Territories)
+// Comprehensive All-India States and Complete Districts Mapping (28 States & Delhi)
 
 export const ALL_INDIA_STATES = [
   "Andhra Pradesh",
@@ -6,6 +6,7 @@ export const ALL_INDIA_STATES = [
   "Assam",
   "Bihar",
   "Chhattisgarh",
+  "Delhi",
   "Goa",
   "Gujarat",
   "Haryana",
@@ -28,8 +29,7 @@ export const ALL_INDIA_STATES = [
   "Tripura",
   "Uttar Pradesh",
   "Uttarakhand",
-  "West Bengal",
-  "Delhi"
+  "West Bengal"
 ];
 
 export const ALL_INDIA_DISTRICTS = {

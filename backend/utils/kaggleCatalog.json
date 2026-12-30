@@ -61,6 +61,12 @@
         "Potato"
       ]
     },
+    "Aurangabad": {
+      "Amba": [
+        "Potato",
+        "Tomato"
+      ]
+    },
     "Banka": {
       "Barahat": [
         "Onion"
@@ -3837,7 +3843,8 @@
         "Tomato"
       ],
       "Mottagaon": [
-        "Onion"
+        "Onion",
+        "Potato"
       ]
     },
     "Gajapati": {
@@ -3974,6 +3981,11 @@
       ],
       "Koraput (Semiliguda)": [
         "Potato",
+        "Tomato"
+      ]
+    },
+    "Malkangiri": {
+      "Malkangiri": [
         "Tomato"
       ]
     },
