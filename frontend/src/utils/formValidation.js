@@ -170,3 +170,31 @@ export function handleEnterNextField(e, requiredKeys = []) {
     }
   }
 }
+
+export const SMART_FARM_REQUIRED_ORDER = [
+  "state",
+  "district",
+  "location",
+  "farmArea",
+  "areaUnit",
+  "soilType",
+  "irrigation",
+  "waterSource",
+  "season",
+  "budget",
+  "previousCrop",
+];
+
+export const SMART_FARM_VALIDATION_RULES = {
+  state:        { required: "Please select a state" },
+  district:     { required: "Please select a district" },
+  location:     { required: "Please fill in your location / village" },
+  farmArea:     { required: "Please fill in your farm area", positiveNumber: "Farm area must be greater than 0" },
+  areaUnit:     { required: "Please select an area unit" },
+  soilType:     { required: "Please select a soil type" },
+  irrigation:   { required: "Please select irrigation availability" },
+  waterSource:  { required: "Please select a water source" },
+  season:       { required: "Please select a season" },
+  budget:       { required: "Please fill in your farming budget", nonNegativeNumber: "Budget cannot be negative" },
+  previousCrop: { required: "Please enter your previous crop" },
+};

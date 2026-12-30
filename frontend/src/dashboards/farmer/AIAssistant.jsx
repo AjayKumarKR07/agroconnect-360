@@ -1,6 +1,14 @@
 import { useState, useRef, useEffect } from "react";
 import { API_URL } from "../../config/api";
 import { formatAiMarkdown } from "../../utils/formatMarkdown";
+import AssistantLanguageSelect from "../../components/AssistantLanguageSelect";
+import {
+  getAssistantLocaleCopy,
+  getLanguageMeta,
+  loadSavedAssistantLanguage,
+  saveAssistantLanguage,
+  shouldRefreshGreeting,
+} from "../../utils/regionalLanguages";
 import { Bot, User, Trash2, Sprout, Leaf, Wheat, Clock, Bug, DollarSign, Send, RefreshCw } from "lucide-react";
 
 const QUICK_PROMPTS = [
@@ -153,10 +161,18 @@ const STYLES = `
   .bubble.user code { background: rgba(255,255,255,0.25); color: #ffffff; border-color: rgba(255,255,255,0.3); }
 `;
 
-const INIT_MSG = { role: "assistant", text: "Hello! I'm your AgroConnect AI assistant powered by Gemini. Ask me anything about farming — crop care, weather, pest control, market prices, government schemes, and more!", time: new Date() };
-
 export default function AIAssistant() {
-  const [messages, setMessages] = useState([INIT_MSG]);
+  const [language, setLanguage] = useState(() => loadSavedAssistantLanguage());
+  const localeCopy              = getAssistantLocaleCopy("farmer", language);
+  const langMeta                = getLanguageMeta(language);
+  const [messages, setMessages] = useState(() => [
+    {
+      role: "assistant",
+      text: getAssistantLocaleCopy("farmer", loadSavedAssistantLanguage()).greeting,
+      time: new Date(),
+      dir: getLanguageMeta(loadSavedAssistantLanguage()).dir,
+    },
+  ]);
   const [input, setInput]       = useState("");
   const [loading, setLoading]   = useState(false);
   const bottomRef               = useRef(null);
@@ -167,23 +183,38 @@ export default function AIAssistant() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
+  const handleLanguageChange = (nextLang) => {
+    const savedLang = saveAssistantLanguage(nextLang);
+    setLanguage(savedLang);
+    if (shouldRefreshGreeting(messages)) {
+      const nextCopy = getAssistantLocaleCopy("farmer", savedLang);
+      const nextMeta = getLanguageMeta(savedLang);
+      setMessages((prev) => [{ ...prev[0], text: nextCopy.greeting, dir: nextMeta.dir }]);
+    }
+  };
+
   const sendMessage = async (text) => {
     const msg = (text || input).trim();
     if (!msg || loading) return;
     setInput("");
-    setMessages(p => [...p, { role: "user", text: msg, time: new Date() }]);
+    const activeMeta = getLanguageMeta(language);
+    const history = messages
+      .filter((_, idx) => idx > 0)
+      .slice(-6)
+      .map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: m.text }));
+    setMessages(p => [...p, { role: "user", text: msg, time: new Date(), dir: "auto" }]);
     setLoading(true);
     try {
       const r = await fetch(`${API_URL}/api/assistant/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ message: msg }),
+        body: JSON.stringify({ message: msg, history, language }),
       });
       const d = await r.json();
       const reply = d.reply || d.message || "Sorry, I couldn't get a response. Please try again.";
-      setMessages(p => [...p, { role: "assistant", text: reply, time: new Date() }]);
+      setMessages(p => [...p, { role: "assistant", text: reply, time: new Date(), dir: activeMeta.dir }]);
     } catch {
-      setMessages(p => [...p, { role: "assistant", text: "Network error. Please check your connection and try again.", time: new Date() }]);
+      setMessages(p => [...p, { role: "assistant", text: "Network error. Please check your connection and try again.", time: new Date(), dir: "ltr" }]);
     } finally {
       setLoading(false);
       setTimeout(() => inputRef.current?.focus(), 100);
@@ -193,7 +224,8 @@ export default function AIAssistant() {
   const formatTime = (d) => d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
 
   const clearChat = () => {
-    setMessages([{ ...INIT_MSG, text: "New conversation! How can I help you with farming today?", time: new Date() }]);
+    const nextCopy = getAssistantLocaleCopy("farmer", language);
+    setMessages([{ role: "assistant", text: nextCopy.clearGreeting, time: new Date(), dir: langMeta.dir }]);
     setInput("");
   };
 
@@ -223,7 +255,7 @@ export default function AIAssistant() {
       <div className="ai-wrap">
 
         {/* Header bar inside card */}
-        <div className="ai-header">
+        <div className="ai-header" style={{ flexWrap: "wrap", gap: 10 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <div className="ai-avatar-wrap" style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
               <Bot size={20} color="#15803d" />
@@ -236,8 +268,16 @@ export default function AIAssistant() {
               </div>
             </div>
           </div>
-          <div style={{ fontSize: 12, color: "#64748b", fontFamily: "'Inter',sans-serif", background: "#f1f5f9", padding: "4px 10px", borderRadius: 8, border: "1px solid #e2e8f0" }}>
-            {messages.length - 1} message{messages.length !== 2 ? "s" : ""}
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <AssistantLanguageSelect
+              value={language}
+              onChange={handleLanguageChange}
+              portal="farmer"
+              disabled={loading}
+            />
+            <div style={{ fontSize: 12, color: "#64748b", fontFamily: "'Inter',sans-serif", background: "#f1f5f9", padding: "4px 10px", borderRadius: 8, border: "1px solid #e2e8f0" }}>
+              {messages.length - 1} message{messages.length !== 2 ? "s" : ""}
+            </div>
           </div>
         </div>
 
@@ -251,6 +291,7 @@ export default function AIAssistant() {
               <div className="bubble-wrap">
                 <div
                   className={`bubble ${m.role === "assistant" ? "ai" : "user"}`}
+                  dir={m.dir || "auto"}
                   dangerouslySetInnerHTML={{ __html: renderText(m.text) }}
                 />
                 <div className="msg-meta">{formatTime(m.time)}</div>
@@ -268,7 +309,7 @@ export default function AIAssistant() {
                 <div className="typing-pill">
                   <div className="td" /><div className="td" /><div className="td" />
                 </div>
-                <div className="msg-meta">Thinking…</div>
+                <div className="msg-meta">{localeCopy.thinkingLabel}</div>
               </div>
             </div>
           )}
@@ -280,16 +321,17 @@ export default function AIAssistant() {
         <div className="ai-footer">
           {/* Quick prompts */}
           <div className="quick-row">
-            {QUICK_PROMPTS.map((p) => {
+            {QUICK_PROMPTS.map((p, idx) => {
               const IconComp = p.Icon;
+              const promptText = localeCopy.quickPrompts?.[idx] || p.text;
               return (
                 <button
                   key={p.text}
                   className="quick-chip"
-                  onClick={() => sendMessage(p.text)}
+                  onClick={() => sendMessage(promptText)}
                   disabled={loading}
                 >
-                  <IconComp size={13} color="#16a34a" /> {p.text}
+                  <IconComp size={13} color="#16a34a" /> {promptText}
                 </button>
               );
             })}
@@ -304,7 +346,8 @@ export default function AIAssistant() {
               ref={inputRef}
               className="ai-input"
               rows={1}
-              placeholder="Ask anything about farming, crops, prices, weather…"
+              dir={langMeta.dir}
+              placeholder={localeCopy.placeholder}
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => {

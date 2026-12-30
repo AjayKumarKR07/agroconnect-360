@@ -6,6 +6,8 @@ import {
   handleEnterNextField,
   addMonthsToISODate,
   validateMinHarvestDuration,
+  SMART_FARM_REQUIRED_ORDER,
+  SMART_FARM_VALIDATION_RULES,
 } from "../src/utils/formValidation.js";
 
 describe("formValidation utility", () => {
@@ -144,5 +146,66 @@ describe("formValidation utility", () => {
 
     assert.equal(validateMinHarvestDuration("2026-06-01", "2026-12-01", 6), "");
     assert.equal(validateMinHarvestDuration("2026-06-01", "2027-02-27", 6), "");
+  });
+
+  it("requires all Smart Farm Planner details before generating a plan", () => {
+    const emptyRes = validateFields(
+      {
+        state: "",
+        district: "",
+        location: "",
+        farmArea: "",
+        areaUnit: "",
+        soilType: "",
+        irrigation: "",
+        waterSource: "",
+        season: "",
+        budget: "",
+        previousCrop: "",
+      },
+      SMART_FARM_VALIDATION_RULES
+    );
+    assert.equal(emptyRes.valid, false);
+    assert.equal(emptyRes.firstInvalidKey, "state");
+    assert.deepEqual(Object.keys(emptyRes.errors), SMART_FARM_REQUIRED_ORDER);
+
+    const partialRes = validateFields(
+      {
+        state: "Karnataka",
+        district: "Kolar",
+        location: "Kolar",
+        farmArea: "1",
+        areaUnit: "Acre",
+        soilType: "Loamy",
+        irrigation: "Available",
+        waterSource: "Borewell",
+        season: "Current Season",
+        budget: "",
+        previousCrop: "",
+      },
+      SMART_FARM_VALIDATION_RULES
+    );
+    assert.equal(partialRes.valid, false);
+    assert.equal(partialRes.firstInvalidKey, "budget");
+    assert.ok(partialRes.errors.previousCrop);
+
+    const validRes = validateFields(
+      {
+        state: "Karnataka",
+        district: "Kolar",
+        location: "Kolar",
+        farmArea: "1",
+        areaUnit: "Acre",
+        soilType: "Loamy",
+        irrigation: "Available",
+        waterSource: "Borewell",
+        season: "Current Season",
+        budget: "50000",
+        previousCrop: "Tomato",
+      },
+      SMART_FARM_VALIDATION_RULES
+    );
+    assert.equal(validRes.valid, true);
+    assert.deepEqual(validRes.errors, {});
   });
 });

@@ -1,6 +1,14 @@
 import { useState, useRef, useEffect } from "react";
 import { API_URL } from "../../config/api";
 import { formatAiMarkdown } from "../../utils/formatMarkdown";
+import AssistantLanguageSelect from "../../components/AssistantLanguageSelect";
+import {
+  getAssistantLocaleCopy,
+  getLanguageMeta,
+  loadSavedAssistantLanguage,
+  saveAssistantLanguage,
+  shouldRefreshGreeting,
+} from "../../utils/regionalLanguages";
 import {
   Globe,
   Package,
@@ -231,14 +239,18 @@ const STYLES = `
   }
 `;
 
-const INIT_MSG = {
-  role: "assistant",
-  text: "Hello! I'm your AgroConnect Export AI assistant powered by Gemini. Ask me anything about agricultural exports — global market prices, trade compliance, phytosanitary requirements, freight logistics, forex impact, Letters of Credit, customs documentation, and more!",
-  time: new Date(),
-};
-
 export default function ExporterAIAssistant() {
-  const [messages, setMessages] = useState([INIT_MSG]);
+  const [language, setLanguage] = useState(() => loadSavedAssistantLanguage());
+  const localeCopy              = getAssistantLocaleCopy("exporter", language);
+  const langMeta                = getLanguageMeta(language);
+  const [messages, setMessages] = useState(() => [
+    {
+      role: "assistant",
+      text: getAssistantLocaleCopy("exporter", loadSavedAssistantLanguage()).greeting,
+      time: new Date(),
+      dir: getLanguageMeta(loadSavedAssistantLanguage()).dir,
+    },
+  ]);
   const [input, setInput]       = useState("");
   const [loading, setLoading]   = useState(false);
   const bottomRef               = useRef(null);
@@ -249,23 +261,38 @@ export default function ExporterAIAssistant() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
+  const handleLanguageChange = (nextLang) => {
+    const savedLang = saveAssistantLanguage(nextLang);
+    setLanguage(savedLang);
+    if (shouldRefreshGreeting(messages)) {
+      const nextCopy = getAssistantLocaleCopy("exporter", savedLang);
+      const nextMeta = getLanguageMeta(savedLang);
+      setMessages((prev) => [{ ...prev[0], text: nextCopy.greeting, dir: nextMeta.dir }]);
+    }
+  };
+
   const sendMessage = async (text) => {
     const msg = (text || input).trim();
     if (!msg || loading) return;
     setInput("");
-    setMessages(p => [...p, { role: "user", text: msg, time: new Date() }]);
+    const activeMeta = getLanguageMeta(language);
+    const history = messages
+      .filter((_, idx) => idx > 0)
+      .slice(-6)
+      .map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: m.text }));
+    setMessages(p => [...p, { role: "user", text: msg, time: new Date(), dir: "auto" }]);
     setLoading(true);
     try {
       const r = await fetch(`${API_URL}/api/assistant/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ message: msg }),
+        body: JSON.stringify({ message: msg, history, language, portal: "exporter" }),
       });
       const d = await r.json();
       const reply = d.reply || d.message || "Sorry, I couldn't get a response. Please try again.";
-      setMessages(p => [...p, { role: "assistant", text: reply, time: new Date() }]);
+      setMessages(p => [...p, { role: "assistant", text: reply, time: new Date(), dir: activeMeta.dir }]);
     } catch {
-      setMessages(p => [...p, { role: "assistant", text: "Network error. Please check your connection and try again.", time: new Date() }]);
+      setMessages(p => [...p, { role: "assistant", text: "Network error. Please check your connection and try again.", time: new Date(), dir: "ltr" }]);
     } finally {
       setLoading(false);
       setTimeout(() => inputRef.current?.focus(), 100);
@@ -275,7 +302,8 @@ export default function ExporterAIAssistant() {
   const formatTime = (d) => d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
 
   const clearChat = () => {
-    setMessages([{ ...INIT_MSG, text: "New conversation! How can I assist with your export operations today?", time: new Date() }]);
+    const nextCopy = getAssistantLocaleCopy("exporter", language);
+    setMessages([{ role: "assistant", text: nextCopy.clearGreeting, time: new Date(), dir: langMeta.dir }]);
     setInput("");
   };
 
@@ -304,7 +332,7 @@ export default function ExporterAIAssistant() {
       <div className="ai-wrap">
 
         {/* Header bar inside card */}
-        <div className="ai-header">
+        <div className="ai-header" style={{ flexWrap: "wrap", gap: 10 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
             <div className="ai-avatar-wrap">
               <div className="ai-avatar-inner" style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -319,7 +347,13 @@ export default function ExporterAIAssistant() {
               </div>
             </div>
           </div>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+            <AssistantLanguageSelect
+              value={language}
+              onChange={handleLanguageChange}
+              portal="exporter"
+              disabled={loading}
+            />
             <div style={{ textAlign: "right" }}>
               <div style={{ fontSize: 11, color: "#64748b", fontFamily: "'Inter',sans-serif" }}>{messages.length - 1} messages</div>
             </div>
@@ -336,6 +370,7 @@ export default function ExporterAIAssistant() {
               <div className="bubble-wrap">
                 <div
                   className={`bubble ${m.role === "assistant" ? "ai" : "user"}`}
+                  dir={m.dir || "auto"}
                   dangerouslySetInnerHTML={{ __html: renderText(m.text) }}
                 />
                 <div className="msg-meta">{formatTime(m.time)}</div>
@@ -353,7 +388,7 @@ export default function ExporterAIAssistant() {
                 <div className="typing-pill">
                   <div className="td" /><div className="td" /><div className="td" />
                 </div>
-                <div className="msg-meta">Thinking…</div>
+                <div className="msg-meta">{localeCopy.thinkingLabel}</div>
               </div>
             </div>
           )}
@@ -365,17 +400,18 @@ export default function ExporterAIAssistant() {
         <div className="ai-footer">
           {/* Quick prompts */}
           <div className="quick-row">
-            {QUICK_PROMPTS.map((p) => {
+            {QUICK_PROMPTS.map((p, idx) => {
               const IconComp = p.Icon;
+              const promptText = localeCopy.quickPrompts?.[idx] || p.text;
               return (
                 <button
                   key={p.text}
                   className="quick-chip"
-                  onClick={() => sendMessage(p.text)}
+                  onClick={() => sendMessage(promptText)}
                   disabled={loading}
                   style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
                 >
-                  <IconComp size={13} color="#d97706" /> {p.text}
+                  <IconComp size={13} color="#d97706" /> {promptText}
                 </button>
               );
             })}
@@ -390,7 +426,8 @@ export default function ExporterAIAssistant() {
               ref={inputRef}
               className="ai-input"
               rows={1}
-              placeholder="Ask about export markets, compliance, freight, forex, trade docs…"
+              dir={langMeta.dir}
+              placeholder={localeCopy.placeholder}
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => {

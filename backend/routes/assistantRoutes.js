@@ -1,6 +1,11 @@
 const express = require("express");
 const { protect } = require("../middleware/authMiddleware");
 const Groq = require("groq-sdk");
+const {
+  INDIAN_LANGUAGES,
+  resolveLanguage,
+  buildLanguageDirective,
+} = require("../utils/indianLanguages");
 
 const router = express.Router();
 
@@ -45,7 +50,7 @@ const chatWithRetry = async (params, maxAttempts = 3) => {
 };
 
 // ==========================================
-// SYSTEM PROMPT
+// SYSTEM PROMPTS
 // ==========================================
 const SYSTEM_PROMPT = `You are AgroConnect AI, an expert agricultural assistant for Indian farmers.
 You help with:
@@ -62,121 +67,10 @@ Rules:
 - Use Indian units: kg, quintal (100kg), acre, litre
 - Use Rupees (₹) for prices
 - Be concise and practical: 3-5 sentences unless step-by-step is needed
-- If unsure, advise consulting local KVK (Krishi Vigyan Kendra)
-- Respond in English by default, but if the farmer writes in Hindi, respond in Hindi`;
+- If unsure, advise consulting local KVK (Krishi Vigyan Kendra)`;
 
-// Models to try in order — verified available on this Groq account
-const GROQ_MODELS = [
-  "openai/gpt-oss-120b",
-  "openai/gpt-oss-20b",
-];
+const EXPORTER_ADDENDUM = `When helping exporters, focus on international agricultural trade, APEDA compliance, phytosanitary certificates, HS codes, sea/air freight, cold chain logistics, forex/USD-INR impact, Letters of Credit (LC), and export destinations.`;
 
-// ==========================================
-// POST /api/assistant/chat
-// ==========================================
-router.post("/chat", protect, async (req, res) => {
-  try {
-    const { message, history } = req.body;
-
-    if (!message || !message.trim()) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Message is required" });
-    }
-
-    if (!process.env.GROQ_API_KEY) {
-      return res.status(500).json({
-        success: false,
-        reply: "AI service not configured. Please add GROQ_API_KEY to .env",
-      });
-    }
-
-    // Build conversation messages
-    const messages = [{ role: "system", content: SYSTEM_PROMPT }];
-
-    // Include recent chat history if provided (max 6 turns)
-    if (Array.isArray(history) && history.length > 0) {
-      const recent = history.slice(-6);
-      recent.forEach((turn) => {
-        if (turn.role && turn.content) {
-          messages.push({ role: turn.role, content: String(turn.content) });
-        }
-      });
-    }
-
-    // Add current message
-    messages.push({ role: "user", content: message.trim() });
-
-    let reply = null;
-    let lastErr = null;
-
-    // Try each model until one works
-    for (const model of GROQ_MODELS) {
-      try {
-        const response = await chatWithRetry({
-          model,
-          messages,
-          max_tokens: 1024,
-          temperature: 0.7,
-        });
-
-        reply = response.choices?.[0]?.message?.content;
-        if (reply) {
-          console.log(`[Groq Assistant] Responded using model: ${model}`);
-          break;
-        }
-      } catch (err) {
-        lastErr = err;
-        const status = err.status || err?.error?.code;
-        console.log(
-          `[Groq Assistant] Model ${model} failed (${status}), trying next...`
-        );
-        if (status !== 429 && status !== 503) break;
-        await sleep(1000);
-      }
-    }
-
-    if (reply) {
-      return res.status(200).json({ success: true, reply });
-    }
-
-    // All models failed — check error type
-    const status = lastErr?.status || lastErr?.error?.code;
-
-    if (status === 429) {
-      return res.status(200).json({
-        success: true,
-        reply:
-          "⏳ I'm getting too many requests right now. Please wait 30 seconds and try again. In the meantime, check the Weather page or Market Trends for quick insights.",
-      });
-    }
-
-    if (status === 401) {
-      console.error("[Groq] Invalid API key");
-      return res.status(200).json({
-        success: true,
-        reply:
-          "⚠️ AI service authentication failed. Please check the GROQ_API_KEY in your server configuration.",
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      reply:
-        "I'm having trouble connecting right now. Please try again in a moment.",
-    });
-  } catch (error) {
-    console.error("[Groq Assistant] Unexpected error:", error?.message || error);
-    return res.status(200).json({
-      success: true,
-      reply: "Something went wrong on my end. Please try again shortly.",
-    });
-  }
-});
-
-// ==========================================
-// SELLER SYSTEM PROMPT
-// ==========================================
 const SELLER_SYSTEM_PROMPT = `You are AgroConnect Seller AI, a specialized business intelligence assistant for agricultural sellers and wholesalers on the AgroConnect 360 platform.
 
 You are an expert in:
@@ -219,18 +113,25 @@ Rules:
 - Be concise and commercially practical — give numbers, margins, and actionable advice
 - If asked about crop prices, give realistic current Indian wholesale market ranges
 - For regulatory questions, refer to FSSAI, APEDA, or state APMC acts
-- If unsure of exact current prices, give a typical range with a disclaimer to verify at local APMC
-- Respond in English by default; if the seller writes in Hindi, respond in Hindi`;
+- If unsure of exact current prices, give a typical range with a disclaimer to verify at local APMC`;
+
+// Models to try in order — verified available on this Groq account
+const GROQ_MODELS = [
+  "openai/gpt-oss-120b",
+  "openai/gpt-oss-20b",
+];
 
 // ==========================================
-// POST /api/assistant/seller-chat
+// SHARED CHAT HANDLER
 // ==========================================
-router.post("/seller-chat", protect, async (req, res) => {
+async function handleAssistantChat({ req, res, basePrompt, temperature = 0.7, logTag = "Groq Assistant", rateLimitPageHint = "Market Trends" }) {
   try {
-    const { message, history } = req.body;
+    const { message, history, language, portal } = req.body;
 
-    if (!message || !message.trim()) {
-      return res.status(400).json({ success: false, message: "Message is required" });
+    if (!message || !String(message).trim()) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Message is required" });
     }
 
     if (!process.env.GROQ_API_KEY) {
@@ -240,10 +141,12 @@ router.post("/seller-chat", protect, async (req, res) => {
       });
     }
 
-    // Build conversation messages with seller system prompt
-    const messages = [{ role: "system", content: SELLER_SYSTEM_PROMPT }];
+    const langMeta = resolveLanguage(language);
+    const portalNote = portal === "exporter" && basePrompt === SYSTEM_PROMPT ? `\n\n${EXPORTER_ADDENDUM}` : "";
+    const systemContent = `${basePrompt}${portalNote}\n\n${buildLanguageDirective(langMeta.code)}`;
 
-    // Include recent chat history if provided (max 6 turns)
+    const messages = [{ role: "system", content: systemContent }];
+
     if (Array.isArray(history) && history.length > 0) {
       const recent = history.slice(-6);
       recent.forEach((turn) => {
@@ -253,7 +156,7 @@ router.post("/seller-chat", protect, async (req, res) => {
       });
     }
 
-    messages.push({ role: "user", content: message.trim() });
+    messages.push({ role: "user", content: String(message).trim() });
 
     let reply = null;
     let lastErr = null;
@@ -264,52 +167,98 @@ router.post("/seller-chat", protect, async (req, res) => {
           model,
           messages,
           max_tokens: 1024,
-          temperature: 0.65,
+          temperature,
         });
 
         reply = response.choices?.[0]?.message?.content;
         if (reply) {
-          console.log(`[Groq Seller Assistant] Responded using model: ${model}`);
+          console.log(`[${logTag}] Responded using model: ${model} (lang=${langMeta.code})`);
           break;
         }
       } catch (err) {
         lastErr = err;
         const status = err.status || err?.error?.code;
-        console.log(`[Groq Seller Assistant] Model ${model} failed (${status}), trying next...`);
+        console.log(
+          `[${logTag}] Model ${model} failed (${status}), trying next...`
+        );
         if (status !== 429 && status !== 503) break;
         await sleep(1000);
       }
     }
 
-    if (reply) return res.status(200).json({ success: true, reply });
+    if (reply) {
+      return res.status(200).json({ success: true, reply, language: langMeta.code });
+    }
 
     const status = lastErr?.status || lastErr?.error?.code;
 
     if (status === 429) {
       return res.status(200).json({
         success: true,
-        reply: "⏳ I'm getting too many requests right now. Please wait 30 seconds and try again. In the meantime, check the Market Trends or Revenue pages for quick insights.",
+        language: langMeta.code,
+        reply:
+          `⏳ I'm getting too many requests right now. Please wait 30 seconds and try again. In the meantime, check the ${rateLimitPageHint} page for quick insights.`,
       });
     }
 
     if (status === 401) {
+      console.error("[Groq] Invalid API key");
       return res.status(200).json({
         success: true,
-        reply: "⚠️ AI service authentication failed. Please check the GROQ_API_KEY in your server configuration.",
+        language: langMeta.code,
+        reply:
+          "⚠️ AI service authentication failed. Please check the GROQ_API_KEY in your server configuration.",
       });
     }
 
     return res.status(200).json({
       success: true,
-      reply: "I'm having trouble connecting right now. Please try again in a moment.",
+      language: langMeta.code,
+      reply:
+        "I'm having trouble connecting right now. Please try again in a moment.",
     });
   } catch (error) {
-    console.error("[Groq Seller Assistant] Unexpected error:", error?.message || error);
+    console.error(`[${logTag}] Unexpected error:`, error?.message || error);
     return res.status(200).json({
       success: true,
       reply: "Something went wrong on my end. Please try again shortly.",
     });
   }
+}
+
+// ==========================================
+// GET /api/assistant/languages
+// ==========================================
+router.get("/languages", protect, (_req, res) => {
+  return res.status(200).json({ success: true, languages: INDIAN_LANGUAGES });
 });
+
+// ==========================================
+// POST /api/assistant/chat
+// ==========================================
+router.post("/chat", protect, (req, res) =>
+  handleAssistantChat({
+    req,
+    res,
+    basePrompt: SYSTEM_PROMPT,
+    temperature: 0.7,
+    logTag: "Groq Assistant",
+    rateLimitPageHint: "Weather or Market Trends",
+  })
+);
+
+// ==========================================
+// POST /api/assistant/seller-chat
+// ==========================================
+router.post("/seller-chat", protect, (req, res) =>
+  handleAssistantChat({
+    req,
+    res,
+    basePrompt: SELLER_SYSTEM_PROMPT,
+    temperature: 0.65,
+    logTag: "Groq Seller Assistant",
+    rateLimitPageHint: "Market Trends or Revenue",
+  })
+);
 
 module.exports = router;

@@ -2,6 +2,14 @@ import { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { API_URL } from "../../config/api";
 import { formatAiMarkdown } from "../../utils/formatMarkdown";
+import AssistantLanguageSelect from "../../components/AssistantLanguageSelect";
+import {
+  getAssistantLocaleCopy,
+  getLanguageMeta,
+  loadSavedAssistantLanguage,
+  saveAssistantLanguage,
+  shouldRefreshGreeting,
+} from "../../utils/regionalLanguages";
 import { 
   Package, 
   ShoppingCart, 
@@ -131,6 +139,7 @@ const STYLES = `
     border-bottom: 1px solid #e2e8f0;
     background: #f8fafc;
     display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 10px;
     flex-shrink: 0;
   }
   .sai-avatar-wrap {
@@ -301,17 +310,18 @@ const STYLES = `
 /* ═══════════════════════════════════════════════════════
    INIT MESSAGE
 ═══════════════════════════════════════════════════════ */
-const INIT_MSG = {
-  role: "assistant",
-  text: "Hello! I'm your AgroConnect **Seller AI** powered by Groq. I specialize in:\n\n• **Procurement & sourcing** — best crops, seasonal availability, bulk pricing\n• **Market intelligence** — wholesale rates, margins, APMC prices\n• **Inventory & logistics** — stock management, cold chain, freight\n• **Business operations** — GST, FSSAI, working capital\n• **Portal guidance** — how to use Procurement, Orders, Revenue pages\n\nAsk me anything to grow your business!",
-  time: new Date(),
-};
-
-/* ═══════════════════════════════════════════════════════
-   MAIN COMPONENT
-═══════════════════════════════════════════════════════ */
 export default function SellerAIAssistant() {
-  const [messages, setMessages] = useState([INIT_MSG]);
+  const [language, setLanguage] = useState(() => loadSavedAssistantLanguage());
+  const localeCopy              = getAssistantLocaleCopy("seller", language);
+  const langMeta                = getLanguageMeta(language);
+  const [messages, setMessages] = useState(() => [
+    {
+      role: "assistant",
+      text: getAssistantLocaleCopy("seller", loadSavedAssistantLanguage()).greeting,
+      time: new Date(),
+      dir: getLanguageMeta(loadSavedAssistantLanguage()).dir,
+    },
+  ]);
   const [input, setInput]       = useState("");
   const [loading, setLoading]   = useState(false);
   const bottomRef               = useRef(null);
@@ -322,18 +332,29 @@ export default function SellerAIAssistant() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
+  const handleLanguageChange = (nextLang) => {
+    const savedLang = saveAssistantLanguage(nextLang);
+    setLanguage(savedLang);
+    if (shouldRefreshGreeting(messages)) {
+      const nextCopy = getAssistantLocaleCopy("seller", savedLang);
+      const nextMeta = getLanguageMeta(savedLang);
+      setMessages((prev) => [{ ...prev[0], text: nextCopy.greeting, dir: nextMeta.dir }]);
+    }
+  };
+
   const sendMessage = async (text) => {
     const msg = (text || input).trim();
     if (!msg || loading) return;
     setInput("");
 
-    const userMsg = { role: "user", text: msg, time: new Date() };
+    const activeMeta = getLanguageMeta(language);
+    const userMsg = { role: "user", text: msg, time: new Date(), dir: "auto" };
     setMessages(p => [...p, userMsg]);
     setLoading(true);
 
-    // Build history for context (last 6 turns, excluding init)
+    // Build history for context (last 6 turns, excluding initial greeting)
     const history = messages
-      .filter(m => m !== INIT_MSG)
+      .filter((_, idx) => idx > 0)
       .slice(-6)
       .map(m => ({ role: m.role === "assistant" ? "assistant" : "user", content: m.text }));
 
@@ -341,13 +362,13 @@ export default function SellerAIAssistant() {
       const r = await fetch(`${API_URL}/api/assistant/seller-chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ message: msg, history }),
+        body: JSON.stringify({ message: msg, history, language }),
       });
       const d = await r.json();
       const reply = d.reply || d.message || "Sorry, I couldn't get a response. Please try again.";
-      setMessages(p => [...p, { role: "assistant", text: reply, time: new Date() }]);
+      setMessages(p => [...p, { role: "assistant", text: reply, time: new Date(), dir: activeMeta.dir }]);
     } catch {
-      setMessages(p => [...p, { role: "assistant", text: "Network error. Please check your connection and try again.", time: new Date() }]);
+      setMessages(p => [...p, { role: "assistant", text: "Network error. Please check your connection and try again.", time: new Date(), dir: "ltr" }]);
     } finally {
       setLoading(false);
       setTimeout(() => inputRef.current?.focus(), 100);
@@ -357,7 +378,8 @@ export default function SellerAIAssistant() {
   const formatTime = (d) => d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
 
   const clearChat = () => {
-    setMessages([{ ...INIT_MSG, text: "New conversation! How can I help you with your seller business today?", time: new Date() }]);
+    const nextCopy = getAssistantLocaleCopy("seller", language);
+    setMessages([{ role: "assistant", text: nextCopy.clearGreeting, time: new Date(), dir: langMeta.dir }]);
     setInput("");
   };
 
@@ -455,9 +477,17 @@ export default function SellerAIAssistant() {
                 </div>
               </div>
             </div>
-            <div style={{ textAlign: "right" }}>
-              <div style={{ fontSize: 11, color: "#64748b", fontFamily: "'Inter',sans-serif" }}>{messages.length - 1} messages</div>
-              <div style={{ fontSize: 10, color: "rgba(167,139,250,0.4)", marginTop: 2 }}>Business specialist</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+              <AssistantLanguageSelect
+                value={language}
+                onChange={handleLanguageChange}
+                portal="seller"
+                disabled={loading}
+              />
+              <div style={{ textAlign: "right" }}>
+                <div style={{ fontSize: 11, color: "#64748b", fontFamily: "'Inter',sans-serif" }}>{messages.length - 1} messages</div>
+                <div style={{ fontSize: 10, color: "rgba(167,139,250,0.4)", marginTop: 2 }}>Business specialist</div>
+              </div>
             </div>
           </div>
 
@@ -471,6 +501,7 @@ export default function SellerAIAssistant() {
                 <div className="sai-bubble-wrap">
                   <div
                     className={`sai-bubble ${m.role === "assistant" ? "ai" : "user"}`}
+                    dir={m.dir || "auto"}
                     dangerouslySetInnerHTML={{ __html: renderText(m.text) }}
                   />
                   <div className="sai-msg-meta">{formatTime(m.time)}</div>
@@ -487,7 +518,7 @@ export default function SellerAIAssistant() {
                   <div className="sai-typing-pill">
                     <div className="sai-td" /><div className="sai-td" /><div className="sai-td" />
                   </div>
-                  <div className="sai-msg-meta">Analyzing…</div>
+                  <div className="sai-msg-meta">{localeCopy.thinkingLabel}</div>
                 </div>
               </div>
             )}
@@ -499,17 +530,18 @@ export default function SellerAIAssistant() {
           <div className="sai-footer">
             {/* Quick prompts */}
             <div className="sai-quick-row">
-              {QUICK_PROMPTS.map(p => {
+              {QUICK_PROMPTS.map((p, idx) => {
                 const QuickIcon = p.icon;
+                const promptText = localeCopy.quickPrompts?.[idx] || p.text;
                 return (
                   <button
                     key={p.text}
                     className="sai-quick-chip"
-                    onClick={() => sendMessage(p.text)}
+                    onClick={() => sendMessage(promptText)}
                     disabled={loading}
                     style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
                   >
-                    <QuickIcon size={13} style={{ flexShrink: 0 }} /> <span>{p.text}</span>
+                    <QuickIcon size={13} style={{ flexShrink: 0 }} /> <span>{promptText}</span>
                   </button>
                 );
               })}
@@ -521,7 +553,8 @@ export default function SellerAIAssistant() {
                 ref={inputRef}
                 className="sai-input"
                 rows={1}
-                placeholder="Ask about procurement, market prices, GST, logistics, inventory…"
+                dir={langMeta.dir}
+                placeholder={localeCopy.placeholder}
                 value={input}
                 onChange={e => setInput(e.target.value)}
                 onKeyDown={e => {

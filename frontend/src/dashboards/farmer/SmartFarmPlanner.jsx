@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { API_URL } from "../../config/api";
 import { DS } from "../../styles/ds";
-import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../../utils/formValidation";
+import { validateFields, focusFirstInvalidField, handleEnterNextField, SMART_FARM_REQUIRED_ORDER, SMART_FARM_VALIDATION_RULES } from "../../utils/formValidation";
 import {
   Ruler, MapPin, Thermometer, Sprout, BarChart3, Trophy, Droplets, Wind,
   Cloud, Gauge, CloudSun, CheckCircle2, AlertTriangle, AlertOctagon,
@@ -50,7 +50,7 @@ const SFP_CSS = `
   }
   .sfp-score-bar-wrap { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
   .sfp-score-bar-label { font-size:12px; color:#475569; min-width:160px; }
-  .sfp-score-bar-track { flex:1; height:6px; border-radius:3px; background:rgba(255,255,255,0.07); overflow:hidden; }
+  .sfp-score-bar-track { flex:1; height:6px; border-radius:3px; background:#e2e8f0; overflow:hidden; }
   .sfp-score-bar-fill { height:100%; border-radius:3px; transition:width 0.6s ease; }
   .sfp-score-badge {
     display:inline-flex; align-items:center; justify-content:center;
@@ -386,11 +386,11 @@ export default function SmartFarmPlanner() {
     district: "",
     location: "",
     farmArea: "",
-    areaUnit: "Acre",
-    soilType: "Loamy",
-    irrigation: "Available",
-    waterSource: "Borewell",
-    season: "Current Season",
+    areaUnit: "",
+    soilType: "",
+    irrigation: "",
+    waterSource: "",
+    season: "",
     budget: "",
     previousCrop: "",
   });
@@ -415,6 +415,7 @@ export default function SmartFarmPlanner() {
 
   const loadMyFarm = useCallback(async () => {
     setFarmLoading(true);
+    setError("");
     try {
       const r = await fetch(`${API_URL}/api/profile/farm`, { headers: authHeaders() });
       const d = await r.json();
@@ -432,6 +433,7 @@ export default function SmartFarmPlanner() {
           season:       d.farm.season       || f.season,
           previousCrop: d.farm.previousCrop || f.previousCrop,
         }));
+        setFieldErrors({});
         setFarmLoaded(true);
       } else {
         setError("No farm details saved yet. Go to My Farm to set them first.");
@@ -477,24 +479,39 @@ export default function SmartFarmPlanner() {
   // ── Fetch districts when state changes ────────────────────
   useEffect(() => {
     if (!form.state) { setDistricts([]); return; }
+    let cancelled = false;
     setLoadingDistricts(true);
     setDistricts([]);
-    setForm((f) => ({ ...f, district: "", location: "" }));
     fetch(`${API_URL}/api/prices/catalog/districts?state=${encodeURIComponent(form.state)}`, { headers: authHeaders() })
       .then((r) => r.json())
-      .then((d) => { if (d.districts) setDistricts(d.districts); })
+      .then((d) => {
+        if (cancelled) return;
+        const list = d.districts || [];
+        setDistricts(list);
+        setForm((f) => {
+          if (!f.district) return f;
+          const match = list.find((item) => item.toLowerCase() === f.district.toLowerCase());
+          return match ? { ...f, district: match } : { ...f, district: "", location: "" };
+        });
+      })
       .catch(() => {})
-      .finally(() => setLoadingDistricts(false));
+      .finally(() => { if (!cancelled) setLoadingDistricts(false); });
+    return () => { cancelled = true; };
   }, [form.state]);
 
   const handleChange = useCallback((e) => {
     const { name, value } = e.target;
-    setForm((f) => ({ ...f, [name]: value }));
+    setForm((f) => ({
+      ...f,
+      [name]: value,
+      ...(name === "state" ? { district: "", location: "" } : {}),
+    }));
     setFieldErrors((prev) => ({
       ...prev,
       [name]: "",
-      ...(name === "state" ? { district: "" } : {}),
+      ...(name === "state" ? { district: "", location: "" } : {}),
     }));
+    setError("");
   }, []);
 
   // ── Submit ────────────────────────────────────────────────
@@ -503,20 +520,18 @@ export default function SmartFarmPlanner() {
     setError("");
     setPlan(null);
     setSelectedCrop(null);
+    setPlanSaved(false);
+    setPlanSaveError("");
 
-    const { valid, errors, firstInvalidKey } = validateFields(form, {
-      state:    { required: "Please select a state" },
-      district: { required: "Please select a district" },
-      farmArea: { required: "Please fill in this field", positiveNumber: "Farm area must be greater than 0" },
-      budget:   { nonNegativeNumber: "Budget cannot be negative" },
-    });
+    const { valid, errors, firstInvalidKey } = validateFields(form, SMART_FARM_VALIDATION_RULES);
     if (!valid) {
       setFieldErrors(errors);
-      setError("Please fill all required fields before generating a plan.");
+      setError("Please fill all farm planning details before generating a smart plan.");
       focusFirstInvalidField(formRef.current, firstInvalidKey);
       return;
     }
 
+    setFieldErrors({});
     setSubmitting(true);
     try {
       const resp = await fetch(`${API_URL}/api/farmer/smart-farm-plan`, {
@@ -524,7 +539,8 @@ export default function SmartFarmPlanner() {
         headers: authHeaders(),
         body: JSON.stringify({
           ...form,
-          location: form.location || form.district,
+          location: form.location.trim(),
+          previousCrop: form.previousCrop.trim(),
         }),
       });
       const data = await resp.json();
@@ -976,7 +992,7 @@ export default function SmartFarmPlanner() {
 
           {error && <div className="alert-error" style={{ display: "flex", alignItems: "center", gap: 8 }}><AlertTriangle size={16} /> {error}</div>}
 
-          <form ref={formRef} onSubmit={handleSubmit} onKeyDown={(e) => handleEnterNextField(e, ["state", "district", "farmArea"])} noValidate>
+          <form ref={formRef} onSubmit={handleSubmit} onKeyDown={(e) => handleEnterNextField(e, SMART_FARM_REQUIRED_ORDER)} noValidate>
             <div className="sfp-form-grid">
               {/* State */}
               <div>
@@ -1011,15 +1027,16 @@ export default function SmartFarmPlanner() {
 
               {/* Location / Village */}
               <div>
-                <label className="field-label">Location / Village</label>
+                <label className="field-label">Location / Village *</label>
                 <input
                   type="text"
                   name="location"
                   value={form.location}
                   onChange={handleChange}
                   placeholder={form.district || "e.g. Kolar"}
-                  className="field-input"
+                  className={`field-input${fieldErrors.location ? " field-input-error" : ""}`}
                 />
+                {fieldErrors.location && <div className="field-error-text">{fieldErrors.location}</div>}
               </div>
 
               {/* Farm Area */}
@@ -1040,62 +1057,98 @@ export default function SmartFarmPlanner() {
 
               {/* Area Unit */}
               <div>
-                <label className="field-label">Area Unit</label>
-                <select name="areaUnit" value={form.areaUnit} onChange={handleChange} className="field-input field-select">
+                <label className="field-label">Area Unit *</label>
+                <select
+                  name="areaUnit"
+                  value={form.areaUnit}
+                  onChange={handleChange}
+                  className={`field-input field-select${fieldErrors.areaUnit ? " field-input-error" : ""}`}
+                >
+                  <option value="">Select Area Unit</option>
                   <option value="Acre">Acre</option>
                   <option value="Hectare">Hectare</option>
                 </select>
+                {fieldErrors.areaUnit && <div className="field-error-text">{fieldErrors.areaUnit}</div>}
               </div>
 
               {/* Soil Type */}
               <div>
-                <label className="field-label">Soil Type</label>
-                <select name="soilType" value={form.soilType} onChange={handleChange} className="field-input field-select">
+                <label className="field-label">Soil Type *</label>
+                <select
+                  name="soilType"
+                  value={form.soilType}
+                  onChange={handleChange}
+                  className={`field-input field-select${fieldErrors.soilType ? " field-input-error" : ""}`}
+                >
+                  <option value="">Select Soil Type</option>
                   {["Loamy","Clay","Sandy","Black Soil","Red Soil","Other"].map((s) => (
                     <option key={s} value={s}>{s}</option>
                   ))}
                 </select>
+                {fieldErrors.soilType && <div className="field-error-text">{fieldErrors.soilType}</div>}
               </div>
 
               {/* Irrigation */}
               <div>
-                <label className="field-label">Irrigation Availability</label>
-                <select name="irrigation" value={form.irrigation} onChange={handleChange} className="field-input field-select">
+                <label className="field-label">Irrigation Availability *</label>
+                <select
+                  name="irrigation"
+                  value={form.irrigation}
+                  onChange={handleChange}
+                  className={`field-input field-select${fieldErrors.irrigation ? " field-input-error" : ""}`}
+                >
+                  <option value="">Select Irrigation</option>
                   <option value="Available">Available</option>
                   <option value="Limited">Limited</option>
                   <option value="Rainfed">Rainfed</option>
                 </select>
+                {fieldErrors.irrigation && <div className="field-error-text">{fieldErrors.irrigation}</div>}
               </div>
 
               {/* Water Source */}
               <div>
-                <label className="field-label">Water Source</label>
-                <select name="waterSource" value={form.waterSource} onChange={handleChange} className="field-input field-select">
+                <label className="field-label">Water Source *</label>
+                <select
+                  name="waterSource"
+                  value={form.waterSource}
+                  onChange={handleChange}
+                  className={`field-input field-select${fieldErrors.waterSource ? " field-input-error" : ""}`}
+                >
+                  <option value="">Select Water Source</option>
                   {["Borewell","Canal","Rainwater","Other"].map((s) => (
                     <option key={s} value={s}>{s}</option>
                   ))}
                 </select>
+                {fieldErrors.waterSource && <div className="field-error-text">{fieldErrors.waterSource}</div>}
               </div>
 
               {/* Season */}
               <div>
-                <label className="field-label">Season</label>
-                <select name="season" value={form.season} onChange={handleChange} className="field-input field-select">
+                <label className="field-label">Season *</label>
+                <select
+                  name="season"
+                  value={form.season}
+                  onChange={handleChange}
+                  className={`field-input field-select${fieldErrors.season ? " field-input-error" : ""}`}
+                >
+                  <option value="">Select Season</option>
                   {["Current Season","Kharif","Rabi","Zaid"].map((s) => (
                     <option key={s} value={s}>{s}</option>
                   ))}
                 </select>
+                {fieldErrors.season && <div className="field-error-text">{fieldErrors.season}</div>}
               </div>
 
               {/* Budget */}
               <div>
-                <label className="field-label">Farming Budget (₹) — Optional</label>
+                <label className="field-label">Farming Budget (₹) *</label>
                 <input
                   type="number"
                   name="budget"
                   value={form.budget}
                   onChange={handleChange}
                   placeholder="e.g. 50000"
+                  min="0"
                   className={`field-input${fieldErrors.budget ? " field-input-error" : ""}`}
                 />
                 {fieldErrors.budget && <div className="field-error-text">{fieldErrors.budget}</div>}
@@ -1103,22 +1156,23 @@ export default function SmartFarmPlanner() {
 
               {/* Previous Crop */}
               <div>
-                <label className="field-label">Previous Crop — Optional</label>
+                <label className="field-label">Previous Crop *</label>
                 <input
                   type="text"
                   name="previousCrop"
                   value={form.previousCrop}
                   onChange={handleChange}
                   placeholder="e.g. Tomato"
-                  className="field-input"
+                  className={`field-input${fieldErrors.previousCrop ? " field-input-error" : ""}`}
                 />
+                {fieldErrors.previousCrop && <div className="field-error-text">{fieldErrors.previousCrop}</div>}
               </div>
             </div>
 
             {/* Example hint */}
             <div style={{ marginTop: 16, padding: "12px 16px", borderRadius: 12, background: "#f0fdf4", border: "1px solid rgba(34,197,94,0.12)", fontSize: 13, color: "var(--text2)", marginBottom: 24, display: "flex", alignItems: "center", gap: 8 }}>
               <Lightbulb size={16} color="#15803d" style={{ flexShrink: 0 }} />
-              <span><strong style={{ color: "#15803d" }}>Example:</strong> State: Karnataka · District: Kolar · Area: 1 Acre · Soil: Loamy · Irrigation: Available · Season: Current Season</span>
+              <span><strong style={{ color: "#15803d" }}>Example:</strong> State: Karnataka · District: Kolar · Location: Kolar · Area: 1 Acre · Soil: Loamy · Irrigation: Available · Water: Borewell · Season: Current Season · Budget: ₹50,000 · Prev. Crop: Tomato</span>
             </div>
 
             <button
