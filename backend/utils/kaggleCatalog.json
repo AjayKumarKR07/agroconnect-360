@@ -4842,16 +4842,18 @@
     }
   },
   "Tamil Nadu": {
+    "Chengalpattu": {
+      "Chengalpattu": [
+        "Onion",
+        "Potato"
+      ]
+    },
     "Coimbatore": {
       "Kurichi (Uzhavar Sandhai)": [
         "Onion",
         "Potato"
       ],
       "Mettupalayam (Uzhavar Sandhai)": [
-        "Onion",
-        "Potato"
-      ],
-      "Palladam": [
         "Onion",
         "Potato"
       ],
@@ -4863,7 +4865,7 @@
         "Onion",
         "Potato"
       ],
-      "Rspuram (Uzhavar Sandhai)": [
+      "R.S. Puram (Uzhavar Sandhai)": [
         "Onion",
         "Potato"
       ],
@@ -4880,10 +4882,6 @@
         "Potato"
       ],
       "Sundarapuram (Uzhavar Sandhai)": [
-        "Onion",
-        "Potato"
-      ],
-      "Udumalpet": [
         "Onion",
         "Potato"
       ],
@@ -4917,7 +4915,7 @@
         "Onion",
         "Potato"
       ],
-      "Viruthachalam (Uzhavar Sandhai)": [
+      "Virudhachalam (Uzhavar Sandhai)": [
         "Onion",
         "Potato"
       ]
@@ -4927,11 +4925,7 @@
         "Onion",
         "Potato"
       ],
-      "Arur": [
-        "Onion",
-        "Potato"
-      ],
-      "Dharampuri": [
+      "Dharmapuri": [
         "Onion",
         "Potato"
       ],
@@ -4939,15 +4933,19 @@
         "Onion",
         "Potato"
       ],
+      "Harur": [
+        "Onion",
+        "Potato"
+      ],
       "Harur (Uzhavar Sandhai)": [
         "Onion",
         "Potato"
       ],
-      "Palacode (Uzhavar Sandhai)": [
+      "Palacode": [
         "Onion",
         "Potato"
       ],
-      "Palakode": [
+      "Palacode (Uzhavar Sandhai)": [
         "Onion",
         "Potato"
       ],
@@ -4980,16 +4978,12 @@
         "Onion",
         "Potato"
       ],
-      "Vedasanthur (Uzhavar Sandhai)": [
+      "Vedasandur (Uzhavar Sandhai)": [
         "Onion",
         "Potato"
       ]
     },
     "Erode": {
-      "Dharapuram": [
-        "Onion",
-        "Potato"
-      ],
       "Gobichettipalayam": [
         "Onion",
         "Potato"
@@ -4997,9 +4991,6 @@
       "Gobichettipalayam (Uzhavar Sandhai)": [
         "Onion",
         "Potato"
-      ],
-      "Kangeyam": [
-        "Onion"
       ],
       "Perundurai": [
         "Onion",
@@ -5013,11 +5004,11 @@
         "Onion",
         "Potato"
       ],
-      "Sathiyamagalam (Uzhavar Sandhai)": [
-        "Onion",
+      "Sathyamangalam": [
         "Potato"
       ],
-      "Sathyamangalam": [
+      "Sathyamangalam (Uzhavar Sandhai)": [
+        "Onion",
         "Potato"
       ],
       "Thalavadi": [
@@ -5029,16 +5020,26 @@
         "Potato"
       ]
     },
+    "Kallakurichi": {
+      "Kallakurichi": [
+        "Onion",
+        "Potato"
+      ],
+      "Sankarapuram": [
+        "Onion",
+        "Potato"
+      ],
+      "Ulundurpettai": [
+        "Onion",
+        "Potato"
+      ]
+    },
     "Kanchipuram": {
-      "Chengalpattu": [
-        "Onion",
-        "Potato"
-      ],
-      "Kancheepuram (Uzhavar Sandhai)": [
-        "Onion",
-        "Potato"
-      ],
       "Kanchipuram": [
+        "Onion",
+        "Potato"
+      ],
+      "Kanchipuram (Uzhavar Sandhai)": [
         "Onion",
         "Potato"
       ],
@@ -5136,24 +5137,16 @@
       "Thirumangalam (Uzhavar Sandhai)": [
         "Onion"
       ],
-      "Usilampatty": [
+      "Usilampatti": [
         "Onion"
       ]
     },
-    "Nagapattinam": {
-      "Mailaduthurai": [
+    "Mayiladuthurai": {
+      "Mayiladuthurai": [
         "Onion",
         "Potato"
       ],
       "Mayiladuthurai (Uzhavar Sandhai)": [
-        "Onion",
-        "Potato"
-      ],
-      "Nagapattinam": [
-        "Onion",
-        "Potato"
-      ],
-      "Nagapattinam (Uzhavar Sandhai)": [
         "Onion",
         "Potato"
       ],
@@ -5162,6 +5155,16 @@
         "Potato"
       ],
       "Sirkali (Uzhavar Sandhai)": [
+        "Onion",
+        "Potato"
+      ]
+    },
+    "Nagapattinam": {
+      "Nagapattinam": [
+        "Onion",
+        "Potato"
+      ],
+      "Nagapattinam (Uzhavar Sandhai)": [
         "Onion",
         "Potato"
       ]
@@ -5234,23 +5237,19 @@
       ],
       "Ramanathapuram (Uzhavar Sandhai)": [
         "Onion"
-      ],
-      "Sivagangai": [
-        "Onion",
-        "Potato"
       ]
     },
     "Ranipet": {
-      "Ranipettai (Uzhavar Sandhai)": [
+      "Arcot": [
+        "Onion",
+        "Potato"
+      ],
+      "Ranipet (Uzhavar Sandhai)": [
         "Onion"
       ]
     },
     "Salem": {
       "Ammapet (Uzhavar Sandhai)": [
-        "Onion",
-        "Potato"
-      ],
-      "Athur (Uzhavar Sandhai)": [
         "Onion",
         "Potato"
       ],
@@ -5262,11 +5261,15 @@
         "Onion",
         "Potato"
       ],
-      "Edapadi (Uzhavar Sandhai)": [
+      "Attur (Uzhavar Sandhai)": [
         "Onion",
         "Potato"
       ],
       "Edappadi": [
+        "Onion",
+        "Potato"
+      ],
+      "Edappadi (Uzhavar Sandhai)": [
         "Onion",
         "Potato"
       ],
@@ -5290,7 +5293,7 @@
         "Onion",
         "Potato"
       ],
-      "Thammampati": [
+      "Thammampatti": [
         "Onion",
         "Potato"
       ],
@@ -5319,18 +5322,31 @@
         "Onion",
         "Potato"
       ],
+      "Singampunari": [
+        "Potato"
+      ],
       "Singampunari (Uzhavar Sandhai)": [
         "Onion",
         "Potato"
       ],
-      "Singampuneri": [
-        "Potato"
-      ],
-      "Sivagangai (Uzhavar Sandhai)": [
+      "Sivaganga": [
         "Onion",
         "Potato"
       ],
-      "Tirupatthur (Uzhavar Sandhai)": [
+      "Sivaganga (Uzhavar Sandhai)": [
+        "Onion",
+        "Potato"
+      ],
+      "Tiruppathur (Uzhavar Sandhai)": [
+        "Onion",
+        "Potato"
+      ]
+    },
+    "Tenkasi": {
+      "Sankarankovil": [
+        "Onion"
+      ],
+      "Tenkasi": [
         "Onion",
         "Potato"
       ]
@@ -5374,11 +5390,11 @@
         "Onion",
         "Potato"
       ],
-      "Bodinayakanur (Uzhavar Sandhai)": [
+      "Bodinayakanur": [
         "Onion",
         "Potato"
       ],
-      "Bodinayakkanur": [
+      "Bodinayakanur (Uzhavar Sandhai)": [
         "Onion",
         "Potato"
       ],
@@ -5441,18 +5457,38 @@
         "Onion",
         "Potato"
       ],
-      "Ngo Colony (Uzhavar Sandhai)": [
+      "NGO Colony (Uzhavar Sandhai)": [
         "Onion",
         "Potato"
       ],
       "Palayamkottai (Uzhavar Sandhai)": [
         "Onion",
         "Potato"
+      ]
+    },
+    "Tirupathur": {
+      "Tirupathur": [
+        "Onion",
+        "Potato"
       ],
-      "Sankarankovil": [
+      "Vaniyambadi": [
+        "Onion",
+        "Potato"
+      ]
+    },
+    "Tiruppur": {
+      "Dharapuram": [
+        "Onion",
+        "Potato"
+      ],
+      "Kangeyam": [
         "Onion"
       ],
-      "Thenkasi": [
+      "Palladam": [
+        "Onion",
+        "Potato"
+      ],
+      "Udumalpet": [
         "Onion",
         "Potato"
       ]
@@ -5477,15 +5513,15 @@
       "Needamangalam (Uzhavar Sandhai)": [
         "Onion"
       ],
-      "Thiruvarur": [
-        "Onion",
-        "Potato"
-      ],
       "Tiruthuraipoondi": [
         "Onion",
         "Potato"
       ],
       "Tiruthuraipoondi (Uzhavar Sandhai)": [
+        "Onion",
+        "Potato"
+      ],
+      "Tiruvarur": [
         "Onion",
         "Potato"
       ],
@@ -5498,10 +5534,6 @@
       ]
     },
     "Vellore": {
-      "Arcot": [
-        "Onion",
-        "Potato"
-      ],
       "Gudiyatham": [
         "Potato"
       ],
@@ -5514,14 +5546,6 @@
         "Potato"
       ],
       "Katpadi (Uzhavar Sandhai)": [
-        "Onion",
-        "Potato"
-      ],
-      "Thirupathur": [
-        "Onion",
-        "Potato"
-      ],
-      "Vaniyambadi": [
         "Onion",
         "Potato"
       ],
@@ -5539,19 +5563,7 @@
         "Onion",
         "Potato"
       ],
-      "Kallakurichi": [
-        "Onion",
-        "Potato"
-      ],
-      "Sangarapuram": [
-        "Onion",
-        "Potato"
-      ],
       "Tindivanam": [
-        "Onion",
-        "Potato"
-      ],
-      "Ulundurpettai": [
         "Onion",
         "Potato"
       ]
@@ -5606,14 +5618,15 @@
         "Potato",
         "Tomato"
       ],
-      "Bhainsa": [
-        "Wheat"
-      ],
       "Jainath": [
         "Onion",
         "Tomato"
-      ],
-      "Mancharial": [
+      ]
+    },
+    "Hanamkonda": {
+      "Hanamkonda (Rythu Bazar)": [
+        "Onion",
+        "Potato",
         "Tomato"
       ]
     },
@@ -5633,12 +5646,7 @@
         "Potato",
         "Tomato"
       ],
-      "L B Nagar": [
-        "Onion",
-        "Potato",
-        "Tomato"
-      ],
-      "Mahboob Manison": [
+      "Mahboob Mansion": [
         "Onion",
         "Potato",
         "Tomato"
@@ -5656,43 +5664,25 @@
       "Devarakadra": [
         "Onion"
       ],
-      "Kalwakurthy": [
-        "Potato",
-        "Tomato"
-      ],
       "Mahabubnagar (Rythu Bazar)": [
         "Onion",
         "Potato",
         "Tomato"
-      ],
-      "Shadnagar": [
+      ]
+    },
+    "Mancherial": {
+      "Mancherial": [
         "Tomato"
       ]
     },
-    "Medak": {
-      "Gajwel": [
+    "Nagarkurnool": {
+      "Kalwakurthy": [
+        "Potato",
         "Tomato"
-      ],
-      "Sadasivpet": [
-        "Onion",
-        "Wheat"
-      ],
-      "Sangareddy": [
-        "Tomato"
-      ],
-      "Siddipet (Rythu Bazar)": [
-        "Onion",
-        "Potato"
-      ],
-      "Vantamamidi": [
-        "Potato"
-      ],
-      "Zaheerabad": [
-        "Wheat"
       ]
     },
     "Nalgonda": {
-      "Miryalguda (Rythu Bazar)": [
+      "Miryalaguda (Rythu Bazar)": [
         "Onion",
         "Potato",
         "Tomato"
@@ -5702,12 +5692,46 @@
         "Tomato"
       ]
     },
-    "Warangal": {
-      "Hanmarkonda (Rythu Bazar)": [
+    "Nirmal": {
+      "Bhainsa": [
+        "Wheat"
+      ]
+    },
+    "Ranga Reddy": {
+      "L.B. Nagar": [
         "Onion",
         "Potato",
         "Tomato"
       ],
+      "Shadnagar": [
+        "Tomato"
+      ]
+    },
+    "Sangareddy": {
+      "Sadasivpet": [
+        "Onion",
+        "Wheat"
+      ],
+      "Sangareddy": [
+        "Tomato"
+      ],
+      "Zaheerabad": [
+        "Wheat"
+      ]
+    },
+    "Siddipet": {
+      "Gajwel": [
+        "Tomato"
+      ],
+      "Siddipet (Rythu Bazar)": [
+        "Onion",
+        "Potato"
+      ],
+      "Vantamamidi": [
+        "Potato"
+      ]
+    },
+    "Warangal": {
       "Warangal": [
         "Potato",
         "Tomato"
@@ -5761,7 +5785,7 @@
         "Tomato",
         "Wheat"
       ],
-      "Samsabad": [
+      "Shamshabad": [
         "Onion",
         "Potato",
         "Tomato",
@@ -5811,13 +5835,6 @@
         "Rice",
         "Tomato",
         "Wheat"
-      ],
-      "Sultanpur": [
-        "Onion",
-        "Potato",
-        "Rice",
-        "Tomato",
-        "Wheat"
       ]
     },
     "Amroha": {
@@ -5862,7 +5879,6 @@
         "Wheat"
       ]
     },
-    "Ayodhya": {},
     "Azamgarh": {
       "Azamgarh": [
         "Onion",
@@ -5873,7 +5889,7 @@
       ]
     },
     "Baghpat": {
-      "Bagpat": [
+      "Baghpat": [
         "Onion",
         "Potato",
         "Tomato"
@@ -5898,11 +5914,16 @@
         "Tomato",
         "Wheat"
       ],
-      "Naanpara": [
+      "Nanpara": [
         "Onion",
         "Potato",
         "Tomato",
         "Wheat"
+      ],
+      "Payagpur": [
+        "Onion",
+        "Potato",
+        "Tomato"
       ]
     },
     "Ballia": {
@@ -5913,23 +5934,23 @@
         "Tomato",
         "Wheat"
       ],
-      "Chitwadagaon": [
+      "Belthara Road": [
+        "Onion",
+        "Potato",
+        "Rice",
+        "Wheat"
+      ],
+      "Chitbara Gaon": [
         "Onion",
         "Potato",
         "Rice",
         "Tomato"
       ],
-      "Rasda": [
+      "Rasra": [
         "Onion",
         "Potato",
         "Rice",
         "Tomato",
-        "Wheat"
-      ],
-      "Vilthararoad": [
-        "Onion",
-        "Potato",
-        "Rice",
         "Wheat"
       ]
     },
@@ -5994,12 +6015,12 @@
       ]
     },
     "Bareilly": {
-      "Anwala": [
+      "Aonla": [
         "Onion",
         "Potato",
         "Tomato"
       ],
-      "Bahedi": [
+      "Baheri": [
         "Onion",
         "Potato",
         "Rice"
@@ -6025,14 +6046,14 @@
       ]
     },
     "Bijnor": {
-      "Bijnaur": [
+      "Bijnor": [
         "Onion",
         "Potato",
         "Rice",
         "Tomato",
         "Wheat"
       ],
-      "Chaandpur": [
+      "Chandpur": [
         "Onion",
         "Potato",
         "Tomato"
@@ -6052,27 +6073,28 @@
       ]
     },
     "Budaun": {
-      "Babrala": [
-        "Potato",
-        "Wheat"
-      ],
-      "Badayoun": [
-        "Onion",
-        "Potato",
-        "Rice",
-        "Tomato",
-        "Wheat"
-      ],
       "Bilsi": [
         "Onion",
         "Potato",
         "Tomato",
         "Wheat"
       ],
+      "Bisauli": [
+        "Potato",
+        "Tomato",
+        "Wheat"
+      ],
+      "Budaun": [
+        "Onion",
+        "Potato",
+        "Rice",
+        "Tomato",
+        "Wheat"
+      ],
       "Dataganj": [
         "Wheat"
       ],
-      "Shahaswan": [
+      "Sahaswan": [
         "Onion",
         "Potato",
         "Tomato",
@@ -6080,11 +6102,6 @@
       ],
       "Ujhani": [
         "Onion",
-        "Potato",
-        "Tomato",
-        "Wheat"
-      ],
-      "Visoli": [
         "Potato",
         "Tomato",
         "Wheat"
@@ -6098,26 +6115,26 @@
       ]
     },
     "Bulandshahr": {
-      "Anoop Shahar": [
+      "Anupshahr": [
         "Onion",
         "Potato",
         "Tomato",
         "Wheat"
       ],
-      "Buland Shahr": [
+      "Bulandshahr": [
         "Onion",
         "Potato",
         "Rice",
         "Tomato",
         "Wheat"
       ],
-      "Divai": [
+      "Dibai": [
         "Onion",
         "Potato",
         "Tomato",
         "Wheat"
       ],
-      "Gulavati": [
+      "Gulaothi": [
         "Onion",
         "Potato"
       ],
@@ -6135,16 +6152,16 @@
         "Tomato",
         "Wheat"
       ],
-      "Sikanderabad": [
-        "Onion",
-        "Potato",
-        "Tomato"
-      ],
-      "Sikarpur": [
+      "Shikarpur": [
         "Onion",
         "Potato",
         "Tomato",
         "Wheat"
+      ],
+      "Sikandrabad": [
+        "Onion",
+        "Potato",
+        "Tomato"
       ],
       "Siyana": [
         "Onion",
@@ -6154,7 +6171,7 @@
       ]
     },
     "Chandauli": {
-      "Chandoli": [
+      "Chandauli": [
         "Onion",
         "Potato",
         "Rice",
@@ -6169,7 +6186,7 @@
         "Tomato",
         "Wheat"
       ],
-      "Devariya": [
+      "Deoria": [
         "Onion",
         "Potato",
         "Rice",
@@ -6195,7 +6212,7 @@
       ]
     },
     "Etawah": {
-      "Bharthna": [
+      "Bharthana": [
         "Onion",
         "Potato",
         "Rice",
@@ -6209,7 +6226,7 @@
         "Tomato",
         "Wheat"
       ],
-      "Jasvantnagar": [
+      "Jaswantnagar": [
         "Onion",
         "Potato",
         "Tomato",
@@ -6277,15 +6294,16 @@
         "Wheat"
       ]
     },
-    "Ghaziabad": {
-      "Ghaziabad": [
+    "Gautam Buddha Nagar (Noida)": {
+      "Noida": [
         "Onion",
         "Potato",
-        "Rice",
         "Tomato",
         "Wheat"
-      ],
-      "Hapur": [
+      ]
+    },
+    "Ghaziabad": {
+      "Ghaziabad": [
         "Onion",
         "Potato",
         "Rice",
@@ -6296,24 +6314,19 @@
         "Onion",
         "Potato",
         "Rice",
-        "Tomato"
-      ],
-      "Noida": [
-        "Onion",
-        "Potato",
         "Tomato",
         "Wheat"
       ]
     },
     "Ghazipur": {
-      "Gazipur": [
+      "Ghazipur": [
         "Onion",
         "Potato",
         "Rice",
         "Tomato",
         "Wheat"
       ],
-      "Jangipura": [
+      "Jangipur": [
         "Onion",
         "Potato",
         "Tomato",
@@ -6325,16 +6338,16 @@
       ]
     },
     "Gonda": {
+      "Colonelganj": [
+        "Onion",
+        "Potato",
+        "Wheat"
+      ],
       "Gonda": [
         "Onion",
         "Potato",
         "Rice",
         "Tomato",
-        "Wheat"
-      ],
-      "Karnailganj": [
-        "Onion",
-        "Potato",
         "Wheat"
       ],
       "Nawabganj": [
@@ -6346,7 +6359,7 @@
       ]
     },
     "Gorakhpur": {
-      "Chorichora": [
+      "Chauri Chaura": [
         "Onion",
         "Potato",
         "Rice",
@@ -6360,10 +6373,50 @@
         "Tomato",
         "Wheat"
       ],
-      "Sehjanwa": [
+      "Sahjanwa": [
         "Onion",
         "Potato",
         "Tomato"
+      ]
+    },
+    "Hamirpur": {
+      "Bharuasumerpur": [
+        "Onion",
+        "Potato",
+        "Rice",
+        "Tomato",
+        "Wheat"
+      ],
+      "Kurara": [
+        "Wheat"
+      ],
+      "Maudaha": [
+        "Onion",
+        "Potato",
+        "Tomato",
+        "Wheat"
+      ],
+      "Muskara": [
+        "Onion",
+        "Potato",
+        "Rice",
+        "Tomato",
+        "Wheat"
+      ],
+      "Raath": [
+        "Onion",
+        "Potato",
+        "Tomato",
+        "Wheat"
+      ]
+    },
+    "Hapur": {
+      "Hapur": [
+        "Onion",
+        "Potato",
+        "Rice",
+        "Tomato",
+        "Wheat"
       ]
     },
     "Hardoi": {
@@ -6410,7 +6463,7 @@
         "Tomato",
         "Wheat"
       ],
-      "Mugrabaadshahpur": [
+      "Mungra Badshahpur": [
         "Onion",
         "Potato",
         "Rice",
@@ -6432,7 +6485,7 @@
         "Tomato",
         "Wheat"
       ],
-      "Gurusarai": [
+      "Gursarai": [
         "Onion",
         "Potato",
         "Rice",
@@ -6463,6 +6516,13 @@
       ]
     },
     "Kaushambi": {
+      "Ajuha": [
+        "Onion",
+        "Potato",
+        "Rice",
+        "Tomato",
+        "Wheat"
+      ],
       "Bharwari": [
         "Onion",
         "Potato",
@@ -6518,7 +6578,7 @@
       ]
     },
     "Lucknow": {
-      "Banthara": [
+      "Banthra": [
         "Onion",
         "Rice",
         "Wheat"
@@ -6544,14 +6604,14 @@
         "Potato",
         "Tomato"
       ],
-      "Nautnava": [
+      "Nautanwa": [
         "Onion",
         "Potato",
         "Rice",
         "Tomato",
         "Wheat"
       ],
-      "Partaval": [
+      "Partawal": [
         "Onion",
         "Potato",
         "Rice",
@@ -6593,7 +6653,7 @@
       ]
     },
     "Mathura": {
-      "Kosikalan": [
+      "Kosi Kalan": [
         "Onion",
         "Potato",
         "Rice",
@@ -6632,7 +6692,7 @@
       ]
     },
     "Mirzapur": {
-      "Ahirora": [
+      "Ahraura": [
         "Onion",
         "Potato",
         "Rice",
@@ -6647,12 +6707,22 @@
         "Wheat"
       ]
     },
+    "Moradabad": {
+      "Moradabad": [
+        "Onion",
+        "Potato",
+        "Rice",
+        "Tomato",
+        "Wheat"
+      ]
+    },
     "Muzaffarnagar": {
       "Khatauli": [
         "Onion",
-        "Potato"
+        "Potato",
+        "Wheat"
       ],
-      "Muzzafarnagar": [
+      "Muzaffarnagar": [
         "Onion",
         "Potato",
         "Rice",
@@ -6676,20 +6746,6 @@
       ]
     },
     "Prayagraj (Allahabad)": {
-      "Ajuha": [
-        "Onion",
-        "Potato",
-        "Rice",
-        "Tomato",
-        "Wheat"
-      ],
-      "Allahabad": [
-        "Onion",
-        "Potato",
-        "Rice",
-        "Tomato",
-        "Wheat"
-      ],
       "Jasra": [
         "Onion",
         "Potato",
@@ -6698,6 +6754,13 @@
       ],
       "Lediyari": [
         "Rice"
+      ],
+      "Prayagraj": [
+        "Onion",
+        "Potato",
+        "Rice",
+        "Tomato",
+        "Wheat"
       ],
       "Sirsa": [
         "Onion",
@@ -6731,7 +6794,7 @@
       ]
     },
     "Saharanpur": {
-      "Chutmalpur": [
+      "Chhutmalpur": [
         "Onion",
         "Potato",
         "Tomato"
@@ -6746,7 +6809,7 @@
         "Potato",
         "Tomato"
       ],
-      "Rampurmaniharan": [
+      "Rampur Maniharan": [
         "Onion",
         "Potato",
         "Tomato"
@@ -6760,20 +6823,17 @@
       ]
     },
     "Sambhal": {
-      "Bhehjoi": [
+      "Babrala": [
+        "Potato",
+        "Wheat"
+      ],
+      "Bahjoi": [
         "Potato",
         "Wheat"
       ],
       "Chandausi": [
         "Onion",
         "Potato",
-        "Tomato",
-        "Wheat"
-      ],
-      "Muradabad": [
-        "Onion",
-        "Potato",
-        "Rice",
         "Tomato",
         "Wheat"
       ],
@@ -6791,7 +6851,7 @@
         "Onion",
         "Potato"
       ],
-      "Puwaha": [
+      "Powayan": [
         "Onion",
         "Potato",
         "Rice",
@@ -6812,37 +6872,31 @@
         "Tomato"
       ]
     },
-    "Shamli": {},
     "Shravasti": {
       "Bhinga": [
         "Onion",
         "Potato"
-      ],
-      "Payagpur": [
-        "Onion",
-        "Potato",
-        "Tomato"
       ]
     },
     "Sitapur": {
-      "Hargaon (Laharpur)": [
-        "Onion",
-        "Potato",
-        "Wheat"
-      ],
-      "Mehmoodabad": [
-        "Onion",
-        "Potato",
-        "Wheat"
-      ],
-      "Sitapur": [
+      "Biswan": [
         "Onion",
         "Potato",
         "Rice",
         "Tomato",
         "Wheat"
       ],
-      "Viswan": [
+      "Hargaon (Laharpur)": [
+        "Onion",
+        "Potato",
+        "Wheat"
+      ],
+      "Mahmudabad": [
+        "Onion",
+        "Potato",
+        "Wheat"
+      ],
+      "Sitapur": [
         "Onion",
         "Potato",
         "Rice",
@@ -6857,6 +6911,15 @@
         "Tomato"
       ],
       "Robertsganj": [
+        "Onion",
+        "Potato",
+        "Rice",
+        "Tomato",
+        "Wheat"
+      ]
+    },
+    "Sultanpur": {
+      "Sultanpur": [
         "Onion",
         "Potato",
         "Rice",
@@ -6898,37 +6961,6 @@
         "Onion",
         "Potato",
         "Tomato"
-      ]
-    },
-    "Hamirpur": {
-      "Bharuasumerpur": [
-        "Onion",
-        "Potato",
-        "Rice",
-        "Tomato",
-        "Wheat"
-      ],
-      "Kurara": [
-        "Wheat"
-      ],
-      "Maudaha": [
-        "Onion",
-        "Potato",
-        "Tomato",
-        "Wheat"
-      ],
-      "Muskara": [
-        "Onion",
-        "Potato",
-        "Rice",
-        "Tomato",
-        "Wheat"
-      ],
-      "Raath": [
-        "Onion",
-        "Potato",
-        "Tomato",
-        "Wheat"
       ]
     }
   },

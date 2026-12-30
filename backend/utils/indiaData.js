@@ -167,7 +167,7 @@ const POPULAR_DISTRICTS = {
     "Sri Ganganagar", "Tonk", "Udaipur"
   ],
   "Sikkim": [
-    "Gangtok", "Gyalshing", "Pakyong", "Soreng", "Namchi", "Mangan"
+    "Gangtok", "Gyalshing", "Mangan", "Namchi", "Pakyong", "Soreng"
   ],
   "Tamil Nadu": [
     "Ariyalur", "Chengalpattu", "Chennai", "Coimbatore", "Cuddalore", "Dharmapuri", 

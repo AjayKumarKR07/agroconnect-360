@@ -57,19 +57,40 @@ const EXCLUDED_TELANGANA_REGEXES = [...TELANGANA_FORMER_AP_DISTRICTS].map(
 const buildApTelanganaExcludeRegexes = () => [
   ...new Set([
     ...EXCLUDED_TELANGANA_REGEXES,
+    /^\s*han[au]makonda\s*$/i,
     /^\s*ranga\s*reddy\s*$/i,
     /^\s*mahabub\s*nagar\s*$/i,
     /^\s*mahbub\s*nagar\s*$/i,
     /^\s*bhadradri\s*kothagudem\s*$/i,
+    /^\s*jayashankar\s*bhupalapally\s*$/i,
     /^\s*jayashankar\s*bhupalpally\s*$/i,
     /^\s*jogulamba\s*gadwal\s*$/i,
-    /^\s*komaram\s*bheem\s*asifabad\s*$/i,
+    /^\s*k[ou]m[au]ram\s*bheem\s*asifabad\s*$/i,
     /^\s*medchal[\s-]*malkajgiri\s*$/i,
-    /^\s*rajanna\s*sircilla\s*$/i,
+    /^\s*rajanna\s*sir[iu]?cilla\s*$/i,
     /^\s*warangal\s*(rural|urban)?\s*$/i,
     /^\s*yadadri\s*bhuvanagiri\s*$/i,
   ]),
 ];
+
+// Include pre-2014 Andhra Pradesh MarketPrice rows belonging to Telangana districts
+const buildMarketPriceScopeQuery = (rawState, districtFilter = null, extraFields = {}) => {
+  const canonState = canonicalizeState(rawState);
+  const stateFilter = buildRegexListFilter(getStateAliases(canonState)) || canonState;
+  if (canonState !== "Telangana") {
+    const q = { state: stateFilter, ...extraFields };
+    if (districtFilter) q.district = districtFilter;
+    return q;
+  }
+  const tgDistRegexes = buildApTelanganaExcludeRegexes();
+  const apLegacies = {
+    state: /^andhra\s*pradesh$/i,
+    district: districtFilter ? { $and: [districtFilter, { $in: tgDistRegexes }] } : { $in: tgDistRegexes },
+  };
+  const tgOwn = { state: stateFilter };
+  if (districtFilter) tgOwn.district = districtFilter;
+  return { $or: [tgOwn, apLegacies], ...extraFields };
+};
 
 const kaggleStates = () => kaggleStatesClean(KAGGLE_CATALOG);
 const kaggleDistricts = (state) => kaggleDistrictsClean(KAGGLE_CATALOG, state);
@@ -803,20 +824,13 @@ const getPriceDistricts =
           });
       }
 
-      const stateFilter =
-        buildRegexListFilter(
-          getStateAliases(state)
-        ) || state;
-
-    const districts =
-      isExcludedState(state)
-        ? []
-        : await MarketPrice.distinct(
-            "district",
-            {
-              state: stateFilter,
-            }
-          );
+      const districts =
+        isExcludedState(state)
+          ? []
+          : await MarketPrice.distinct(
+              "district",
+              buildMarketPriceScopeQuery(state)
+            );
 
     const cleanedDistricts =
       isExcludedState(state)
@@ -889,10 +903,6 @@ const getPriceMarkets =
           });
       }
 
-      const stateFilter =
-        buildRegexListFilter(
-          getStateAliases(state)
-        ) || state;
       const districtFilter =
         buildRegexListFilter(
           getDistrictAliasesForMarket(state, district, "")
@@ -903,10 +913,7 @@ const getPriceMarkets =
           ? []
           : await MarketPrice.distinct(
               "market",
-              {
-                state: stateFilter,
-                district: districtFilter,
-              }
+              buildMarketPriceScopeQuery(state, districtFilter)
             );
 
       const cleanedMarkets =
@@ -980,10 +987,6 @@ const getPriceCommodities =
           });
       }
 
-      const stateFilter =
-        buildRegexListFilter(
-          getStateAliases(state)
-        ) || state;
       const districtFilter =
         buildRegexListFilter(
           getDistrictAliasesForMarket(state, district, market)
@@ -998,11 +1001,7 @@ const getPriceCommodities =
           ? []
           : await MarketPrice.distinct(
               "commodity",
-              {
-                state: stateFilter,
-                district: districtFilter,
-                market: marketFilter,
-              }
+              buildMarketPriceScopeQuery(state, districtFilter, { market: marketFilter })
             );
 
       const cleanedCommodities =
@@ -1269,14 +1268,12 @@ const getDistrictInsights = async (req, res) => {
 
     const canonState = canonicalizeState(state);
     const canonDistrict = canonicalizeDistrict(canonState, district);
-    const stateFilter = buildRegexListFilter(getStateAliases(canonState)) || canonState;
     const districtFilter =
       buildRegexListFilter(getDistrictAliasesForMarket(canonState, canonDistrict, "")) || canonDistrict;
 
-    let prices = await MarketPrice.find({
-      state: stateFilter,
-      district: districtFilter,
-    }).lean();
+    let prices = await MarketPrice.find(
+      buildMarketPriceScopeQuery(canonState, districtFilter)
+    ).lean();
 
     // Live Fallback to data.gov.in if local DB has no records for this state & district
     if (!prices.length) {
@@ -1419,15 +1416,22 @@ const getMarketTrends = async (req, res) => {
     const canonDistrict = district ? canonicalizeDistrict(canonState, district) : "";
 
     // Build a base match stage for filtering across canonical & legacy aliases
-    const baseMatch = {};
-    if (canonState) baseMatch.state = buildRegexListFilter(getStateAliases(canonState));
-    else baseMatch.state = { $nin: EXCLUDED_STATE_REGEXES };
-    if (canonDistrict) {
-      baseMatch.district = buildRegexListFilter(
-        getDistrictAliasesForMarket(canonState, canonDistrict, "")
-      );
-    } else if (canonState === "Andhra Pradesh") {
-      baseMatch.district = { $nin: buildApTelanganaExcludeRegexes() };
+    let baseMatch = {};
+    if (canonState) {
+      const distFilter = canonDistrict
+        ? buildRegexListFilter(getDistrictAliasesForMarket(canonState, canonDistrict, ""))
+        : null;
+      baseMatch = buildMarketPriceScopeQuery(canonState, distFilter);
+      if (!distFilter && canonState === "Andhra Pradesh") {
+        baseMatch.district = { $nin: buildApTelanganaExcludeRegexes() };
+      }
+    } else {
+      baseMatch.state = { $nin: EXCLUDED_STATE_REGEXES };
+      if (canonDistrict) {
+        baseMatch.district = buildRegexListFilter(
+          getDistrictAliasesForMarket(canonState, canonDistrict, "")
+        );
+      }
     }
     const matchStage = Object.keys(baseMatch).length > 0 ? [{ $match: baseMatch }] : [];
 

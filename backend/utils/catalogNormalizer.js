@@ -22,6 +22,11 @@ const nagalandMandiCatalog = require("./nagalandMandiCatalog");
 const odishaMandiCatalog = require("./odishaMandiCatalog");
 const punjabMandiCatalog = require("./punjabMandiCatalog");
 const rajasthanMandiCatalog = require("./rajasthanMandiCatalog");
+const sikkimMandiCatalog = require("./sikkimMandiCatalog");
+const tamilNaduMandiCatalog = require("./tamilNaduMandiCatalog");
+const telanganaMandiCatalog = require("./telanganaMandiCatalog");
+const tripuraMandiCatalog = require("./tripuraMandiCatalog");
+const uttarPradeshMandiCatalog = require("./uttarPradeshMandiCatalog");
 
 const {
   AP_DISTRICT_ALIASES,
@@ -48,6 +53,11 @@ const { NAGALAND_DISTRICT_ALIASES } = nagalandMandiCatalog;
 const { ODISHA_DISTRICT_ALIASES } = odishaMandiCatalog;
 const { PUNJAB_DISTRICT_ALIASES } = punjabMandiCatalog;
 const { RAJASTHAN_DISTRICT_ALIASES } = rajasthanMandiCatalog;
+const { SIKKIM_DISTRICT_ALIASES } = sikkimMandiCatalog;
+const { TAMIL_NADU_DISTRICT_ALIASES } = tamilNaduMandiCatalog;
+const { TELANGANA_DISTRICT_ALIASES } = telanganaMandiCatalog;
+const { TRIPURA_DISTRICT_ALIASES } = tripuraMandiCatalog;
+const { UTTAR_PRADESH_DISTRICT_ALIASES } = uttarPradeshMandiCatalog;
 
 const STATE_CATALOG_ADAPTERS = {
   "Andhra Pradesh": {
@@ -292,6 +302,61 @@ const STATE_CATALOG_ADAPTERS = {
     getDataGovDistricts: rajasthanMandiCatalog.getRajasthanDataGovDistricts,
     getDataGovMarket: rajasthanMandiCatalog.getRajasthanDataGovMarket,
   },
+  "Sikkim": {
+    isIgnoredMarket: sikkimMandiCatalog.isIgnoredSikkimMarket,
+    canonicalizeMarket: sikkimMandiCatalog.canonicalizeSikkimMarket,
+    resolveOwnerDistrict: sikkimMandiCatalog.resolveSikkimOwnerDistrict,
+    belongsToDistrict: sikkimMandiCatalog.belongsToSikkimDistrict,
+    getMarketsForDistrict: sikkimMandiCatalog.getSikkimMarketsForDistrict,
+    getMarketAliases: sikkimMandiCatalog.getSikkimMarketAliases,
+    getQueryDistrictsForMarket: sikkimMandiCatalog.getSikkimQueryDistrictsForMarket,
+    getDataGovDistricts: sikkimMandiCatalog.getSikkimDataGovDistricts,
+    getDataGovMarket: sikkimMandiCatalog.getSikkimDataGovMarket,
+  },
+  "Tamil Nadu": {
+    isIgnoredMarket: tamilNaduMandiCatalog.isIgnoredTamilNaduMarket,
+    canonicalizeMarket: tamilNaduMandiCatalog.canonicalizeTamilNaduMarket,
+    resolveOwnerDistrict: tamilNaduMandiCatalog.resolveTamilNaduOwnerDistrict,
+    belongsToDistrict: tamilNaduMandiCatalog.belongsToTamilNaduDistrict,
+    getMarketsForDistrict: tamilNaduMandiCatalog.getTamilNaduMarketsForDistrict,
+    getMarketAliases: tamilNaduMandiCatalog.getTamilNaduMarketAliases,
+    getQueryDistrictsForMarket: tamilNaduMandiCatalog.getTamilNaduQueryDistrictsForMarket,
+    getDataGovDistricts: tamilNaduMandiCatalog.getTamilNaduDataGovDistricts,
+    getDataGovMarket: tamilNaduMandiCatalog.getTamilNaduDataGovMarket,
+  },
+  "Telangana": {
+    isIgnoredMarket: telanganaMandiCatalog.isIgnoredTelanganaMarket,
+    canonicalizeMarket: telanganaMandiCatalog.canonicalizeTelanganaMarket,
+    resolveOwnerDistrict: telanganaMandiCatalog.resolveTelanganaOwnerDistrict,
+    belongsToDistrict: telanganaMandiCatalog.belongsToTelanganaDistrict,
+    getMarketsForDistrict: telanganaMandiCatalog.getTelanganaMarketsForDistrict,
+    getMarketAliases: telanganaMandiCatalog.getTelanganaMarketAliases,
+    getQueryDistrictsForMarket: telanganaMandiCatalog.getTelanganaQueryDistrictsForMarket,
+    getDataGovDistricts: telanganaMandiCatalog.getTelanganaDataGovDistricts,
+    getDataGovMarket: telanganaMandiCatalog.getTelanganaDataGovMarket,
+  },
+  "Tripura": {
+    isIgnoredMarket: tripuraMandiCatalog.isIgnoredTripuraMarket,
+    canonicalizeMarket: tripuraMandiCatalog.canonicalizeTripuraMarket,
+    resolveOwnerDistrict: tripuraMandiCatalog.resolveTripuraOwnerDistrict,
+    belongsToDistrict: tripuraMandiCatalog.belongsToTripuraDistrict,
+    getMarketsForDistrict: tripuraMandiCatalog.getTripuraMarketsForDistrict,
+    getMarketAliases: tripuraMandiCatalog.getTripuraMarketAliases,
+    getQueryDistrictsForMarket: tripuraMandiCatalog.getTripuraQueryDistrictsForMarket,
+    getDataGovDistricts: tripuraMandiCatalog.getTripuraDataGovDistricts,
+    getDataGovMarket: tripuraMandiCatalog.getTripuraDataGovMarket,
+  },
+  "Uttar Pradesh": {
+    isIgnoredMarket: uttarPradeshMandiCatalog.isIgnoredUttarPradeshMarket,
+    canonicalizeMarket: uttarPradeshMandiCatalog.canonicalizeUttarPradeshMarket,
+    resolveOwnerDistrict: uttarPradeshMandiCatalog.resolveUttarPradeshOwnerDistrict,
+    belongsToDistrict: uttarPradeshMandiCatalog.belongsToUttarPradeshDistrict,
+    getMarketsForDistrict: uttarPradeshMandiCatalog.getUttarPradeshMarketsForDistrict,
+    getMarketAliases: uttarPradeshMandiCatalog.getUttarPradeshMarketAliases,
+    getQueryDistrictsForMarket: uttarPradeshMandiCatalog.getUttarPradeshQueryDistrictsForMarket,
+    getDataGovDistricts: uttarPradeshMandiCatalog.getUttarPradeshDataGovDistricts,
+    getDataGovMarket: uttarPradeshMandiCatalog.getUttarPradeshDataGovMarket,
+  },
 };
 
 const cleanLabel = (value) => {
@@ -491,28 +556,11 @@ const SCOPED_DISTRICT_ALIASES = {
   "Odisha": ODISHA_DISTRICT_ALIASES,
   "Punjab": PUNJAB_DISTRICT_ALIASES,
   "Rajasthan": RAJASTHAN_DISTRICT_ALIASES,
-  "Tamil Nadu": {
-    "Kanchipuram": ["Kanchipuram", "Kancheepuram"],
-    "Nilgiris": ["Nilgiris", "The Nilgiris"],
-    "Thoothukudi": ["Thoothukudi", "Tuticorin"],
-    "Tiruchirappalli": ["Tiruchirappalli", "Trichy", "Tiruchirapalli"],
-    "Tiruvarur": ["Tiruvarur", "Thiruvarur"],
-    "Viluppuram": ["Viluppuram", "Villupuram"],
-  },
-  "Telangana": {
-    "Mahabubnagar": ["Mahabubnagar", "Mahbubnagar"],
-    "Medchal Malkajgiri": ["Medchal Malkajgiri", "Medchal-Malkajgiri", "Medchal"],
-    "Ranga Reddy": ["Ranga Reddy", "Rangareddy"],
-  },
-  "Uttar Pradesh": {
-    "Ambedkar Nagar": ["Ambedkar Nagar", "Ambedkarnagar"],
-    "Ayodhya": ["Ayodhya", "Faizabad"],
-    "Budaun": ["Budaun", "Badaun"],
-    "Bulandshahr": ["Bulandshahr", "Bulandshahar"],
-    "Gautam Buddha Nagar (Noida)": ["Gautam Buddha Nagar (Noida)", "Gautam Budh Nagar", "Gautam Buddha Nagar", "Noida"],
-    "Kheri (Lakhimpur)": ["Kheri (Lakhimpur)", "Lakhimpur Kheri", "Kheri"],
-    "Prayagraj (Allahabad)": ["Prayagraj (Allahabad)", "Prayagraj", "Allahabad"],
-  },
+  "Sikkim": SIKKIM_DISTRICT_ALIASES,
+  "Tamil Nadu": TAMIL_NADU_DISTRICT_ALIASES,
+  "Telangana": TELANGANA_DISTRICT_ALIASES,
+  "Tripura": TRIPURA_DISTRICT_ALIASES,
+  "Uttar Pradesh": UTTAR_PRADESH_DISTRICT_ALIASES,
   "West Bengal": {
     "Cooch Behar": ["Cooch Behar", "Coochbehar", "Koch Bihar"],
     "Darjeeling": ["Darjeeling", "Darjiling"],
@@ -637,6 +685,8 @@ const COMMODITY_ALIAS_GROUPS = {
   ],
   "Ash Gourd": ["Ash Gourd", "Ashgourd"],
   "Betel Leaves": ["Betel Leaves", "Betal Leaves"],
+  "Bitter Gourd": ["Bitter Gourd", "Bitter gourd"],
+  "Bottle Gourd": ["Bottle Gourd", "Bottle gourd"],
   "Cardamom": ["Cardamom", "Cardamoms"],
   "Cashew Kernel": ["Cashew Kernel", "Cashew Kernnel"],
   "Cinnamon (Dalchini)": ["Cinnamon (Dalchini)", "Cinamon(Dalchini)", "Cinamon (Dalchini)"],
