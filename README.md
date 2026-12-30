@@ -40,7 +40,7 @@
 </div>
 
 > [!NOTE]
-> The frontend is deployed on **Vercel** (React + Vite SPA) and the backend REST API is deployed on **Render** (Node.js + Express). All React Router routes — including `/farmer/dashboard`, `/user/dashboard`, `/exporter/dashboard`, and `/admin/dashboard` — are served correctly when accessed directly or refreshed, via a `vercel.json` SPA rewrite rule.
+> The frontend is deployed on **Vercel** (React + Vite SPA) and the backend REST API is deployed on **Render** (Node.js + Express). All React Router routes — including `/farmer/dashboard`, `/user/dashboard`, `/exporter/dashboard`, `/admin/login`, and `/admin/dashboard` — are served correctly when accessed directly or refreshed via [frontend/vercel.json](frontend/vercel.json).
 
 ---
 
@@ -135,28 +135,20 @@ The primary engineering objectives accomplished in AgroConnect 360 include:
 
 | Platform Module | Core Implemented Capabilities | Supported Roles |
 |---|---|---|
-| **Authentication & Profile** | Email/password registration, bcrypt hashing, JWT issuance, profile completion, farm specification | All Roles |
-| **Farmer Dashboard** | Income summaries, live order status, crop inventory, disease history, weather widgets | Farmer |
-| **Crop Management** | Create, edit, list, view, and delete agricultural crop batches with Cloudinary images | Farmer |
-| **AI Disease Diagnosis** | Leaf image upload, automated pathogen detection, symptoms analysis, organic/chemical remedy generation | Farmer |
-| **Mandi Price Intelligence** | Live mandi rates, modal/min/max prices, historical price charts, district price comparison | Farmer, Exporter, Admin |
-| **ML Price Prediction** | RandomForest dynamic commodity price forecasting, trend directions, harvest advisory | Farmer, Exporter |
-| **Hyperlocal Weather** | Current temperature, humidity, wind speed, precipitation, 5-day forecast, farming advisories | Farmer |
-| **Smart Farm Planner** | Multi-factor farm planning (soil type, acreage, irrigation) with yield and revenue projections | Farmer |
-| **Agro Marketplace** | Produce discovery, search by commodity/location/farmer, price per quintal/kg sorting | Buyer, Exporter |
-| **Cart & Wishlist** | Persistent shopping cart, item quantity updates, save-for-later wishlist management | Buyer |
-| **Order Management** | Order creation, atomic stock deduction, order cancellation, status tracking (pending, confirmed, shipped, delivered) | Buyer, Farmer, Admin |
-| **Razorpay Payments** | Online payment initiation, order verification, signature verification, payment retry for failed orders | Buyer |
-| **System Notifications** | Role-tailored alerts for order placements, payment completions, and admin broadcasts | All Roles |
-| **Export Interests & RFQs** | Bulk crop discovery, expression of interest, RFQ generation, counter-offer negotiation engine | Exporter, Farmer |
-| **Export Contracts** | Formal export agreements, delivery terms, payment milestones, digital contract management | Exporter, Farmer |
-| **Compliance Documents** | Upload and verification of Phytosanitary, APEDA, Lab Analysis, and Certificate of Origin documents | Exporter, Admin |
-| **Export Logistics & Shipments** | Container tracking, freight forwarding stage updates, customs clearance tracking | Exporter, Admin |
-| **Admin User Management** | User directory, role inspection, active/inactive account toggling, farmer profile audits | Admin |
-| **Admin Listings Management** | Moderation of crop listings across the platform with dynamic serial numbering | Admin |
-| **Admin Order & Dispute Audits** | Global order inspection, dispute arbitration, status overriding, payment audit logs | Admin |
-| **Admin System Monitoring** | System health diagnostics (MongoDB connection, memory usage, uptime, API latency) | Admin |
-| **Admin Broadcasts** | Platform-wide announcement distribution with delivery tracking | Admin |
+| **Authentication & Profiles** | Email/password login, bcrypt hashing, 7-day JWT, Cloudinary/upload avatar photos, 6-digit PIN, bio, preferred AI language, Profile Strength meter | All Roles |
+| **Restricted Admin Access** | Dedicated `/admin/login` gate (`POST /api/auth/admin/login`), `ADMIN_EMAIL` allowlist enforcement, public registration & self-promotion blocked (`403`) | Admin (Authorized Only) |
+| **Farmer Dashboard** | Unified light workspace, Recharts Monthly Income Pulse, Action Required & Low Stock Watch, APMC Market Watch, Upcoming Harvests, Recent Activity, Quick Actions | Farmer |
+| **Crop Management & Income** | Create, edit, list, and delete crop batches with Cloudinary images, 6–8 month minimum harvest-window validation, Recharts monthly/crop/payment analytics | Farmer |
+| **AI Disease Diagnosis** | Leaf image upload via Kindwise Crop Health API + Google Gemini Vision & Groq enrichment, disease confidence, organic & chemical treatments, health history | Farmer |
+| **Multilingual AI Assistant** | Groq-powered farming, export, and buyer assistants supporting Auto Detect, English, and **12 Indian regional languages** in native scripts | Farmer, Buyer, Exporter |
+| **Mandi Price Intelligence** | Live APMC rates, historical trend charts, district/market comparisons across a deduplicated catalog covering **28 Indian states + Delhi** | All Authenticated Roles |
+| **ML Price Prediction** | RandomForest commodity forecasting (`predict_dynamic.py`), Recharts low-to-high trend visualizations, confidence intervals, harvest advisories | Farmer, Exporter |
+| **Hyperlocal Weather & Planner** | 5-day OpenWeatherMap forecast (15-min cache), spray/irrigation advisories, strict validated Smart Farm Planner & Saved Plans | Farmer |
+| **Buy Farm Inputs Store** | **162** farm input products across **14** categories, crop-aware recommendations (including mango), search, sorting, and cart checkout | Farmer |
+| **Buyer Portal & Marketplace** | Light `#F8FAFC` / `#0284C7` marketplace UI, produce discovery, cart, wishlist, price alerts, inquiries, subscriptions, COD & Razorpay payments | Buyer (`user`) |
+| **Mobile-First Responsiveness** | Adaptive mobile drawers, responsive tables, modals, forms, and Recharts across `320px` to `1440px+` viewports | All Roles |
+| **Export Workflows & Logistics** | Bulk produce sourcing, RFQs & counter-offers, milestone contracts, compliance certificates (Phytosanitary/APEDA), container & cold-chain tracking | Exporter, Farmer, Admin |
+| **Admin Governance Console** | User suspend/activate, global listings & orders oversight, financial analytics, dispute arbitration, system health diagnostics, broadcasts, immutable audit logs | Admin |
 
 ---
 
@@ -164,7 +156,7 @@ The primary engineering objectives accomplished in AgroConnect 360 include:
 
 AgroConnect 360 enforces strict **Role-Based Access Control (RBAC)** across four active roles. 
 
-> **Important Architectural Note:** Farmers directly cultivate and manage their own crop listings in the marketplace. There is **no separate Seller role or Seller dashboard** in the active platform architecture. Public self-registration permits only `farmer`, `user` (Buyer), and `exporter` roles. Admin accounts cannot be self-registered and must be provisioned by an existing system administrator.
+> **Important Architectural Note:** Farmers directly cultivate and manage their own produce listings, buyers purchase directly on the marketplace, and exporters handle bulk cross-border sourcing. Role-switching controls (`Switch Role`) have been removed from all dashboards, and public self-registration permits only `farmer`, `user` (Buyer), and `exporter` roles. Admin accounts cannot be registered publicly or selected during onboarding — they are provisioned server-side and restricted via `ADMIN_EMAIL` allowlist enforcement and `/admin/login`.
 
 | Role | Responsibilities | Key Implemented Features | Access & Authorization Level |
 |---|---|---|---|
@@ -273,7 +265,7 @@ sequenceDiagram
     User->>Frontend: Enter Name, Email, Password, Role
     Frontend->>Frontend: Validate email format, password length >= 8, match
     Frontend->>Backend: POST /register {name, email, password, role}
-    Backend->>Backend: Reject if role === 'admin'
+    Backend->>Backend: Reject 403 if role === 'admin' or reserved ADMIN_EMAIL
     Backend->>DB: Check if email exists
     DB-->>Backend: Email available
     Backend->>Backend: Generate salt & hash password (bcryptjs 10 rounds)
@@ -282,15 +274,15 @@ sequenceDiagram
     Backend-->>Frontend: 201 Created {success: true}
     Frontend->>User: Redirect to /login with success banner
 
-    User->>Frontend: Enter Email & Password
-    Frontend->>Backend: POST /login {email, password}
+    User->>Frontend: Enter Email & Password (/login or /admin/login)
+    Frontend->>Backend: POST /login or POST /admin/login {email, password}
     Backend->>DB: User.findOne({email})
     DB-->>Backend: User Document
-    Backend->>Backend: bcrypt.compare(password, user.password)
-    Backend->>Backend: Verify user.isActive === true
+    Backend->>Backend: bcrypt.compare(password, user.password) & check isActive
+    Backend->>Backend: On /admin/login: block regular users (403); enforce ADMIN_EMAIL allowlist
     Backend->>Backend: Generate JWT token (expiresIn: 7d)
     Backend->>DB: Update lastLogin timestamp
-    Backend-->>Frontend: 200 OK {token, user: {id, name, email, role}}
+    Backend-->>Frontend: 200 OK {token, user: {id, name, email, role, avatar}}
     Frontend->>Frontend: Store token & user in LocalStorage
     Frontend->>User: Redirect to Role Dashboard (/farmer, /exporter, /admin, /user)
 ```
@@ -433,12 +425,13 @@ Provides complete observability and audit controls over platform users, listings
 
 ```mermaid
 flowchart TD
-    Admin["System Administrator"] --> Auth["Login with Admin Credentials"]
-    Auth --> AdminGuard["protect + adminOnly Middleware Guard"]
+    Admin["Authorized System Administrator"] --> Auth["Sign in via /admin/login (POST /api/auth/admin/login)"]
+    Auth --> AllowCheck["Verify role === 'admin' & ADMIN_EMAIL Allowlist"]
+    AllowCheck --> AdminGuard["protect + adminOnly Middleware Guard"]
     AdminGuard --> AD["Admin Dashboard Overview"]
     
     AD --> M1["User Management: Activate / Deactivate Accounts"]
-    AD --> M2["Listings Management: Moderate Crop Listings with Dynamic Row Indices"]
+    AD --> M2["Listings & Orders: Moderate Crops & Orders"]
     AD --> M3["Dispute Resolution: Arbitrate Buyer-Farmer Order Conflicts"]
     AD --> M4["Financial Monitoring: Review Platform Revenue & Transaction Volumes"]
     AD --> M5["System Diagnostics: Monitor MongoDB Uptime, RAM, Node Process"]
@@ -467,16 +460,18 @@ AgroConnect 360 utilizes modern, production-grade open-source technologies selec
 | **Object Data Modeling (ODM)** | Mongoose | `^9.8.0` | Schema definitions, validation rules, indexes, and relationship population |
 | **Authentication & Tokens** | JSON Web Token (jsonwebtoken) | `^9.0.3` | Cryptographically signed, stateless authentication tokens (7-day validity) |
 | **Password Hashing** | bcryptjs | `^3.0.3` | One-way 10-round salted password hashing preventing credential leaks |
-| **Artificial Intelligence (Vision)** | Google Gemini Vision (`@google/genai`) | `^2.13.0` | Automated visual analysis of crop leaf disease photographs |
-| **Artificial Intelligence (LLM)** | Groq SDK (`groq-sdk`) | `^1.5.0` | Ultra-low latency LLaMA inference for conversational agronomic assistance |
+| **Artificial Intelligence (Vision)** | Kindwise Crop Health + Gemini (`@google/genai`) | `^2.13.0` | Automated visual analysis of crop leaf disease photographs with agronomic enrichment |
+| **Artificial Intelligence (LLM)** | Groq SDK (`groq-sdk`) | `^1.5.0` | Low-latency LLaMA inference for 12-language regional Indian agricultural & trade assistants |
 | **Machine Learning Core** | Python (scikit-learn) | `>= 1.3.0` | RandomForest regression models for dynamic agricultural price prediction |
 | **Data Science Libraries** | pandas, numpy, joblib | `>= 2.0.0` | Mandi data manipulation, feature extraction, and model serialization |
 | **Payment Gateway** | Razorpay Node.js SDK | `^2.9.8` | Order creation, payment verification, and webhook handling |
-| **Cloud Media Storage** | Cloudinary SDK | `^2.10.0` | Cloud-hosted CDN storage for crop produce photos and disease diagnosis images |
+| **Cloud Media Storage** | Cloudinary SDK | `^2.10.0` | Cloud-hosted CDN storage for crop produce photos, diagnosis leaves, and user avatars |
 | **Multipart File Uploads** | Multer | `^2.2.0` | In-memory buffer streaming for images before secure Cloudinary dispatch |
 | **Weather API** | OpenWeatherMap API | v2.5 | Hyperlocal real-time temperature, humidity, rainfall, and 5-day forecasts |
 | **Agricultural Mandi Data** | Data.gov.in / Agmarknet | Open API | Real-time APMC wholesale arrival rates, minimum, maximum, and modal prices |
-| **Email Transporter** | Nodemailer | `^9.0.3` | SMTP transport layer for system notifications and alerts |
+| **Email Transporter** | Nodemailer | `^10.1.7` | SMTP transport layer for system notifications and alerts |
+| **Testing & Quality** | Jest, Supertest, `node --test`, oxlint | `30.5` / `7.3` / `1.71` | 164 backend API/RBAC tests, 28 frontend unit tests, static linting |
+| **Containers** | Docker & Nginx | Compose v2 | Multi-stage backend + static Nginx frontend containers (`docker-compose.yml`) |
 
 ---
 
@@ -582,18 +577,30 @@ All API endpoints are prefixed with `/api` and strictly validate request headers
 ### Authentication Endpoints (`/api/auth`)
 | Method | Endpoint | Description | Access Level |
 |---|---|---|---|
-| `POST` | `/api/auth/register` | Register new user (`Farmer`, `User/Buyer`, `Exporter`) | Public |
-| `POST` | `/api/auth/login` | Authenticate with email and password, receives JWT | Public |
+| `POST` | `/api/auth/register` | Register new user (`Farmer`, `User/Buyer`, `Exporter`); blocks `admin` & reserved `ADMIN_EMAIL` (`403`) | Public |
+| `POST` | `/api/auth/login` | Authenticate user credentials & issue 7-day JWT (enforces `ADMIN_EMAIL` allowlist for admins) | Public |
+| `POST` | `/api/auth/admin/login` | Restricted Admin Portal sign-in; rejects non-admin accounts and unauthorized emails (`403`) | Admin (Authorized Only) |
 | `GET` | `/api/auth/me` | Retrieve profile of the currently authenticated user | Protected |
 
 ### User Profile & Farm Details (`/api/profile`)
 | Method | Endpoint | Description | Access Level |
 |---|---|---|---|
 | `GET` | `/api/profile/me` | Retrieve full profile details of current user | Protected |
-| `PUT` | `/api/profile/me` | Update general profile information (phone, location) | Protected |
-| `PUT` | `/api/profile/complete` | Complete initial onboarding profile and assign role | Protected |
-| `GET` | `/api/profile/farm` | Fetch farm-specific configurations (acreage, soil type) | Protected (Farmer) |
+| `PUT` | `/api/profile/me` | Update profile info (`name`, `phone`, `district`, `state`, `pincode`, `bio`, `preferredLanguage`) | Protected |
+| `PUT` | `/api/profile/complete` | Complete onboarding profile (`farmer`, `user`, `exporter`; blocks `admin` escalation with `403`) | Protected |
+| `POST` | `/api/profile/avatar` | Upload & store user profile photo (Cloudinary or validated image fallback) | Protected |
+| `DELETE` | `/api/profile/avatar` | Remove the current user profile avatar | Protected |
+| `GET` | `/api/profile/farm` | Fetch farm-specific configurations (acreage, soil type, irrigation, previous crop) | Protected (Farmer) |
 | `PUT` | `/api/profile/farm` | Update farm landholding, irrigation, and season parameters | Protected (Farmer) |
+
+### Farmer Analytics, Smart Planner & AI Assistant (`/api/farmer` & `/api/assistant`)
+| Method | Endpoint | Description | Access Level |
+|---|---|---|---|
+| `GET` | `/api/farmer/analytics` | Fetch farmer crop, order, and revenue analytics | Protected (Farmer) |
+| `GET` | `/api/farmer/notifications` | Fetch farmer alerts and unread counters | Protected (Farmer) |
+| `POST` | `/api/farmer/smart-farm-plan` | Generate validated AI seasonal farm plan & revenue projections | Protected (Farmer) |
+| `GET` | `/api/farmer/smart-farm-plans` | Retrieve saved Smart Farm Plans | Protected (Farmer) |
+| `POST` | `/api/assistant/chat` | Conversational AI assistant with 12-language Indian regional script support | Protected |
 
 ### Crop Management (`/api/crops`)
 | Method | Endpoint | Description | Access Level |
@@ -697,7 +704,7 @@ AgroConnect 360 enforces defense-in-depth principles across the application life
 
 1. **Cryptographic Password Storage:** Passwords are never stored in plaintext. Passwords must be at least 8 characters long and are hashed using `bcryptjs` with 10 salt rounds before persisting to MongoDB.
 2. **Stateless JWT Authorization:** API routes extract bearer tokens from the HTTP `Authorization` header (`Bearer <token>`). Tokens are signed using `process.env.JWT_SECRET` and contain minimal payload data (`userId`, `role`).
-3. **Role Authorization Guards:** Sensitive administrative operations require both authentication (`protect`) and role verification (`adminOnly`). If `req.user.role !== 'admin'`, the API immediately terminates with `403 Forbidden`.
+3. **Role Authorization & Restricted Admin Portal:** Sensitive administrative operations require authentication (`protect`) and `adminOnly` verification (`req.user.role === 'admin'` AND matching `ADMIN_EMAIL` allowlist when configured), terminating unauthorized requests with `403 Forbidden`. Public self-registration (`/register`), reserved admin emails, `/select-role`, `/api/profile/complete`, and regular user logins on `/admin/login` (`POST /api/auth/admin/login`) cannot grant or enter admin access.
 4. **Server-Enforced Payment Amounts:** When creating a Razorpay order, the transaction amount is calculated strictly from database crop records (`crop.price * quantity`). The frontend client cannot dictate or tamper with prices.
 5. **Constant-Time Cryptographic Comparison:** Payment signatures are verified using `crypto.timingSafeEqual(Buffer.from(computed), Buffer.from(received))` to prevent timing attacks against cryptographic signature verification.
 6. **No Secret Leakage:** `RAZORPAY_KEY_SECRET`, `JWT_SECRET`, and MongoDB connection strings exist exclusively on the server. The frontend client is provided only with public keys (`RAZORPAY_KEY_ID`).
@@ -742,11 +749,24 @@ cp .env.example .env
 
 Open `backend/.env` in your text editor and fill in your connection details (see [Environment Variables Reference](#13-environment-variables-reference)).
 
+To provision the restricted Admin account defined by `ADMIN_EMAIL` and `ADMIN_PASSWORD` in MongoDB:
+```bash
+npm run seed:admin
+```
+
 Start the backend development server:
 ```bash
 npm run dev
 ```
 *The backend server will initialize on `http://localhost:5000` with nodemon auto-reload.*
+
+#### Optional: Run with Docker Compose
+Ensure `backend/.env` is configured, then build and launch both containers from the project root:
+```bash
+docker compose up --build
+```
+- Backend API: `http://localhost:5000` (health check `/api/health`)
+- Frontend UI (Nginx): `http://localhost:8080`
 
 ---
 
@@ -800,27 +820,33 @@ python predict_dynamic.py --state Karnataka --district Kolar --market Bangarpet 
 
 ### Step 5: Verify Application Health
 1. Open your browser and navigate to `http://localhost:5173`.
-2. Register a new account as a **Farmer** (`/register`).
-3. Sign in (`/login`) with your registered email and password to access the Farmer Dashboard.
-4. Verify backend health by checking `http://localhost:5000/api/admin/system/health`.
+2. Register a Farmer, Buyer, or Exporter account (`/register`) and sign in (`/login`).
+3. Authorized administrators can sign in at the restricted Admin Portal (`/admin/login`) after running `npm run seed:admin` — public users and self-registration are blocked.
+4. Verify backend liveness at `http://localhost:5000/api/health` (and readiness at `/api/ready`).
 
 ---
 
 ## 13. Environment Variables Reference
 
-Create a `.env` file in the `backend/` directory using these verified configuration keys:
+Create a `.env` file in the `backend/` directory using [backend/.env.example](backend/.env.example):
 
 | Environment Variable | Description | Required? | Default / Example Value |
 |---|---|---|---|
 | `PORT` | Local port for Express API server | Required | `5000` |
-| `NODE_ENV` | Runtime environment mode | Optional | `development` |
-| `MONGO_URI` | MongoDB Atlas or local connection connection string | **Required** | `mongodb+srv://<user>:<pwd>@cluster.mongodb.net/agroconnect` |
-| `JWT_SECRET` | 256-bit secret string used to sign JSON Web Tokens | **Required** | `your_super_secret_jwt_key_2026` |
+| `NODE_ENV` | Runtime environment mode (`development` or `production`) | Optional | `development` |
+| `MONGO_URI` | MongoDB Atlas or local connection string | **Required** | `mongodb+srv://<user>:<pwd>@cluster.mongodb.net` |
+| `JWT_SECRET` | Cryptographic secret string used to sign JSON Web Tokens | **Required** | `your_64_byte_random_hex_secret` |
+| `ADMIN_EMAIL` | Authorized administrator email allowlist (comma-separated for multiple) | Recommended | `admin@example.com` |
+| `ADMIN_PASSWORD` | Initial password (min 8 chars) used by `npm run seed:admin` & bootstrap | Recommended | `change_this_strong_password` |
+| `ADMIN_NAME` | Display name for the bootstrapped administrator | Optional | `System Administrator` |
+| `CORS_ORIGIN` | Allowed production frontend origin(s), comma-separated | Production | `https://agroconnect-360.vercel.app` |
 | `CLOUDINARY_CLOUD_NAME`| Cloudinary account name for media uploads | **Required** | `your_cloudinary_cloud_name` |
 | `CLOUDINARY_API_KEY` | Cloudinary public API key | **Required** | `your_cloudinary_api_key` |
 | `CLOUDINARY_API_SECRET`| Cloudinary private API secret | **Required** | `your_cloudinary_api_secret` |
-| `GEMINI_API_KEY` | Google AI Studio API key for Gemini Vision disease diagnosis | **Required** | `AIzaSy...` |
-| `GROQ_API_KEY` | Groq API Key for agricultural chat assistant | Optional | `gsk_...` |
+| `KINDWISE_API_KEY` | Kindwise Crop Health primary disease recognition key | Optional | `your_kindwise_api_key` |
+| `KINDWISE_BASE_URL` | Kindwise Crop Health API endpoint URL | Optional | `https://crop.kindwise.com/api/v1` |
+| `GEMINI_API_KEY` | Google AI Studio API key for Gemini Vision diagnosis & enrichment | **Required** | `AIzaSy...` |
+| `GROQ_API_KEY` | Groq API key for multilingual AI chat & Smart Farm Planner | Optional | `gsk_...` |
 | `OPENWEATHER_API_KEY` | OpenWeatherMap API key for weather data and advisories | **Required** | `your_openweather_api_key` |
 | `DATA_GOV_API_KEY` | Data.gov.in API key for APMC Mandi price records | Optional | `your_datagov_api_key` |
 | `DATA_GOV_RESOURCE_ID` | Dataset resource identifier on Data.gov.in | Optional | `9ef84268-d588-465a-a308-a864a43d0070` |
@@ -938,38 +964,68 @@ AgroConnect-360/
 │   │   ├── Subscription.js        # Recurring farm-box subscription schema
 │   │   └── User.js                # User profiles, salted password hashes, roles
 │   ├── routes/                    # Express REST route definitions (/api/*)
+│   ├── scripts/
+│   │   └── seedAdmin.js           # Authorized Admin provisioner (`npm run seed:admin`)
 │   ├── services/
 │   │   ├── dynamicPredictionService.js # Python ML model invocation bridge
-│   │   ├── geminiService.js       # Google Gemini Vision disease analysis
-│   │   ├── historicalMandiService.js   # Data.gov.in mandi dataset fetcher
+│   │   ├── emailService.js        # Nodemailer SMTP email dispatch
+│   │   ├── geminiService.js       # Kindwise + Gemini Vision disease diagnosis
+│   │   ├── historicalMandiService.js   # Data.gov.in historical mandi fetcher
+│   │   ├── mandiCatalogService.js # Hybrid catalog queries & fallback cache
+│   │   ├── mandiCatalogSyncService.js  # Catalog synchronization scheduler
 │   │   └── mandiService.js        # Live mandi data parsing service
+│   ├── tests/                     # Jest + Supertest suites (164 passing tests)
+│   │   ├── assistantLanguages.test.js
+│   │   ├── auth.test.js
+│   │   ├── cropOwnership.test.js
+│   │   ├── health.test.js
+│   │   ├── modulesValidation.test.js
+│   │   ├── payment.test.js
+│   │   ├── priceCatalog.test.js
+│   │   └── setup.js
+│   ├── utils/
+│   │   ├── adminAuth.js           # Authorized Admin email allowlist & bootstrap helper
+│   │   ├── catalogNormalizer.js   # State/district/market canonical normalization
+│   │   ├── indianLanguages.js     # 12 Indian regional AI language directives
+│   │   ├── *MandiCatalog.js       # State-level verified APMC catalogs (28 states + Delhi)
+│   │   └── indiaData.js / kaggleCatalog.json / escapeRegex.js
+│   ├── Dockerfile
+│   ├── app.js                     # Express application factory (used by server & Jest)
 │   ├── package.json
-│   └── server.js                  # Main Express application entry point
+│   └── server.js                  # HTTP server entry point with graceful shutdown
 │
 ├── frontend/
 │   ├── public/                    # Static favicon and public assets
 │   ├── src/
-│   │   ├── components/            # Reusable components (Navbar, ProtectedRoute)
+│   │   ├── components/            # Navbar, ProtectedRoute, ProfilePhotoUploader, UserAvatarBadge, AssistantLanguageSelect, RazorpayCheckout
 │   │   ├── config/                # API URL configuration (api.js)
 │   │   ├── dashboards/
-│   │   │   ├── admin/             # Admin management, listings, audits, users
-│   │   │   ├── exporter/          # Exporter sourcing, RFQs, logistics, compliance
-│   │   │   ├── farmer/            # Farmer crops, diagnosis, prices, farm plans
-│   │   │   └── user/              # Buyer marketplace, cart, wishlist, orders
-│   │   ├── layouts/               # Role-specific sidebar and topbar shells
-│   │   ├── pages/                 # Public pages (Home, Login, Register, MarketTrends)
+│   │   │   ├── admin/             # Admin management, listings, audits, users, finance, disputes
+│   │   │   ├── exporter/          # Exporter sourcing, RFQs, logistics, compliance, AI assistant
+│   │   │   ├── farmer/            # Farmer overview, crops, diagnosis, income, prices, 162-item Buy Inputs, AI assistant
+│   │   │   └── user/              # Light-theme Buyer marketplace, cart, wishlist, alerts, orders
+│   │   ├── data/
+│   │   │   └── farmInputsCatalog.js # 162 farm input products across 14 categories
+│   │   ├── layouts/               # Responsive role-specific sidebar and mobile drawer shells
+│   │   ├── pages/                 # Public & auth pages (Home, Login, AdminLogin, Register, RoleSelection, MarketTrends)
+│   │   ├── styles/                # Shared design system styles (ds.js)
+│   │   ├── utils/                 # Chart builders, form validation, dashboard helpers, profile utils, regional languages
 │   │   ├── App.jsx                # React Router v7 routes and route protection
 │   │   └── main.jsx               # React DOM bootstrap entry point
+│   ├── tests/                     # Node native unit test suites (28 passing tests)
+│   ├── Dockerfile
 │   ├── index.html
+│   ├── nginx.conf
 │   ├── package.json
-│   ├── vercel.json                # Vercel SPA rewrite rule (fixes React Router 404 on refresh)
+│   ├── vercel.json                # Vercel SPA rewrite rule
 │   └── vite.config.js             # Vite configuration with React plugin
 │
-├── images/                        # Verified application interface screenshots
+├── images/                        # Architecture diagrams & UI screenshots
 │   ├── Admin dashboard.png
 │   ├── Admin profile.png
 │   ├── Browse the items in byuer dashbaord.png
 │   ├── Buyer dashboard.png
+│   ├── Buyer marketplace pipeline diagram.jpg
 │   ├── Exporter dashboard.png
 │   ├── Farmer dashboard.png
 │   ├── FX and markets in exporter dashboard.png
@@ -977,6 +1033,7 @@ AgroConnect-360/
 │   ├── Login and Register page.png
 │   ├── Main Dashboards.png
 │   ├── Price prediction in farmer dashboard.png
+│   ├── Price prediction pipeline diagram.jpg
 │   ├── Razerpay integration.png
 │   └── Reports and pdfs downloads.png
 │
@@ -989,6 +1046,7 @@ AgroConnect-360/
 │   ├── requirements.txt           # Python dependencies (scikit-learn, pandas, numpy)
 │   └── README.md
 │
+├── docker-compose.yml             # Local full-stack container orchestration
 ├── .gitignore
 ├── LICENSE                        # MIT Open-Source License
 └── README.md                      # Comprehensive Project Documentation
@@ -1014,65 +1072,39 @@ The following real screenshots illustrate the user experience across all stakeho
 | **Administrator Operations Console**<br>Global listings moderation with sequential row numbering | ![Admin Listings Management](images/Admin%20dashboard.png) |
 | **Admin System Profile & Governance**<br>Audit logging, security settings, user management | ![Admin Profile & Governance](images/Admin%20profile.png) |
 | **Razorpay Payment Checkout**<br>Integrated online payment modal supporting UPI, Cards & NetBanking | ![Razorpay Online Payment Checkout](images/Razerpay%20integration.png) |
+| **Price Prediction Pipeline Architecture**<br>APMC dataset normalization, dynamic training, low-to-high charting | ![Price Prediction Pipeline Architecture](images/Price%20prediction%20pipeline%20diagram.jpg) |
+| **Buyer Marketplace Pipeline Architecture**<br>Direct discovery, cart, stock locking & Razorpay checkout flow | ![Buyer Marketplace Pipeline Architecture](images/Buyer%20marketplace%20pipeline%20diagram.jpg) |
 | **PDF Reporting & Export Documentation**<br>Downloadable trade receipts and agronomic summaries | ![Reports & PDF Downloads](images/Reports%20and%20pdfs%20downloads.png) |
 
 ---
 
 ## 17. Testing and Verification
 
-All core modules have been systematically verified using automated test suites, syntax checkers, and production bundle compilers:
+All core backend and frontend subsystems are covered by automated test suites, static linting, and production bundling:
 
-### 1. Automated Authentication & Authorization Test Suite
-An automated end-to-end authentication test suite (`test_auth.js`) was executed against the active backend server and live MongoDB Atlas instance:
-
+### 1. Backend Jest & Supertest Suite (`cd backend && npm test`)
 ```text
-====================================================
-AGROCONNECT 360 - AUTHENTICATION VERIFICATION SUITE
-====================================================
-[PASS] Test 1.1: Registration with valid details (Farmer role)
-[PASS] Test 1.2: Registration with valid details (Exporter role)
-[PASS] Test 1.3: Registration with valid details (Buyer/User role)
-[PASS] Test 2: Duplicate email registration rejected (HTTP 400)
-[PASS] Test 3.1: Invalid email format rejected (HTTP 400)
-[PASS] Test 3.2: Short password (<8 characters) rejected (HTTP 400)
-[PASS] Test 3.3: Mismatched passwords rejected (HTTP 400)
-[PASS] Test 4: Passwords are encrypted as bcrypt hashes in MongoDB (not plaintext)
-[PASS] Test 5.1: Login with incorrect password returns 401 Unauthorized
-[PASS] Test 5.2: Login with non-existent email returns 401 Unauthorized
-[PASS] Test 5.3: Login with correct credentials returns 200 OK and JWT token
-[PASS] Test 6: JWT token generated correctly and unlocks protected /api/auth/me route
-[PASS] Test 7: Role dashboard redirection mapping verified (Farmer, Exporter, User/Buyer)
-[PASS] Test 8: Public registration as Admin rejected with 403 Forbidden
-====================================================
-TEST RESULTS: 14 / 14 PASSED (100% Success Rate)
-====================================================
+Test Suites: 7 passed, 7 total
+Tests:       164 passed, 164 total
 ```
+Verified test suites in [backend/tests/](backend/tests/):
+- `auth.test.js` — Registration, Login, `/api/auth/admin/login`, `ADMIN_EMAIL` allowlist enforcement, blocked admin/reserved-email registration, JWT verification, and RBAC (`401`/`403`)
+- `modulesValidation.test.js` — Profile & `completeProfile` admin escalation block, MyFarm, Farmer dashboard stats (`listed`/`growing`/`ready`), avatar upload, crop & diagnosis inputs, Smart Farm Planner 6–8 month harvest validation, export forms, and Admin broadcast RBAC
+- `priceCatalog.test.js` — State/district/market catalog deduplication and normalization across 28 Indian states + Delhi
+- `assistantLanguages.test.js` — Multilingual native-script enforcement across Indian regional languages
+- `payment.test.js` — Server-side Razorpay order integrity, HMAC signature checks, and webhook idempotency
+- `cropOwnership.test.js` — Strict farmer ownership enforcement on crop CRUD operations
+- `health.test.js` — `/api/health` liveness & `/api/ready` readiness checks
 
-### 2. Backend Syntax Integrity Check
-All 71 JavaScript backend files were verified using the Node.js syntax checker:
-```bash
-node --check server.js
-# Scanned all controllers, routes, models, and services
-# Result: 0 syntax errors across 71 files
-```
-
-### 3. Frontend Production Build Verification
-The React frontend was compiled using Vite's production bundler:
+### 2. Frontend Unit Tests, Lint & Build
 ```bash
 cd frontend
-npm run build
+node --test tests/*.test.mjs   # 8 / 8 suites, 28 / 28 tests passed
+npm run lint                    # oxlint: 0 errors across 112 files (77 warnings)
+npm run build                   # vite v8.3.5: 2446 modules transformed, built in 951ms
 ```
-**Compilation Output:**
-```text
-vite v8.1.5 building client environment for production...
-transforming... 2433 modules transformed.
-rendering chunks...
-computing gzip size...
-dist/index.html                     0.45 kB │ gzip:   0.29 kB
-dist/assets/index-DWG4TgMe.css      0.90 kB │ gzip:   0.51 kB
-dist/assets/index-DI1HaC6R.js   1,720.91 kB │ gzip: 411.90 kB
-built in 830ms with 0 errors.
-```
+Verified frontend unit suites in [frontend/tests/](frontend/tests/):
+- `farmerDashboardUtils.test.mjs`, `farmAnalyticsCharts.test.mjs`, `incomeCharts.test.mjs`, `forecastChart.test.mjs`, `farmInputsCatalog.test.mjs`, `formValidation.test.mjs`, `profileUtils.test.mjs`, and `regionalLanguages.test.mjs`.
 
 ---
 
@@ -1087,7 +1119,7 @@ built in 830ms with 0 errors.
 ### Future Development Roadmap
 * [ ] **IoT Farm Telemetry:** Direct ingestion of soil moisture, NPK sensor levels, and ambient canopy humidity via ESP32 / LoRaWAN microcontrollers.
 * [ ] **Satellite Multispectral Scouting:** Integration with Sentinel-2 satellite imagery for automated NDVI (Normalized Difference Vegetation Index) crop vigor mapping.
-* [ ] **Vernacular Voice Interaction:** Multilingual AI voice assistants supporting Hindi, Kannada, Telugu, Tamil, and Marathi using Whisper and localized speech synthesis.
+* [ ] **Vernacular Voice Interface (STT/TTS):** Adding speech-to-text and spoken audio output on top of the existing 12-language regional text AI assistants.
 * [ ] **Blockchain Provenance Tracking:** Hyperledger / EVM-based smart contracts for farm-to-table batch traceability in certified organic and export-grade crops.
 * [ ] **Native Mobile Application:** Cross-platform React Native / Flutter mobile application featuring offline data caching for remote farming regions with low connectivity.
 
