@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AreaChart,
   Area,
@@ -12,6 +12,7 @@ import { Bot, BarChart3, TrendingUp, TrendingDown, ArrowRight, AlertTriangle, Cl
 import { DS } from "../../styles/ds";
 import { API_URL } from "../../config/api";
 import { validateFields, focusFirstInvalidField } from "../../utils/formValidation";
+import { FORECAST_SORT_OPTIONS, prepareForecastChart } from "../../utils/forecastChart";
 
 const API_BASE = `${API_URL}/api`;
 
@@ -30,6 +31,7 @@ export default function PricePrediction() {
   const [market, setMarket] = useState("Bangarpet");
   const [commodity, setCommodity] = useState("Tomato");
   const [forecastDays, setForecastDays] = useState(7);
+  const [chartSortOrder, setChartSortOrder] = useState("low-to-high");
 
   // Result & UI states
   const [prediction, setPrediction] = useState(null);
@@ -205,6 +207,11 @@ export default function PricePrediction() {
     handlePredict();
   }, []);
 
+  const chart = useMemo(
+    () => prepareForecastChart(prediction?.forecast, chartSortOrder),
+    [prediction, chartSortOrder]
+  );
+
   return (
     <>
       <style>{DS + `
@@ -217,6 +224,12 @@ export default function PricePrediction() {
         .trend-rising{background:rgba(34,197,94,0.15);color:#15803d;border:1px solid rgba(34,197,94,0.3);}
         .trend-falling{background:rgba(239,68,68,0.15);color:#dc2626;border:1px solid rgba(239,68,68,0.3);}
         .trend-stable{background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;}
+        .pp-chart-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px;}
+        .pp-chart-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+        .pp-sort-group{display:inline-flex;align-items:center;gap:4px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:4px;flex-wrap:wrap;}
+        .pp-sort-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:8px;border:1px solid transparent;background:transparent;color:#475569;font-size:12px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:all 0.15s;white-space:nowrap;}
+        .pp-sort-btn:hover{color:#0f172a;background:#f1f5f9;}
+        .pp-sort-btn.active{background:#ffffff;color:#15803d;border-color:#bbf7d0;box-shadow:0 1px 3px rgba(15,23,42,0.06);}
       `}</style>
 
       <div className="pg-head">
@@ -343,17 +356,41 @@ export default function PricePrediction() {
 
           {/* Chart Card */}
           <div className="card" style={{ marginBottom: 24 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+            <div className="pp-chart-head">
               <div>
                 <div className="card-title"><BarChart3 size={15} strokeWidth={1.75} style={{ marginRight: 6, color: "#16a34a", verticalAlign: "middle" }} />{prediction.commodity || commodity} Price Forecast ({forecastDays} Days)</div>
-                <div className="card-sub">Predicted price progression for {prediction.district || district}, {prediction.state || state}</div>
+                <div className="card-sub">
+                  Predicted price progression for {prediction.district || district}, {prediction.state || state}
+                  {chart.minPrice !== null && (
+                    <> · Low ₹{chart.minPrice.toLocaleString("en-IN")} – High ₹{chart.maxPrice.toLocaleString("en-IN")}</>
+                  )}
+                </div>
               </div>
-              <span className="trend-pill trend-rising" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Sparkles size={12} /> ML Powered</span>
+              <div className="pp-chart-controls">
+                <div className="pp-sort-group" role="group" aria-label="Forecast chart order">
+                  {FORECAST_SORT_OPTIONS.map((opt) => {
+                    const Icon = opt.value === "low-to-high" ? TrendingUp : opt.value === "high-to-low" ? TrendingDown : Clock;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        className={`pp-sort-btn${chartSortOrder === opt.value ? " active" : ""}`}
+                        aria-pressed={chartSortOrder === opt.value}
+                        onClick={() => setChartSortOrder(opt.value)}
+                      >
+                        <Icon size={13} />
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <span className="trend-pill trend-rising" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Sparkles size={12} /> ML Powered</span>
+              </div>
             </div>
 
             <div style={{ width: "100%", height: 320 }}>
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={prediction.forecast || []} margin={{ top: 10, right: 30, left: 10, bottom: 0 }}>
+                <AreaChart data={chart.data} margin={{ top: 10, right: 24, left: 6, bottom: 0 }}>
                   <defs>
                     <linearGradient id="priceGradient" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#22c55e" stopOpacity={0.4} />
@@ -362,12 +399,20 @@ export default function PricePrediction() {
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                   <XAxis dataKey="date" stroke="var(--text2)" fontSize={12} tickLine={false} />
-                  <YAxis stroke="var(--text2)" fontSize={12} tickLine={false} unit=" ₹" />
+                  <YAxis
+                    stroke="var(--text2)"
+                    fontSize={12}
+                    tickLine={false}
+                    width={72}
+                    domain={chart.domain}
+                    tickFormatter={(val) => `${Math.round(val).toLocaleString("en-IN")} ₹`}
+                  />
                   <Tooltip
                     contentStyle={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 10, color: "#0f172a", boxShadow: "0 4px 12px rgba(15,23,42,0.08)" }}
+                    labelFormatter={(label) => `Date: ${label}`}
                     formatter={(val) => [`₹${Number(val).toLocaleString("en-IN")}`, "Predicted Price"]}
                   />
-                  <Area type="monotone" dataKey="predictedPrice" stroke="#22c55e" strokeWidth={3} fillOpacity={1} fill="url(#priceGradient)" />
+                  <Area type="monotone" dataKey="predictedPrice" baseValue={chart.domain[0]} stroke="#22c55e" strokeWidth={3} fillOpacity={1} fill="url(#priceGradient)" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
