@@ -27,6 +27,8 @@ const tamilNaduMandiCatalog = require("./tamilNaduMandiCatalog");
 const telanganaMandiCatalog = require("./telanganaMandiCatalog");
 const tripuraMandiCatalog = require("./tripuraMandiCatalog");
 const uttarPradeshMandiCatalog = require("./uttarPradeshMandiCatalog");
+const uttarakhandMandiCatalog = require("./uttarakhandMandiCatalog");
+const westBengalMandiCatalog = require("./westBengalMandiCatalog");
 
 const {
   AP_DISTRICT_ALIASES,
@@ -58,6 +60,8 @@ const { TAMIL_NADU_DISTRICT_ALIASES } = tamilNaduMandiCatalog;
 const { TELANGANA_DISTRICT_ALIASES } = telanganaMandiCatalog;
 const { TRIPURA_DISTRICT_ALIASES } = tripuraMandiCatalog;
 const { UTTAR_PRADESH_DISTRICT_ALIASES } = uttarPradeshMandiCatalog;
+const { UTTARAKHAND_DISTRICT_ALIASES } = uttarakhandMandiCatalog;
+const { WEST_BENGAL_DISTRICT_ALIASES } = westBengalMandiCatalog;
 
 const STATE_CATALOG_ADAPTERS = {
   "Andhra Pradesh": {
@@ -357,6 +361,28 @@ const STATE_CATALOG_ADAPTERS = {
     getDataGovDistricts: uttarPradeshMandiCatalog.getUttarPradeshDataGovDistricts,
     getDataGovMarket: uttarPradeshMandiCatalog.getUttarPradeshDataGovMarket,
   },
+  "Uttarakhand": {
+    isIgnoredMarket: uttarakhandMandiCatalog.isIgnoredUttarakhandMarket,
+    canonicalizeMarket: uttarakhandMandiCatalog.canonicalizeUttarakhandMarket,
+    resolveOwnerDistrict: uttarakhandMandiCatalog.resolveUttarakhandOwnerDistrict,
+    belongsToDistrict: uttarakhandMandiCatalog.belongsToUttarakhandDistrict,
+    getMarketsForDistrict: uttarakhandMandiCatalog.getUttarakhandMarketsForDistrict,
+    getMarketAliases: uttarakhandMandiCatalog.getUttarakhandMarketAliases,
+    getQueryDistrictsForMarket: uttarakhandMandiCatalog.getUttarakhandQueryDistrictsForMarket,
+    getDataGovDistricts: uttarakhandMandiCatalog.getUttarakhandDataGovDistricts,
+    getDataGovMarket: uttarakhandMandiCatalog.getUttarakhandDataGovMarket,
+  },
+  "West Bengal": {
+    isIgnoredMarket: westBengalMandiCatalog.isIgnoredWestBengalMarket,
+    canonicalizeMarket: westBengalMandiCatalog.canonicalizeWestBengalMarket,
+    resolveOwnerDistrict: westBengalMandiCatalog.resolveWestBengalOwnerDistrict,
+    belongsToDistrict: westBengalMandiCatalog.belongsToWestBengalDistrict,
+    getMarketsForDistrict: westBengalMandiCatalog.getWestBengalMarketsForDistrict,
+    getMarketAliases: westBengalMandiCatalog.getWestBengalMarketAliases,
+    getQueryDistrictsForMarket: westBengalMandiCatalog.getWestBengalQueryDistrictsForMarket,
+    getDataGovDistricts: westBengalMandiCatalog.getWestBengalDataGovDistricts,
+    getDataGovMarket: westBengalMandiCatalog.getWestBengalDataGovMarket,
+  },
 };
 
 const cleanLabel = (value) => {
@@ -447,6 +473,7 @@ const STATE_ALIAS_GROUPS = {
   "Tamil Nadu": ["Tamil Nadu", "Tamilnadu"],
   "Telangana": ["Telangana", "Telengana"],
   "Uttarakhand": ["Uttarakhand", "Uttaranchal", "Uttrakhand"],
+  "West Bengal": ["West Bengal", "West Bangal"],
 };
 
 const STATE_BY_KEY = new Map();
@@ -507,6 +534,7 @@ const getStateAliases = (rawState) => {
 const DATAGOV_STATE_EXACT = {
   "Chhattisgarh": "Chattisgarh",
   "Delhi": "NCT of Delhi",
+  "Uttarakhand": "Uttrakhand",
 };
 
 const getDataGovStateQueries = (rawState) => {
@@ -561,13 +589,8 @@ const SCOPED_DISTRICT_ALIASES = {
   "Telangana": TELANGANA_DISTRICT_ALIASES,
   "Tripura": TRIPURA_DISTRICT_ALIASES,
   "Uttar Pradesh": UTTAR_PRADESH_DISTRICT_ALIASES,
-  "West Bengal": {
-    "Cooch Behar": ["Cooch Behar", "Coochbehar", "Koch Bihar"],
-    "Darjeeling": ["Darjeeling", "Darjiling"],
-    "North 24 Parganas": ["North 24 Parganas", "North Twenty Four Parganas", "24 Parganas North"],
-    "Purulia": ["Purulia", "Puruliya"],
-    "South 24 Parganas": ["South 24 Parganas", "South Twenty Four Parganas", "24 Parganas South"],
-  },
+  "Uttarakhand": UTTARAKHAND_DISTRICT_ALIASES,
+  "West Bengal": WEST_BENGAL_DISTRICT_ALIASES,
 };
 
 const DISTRICT_KEY_TO_CANONICAL = new Map();

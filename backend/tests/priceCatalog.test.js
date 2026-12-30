@@ -2825,6 +2825,270 @@ describe("Catalog normalization & region removal helpers", () => {
     expect(kaggleMarketsClean(KAGGLE_CATALOG, "Uttar Pradesh", "Moradabad")).toEqual(["Moradabad"]);
     expect(kaggleMarketsClean(KAGGLE_CATALOG, "Uttar Pradesh", "Kaushambi")).toEqual(["Ajuha", "Bharwari", "Manjhanpur"]);
   });
+
+  test("Uttarakhand catalog cleans 13 districts, Data.gov.in Uttrakhand variants, APMCs, and Kaggle/CSV data", () => {
+    const { POPULAR_DISTRICTS } = require("../utils/indiaData");
+    const {
+      canonicalizeState,
+      canonicalizeMarket,
+      belongsToStateDistrict,
+      dedupeDistricts,
+      dedupeMarkets,
+      getDataGovStateQueries,
+      getDataGovDistrictQueries,
+      getDataGovMarketQuery,
+      kaggleDistrictsClean,
+      kaggleMarketsClean,
+    } = require("../utils/catalogNormalizer");
+
+    expect(canonicalizeState("Uttrakhand")).toBe("Uttarakhand");
+    expect(canonicalizeState("Uttaranchal")).toBe("Uttarakhand");
+    expect(getDataGovStateQueries("Uttarakhand")).toEqual(["Uttrakhand", "Uttarakhand"]);
+
+    const ukDists = dedupeDistricts("Uttarakhand", [
+      ...(POPULAR_DISTRICTS["Uttarakhand"] || []),
+      "Chamoli (Gopeshwar)",
+      "Dehradoon",
+      "Hardwar",
+      "Nanital",
+      "Garhwal (Pauri)",
+      "Pauri",
+      "Tehri",
+      "UdhamSinghNagar",
+      "Udhamsinghnagar",
+      "U.S. Nagar",
+      "Uttar Kashi",
+    ]);
+    expect(ukDists).toEqual([
+      "Almora",
+      "Bageshwar",
+      "Chamoli",
+      "Champawat",
+      "Dehradun",
+      "Haridwar",
+      "Nainital",
+      "Pauri Garhwal",
+      "Pithoragarh",
+      "Rudraprayag",
+      "Tehri Garhwal",
+      "Udham Singh Nagar",
+      "Uttarkashi",
+    ]);
+
+    expect(canonicalizeMarket("Uttarakhand", "Chamoli", "Chamoli APMC")).toBe("Chamoli");
+    expect(canonicalizeMarket("Uttarakhand", "Dehradun", "Dehradoon APMC")).toBe("Dehradun");
+    expect(canonicalizeMarket("Uttarakhand", "Dehradun", "Vikashnagar")).toBe("Vikasnagar");
+    expect(canonicalizeMarket("Uttarakhand", "Haridwar", "Bhagwanpur(Naveen Mandi Sthal) APMC")).toBe(
+      "Bhagwanpur (Naveen Mandi Sthal)"
+    );
+    expect(canonicalizeMarket("Uttarakhand", "Haridwar", "Lakshar APMC")).toBe("Laksar");
+    expect(canonicalizeMarket("Uttarakhand", "Haridwar", "Manglore")).toBe("Manglaur");
+    expect(canonicalizeMarket("Uttarakhand", "Pauri Garhwal", "Kotadwara APMC")).toBe("Kotdwar");
+    expect(canonicalizeMarket("Uttarakhand", "Udham Singh Nagar", "Jaspur(UC) APMC")).toBe("Jaspur");
+    expect(canonicalizeMarket("Uttarakhand", "Udham Singh Nagar", "Khateema APMC")).toBe("Khatima");
+    expect(canonicalizeMarket("Uttarakhand", "Udham Singh Nagar", "Kicchha APMC")).toBe("Kichha");
+
+    expect(canonicalizeMarket("Uttarakhand", "Almora", "Almora")).toBe("");
+    expect(canonicalizeMarket("Uttarakhand", "Nainital", "Nanital")).toBe("");
+    expect(canonicalizeMarket("Uttarakhand", "Pauri Garhwal", "Garhwal (Pauri)")).toBe("");
+    expect(canonicalizeMarket("Uttarakhand", "Udham Singh Nagar", "Udham Singh Nagar")).toBe("");
+
+    expect(dedupeMarkets("Uttarakhand", "Haridwar", ["Roorkee", "Lakshar", "Manglore", "Haridwar Union"])).toEqual([
+      "Haridwar Union",
+      "Laksar",
+      "Manglaur",
+      "Roorkee",
+    ]);
+    expect(belongsToStateDistrict("Uttarakhand", "Nainital", "Jaspur")).toBe(false);
+    expect(belongsToStateDistrict("Uttarakhand", "Udham Singh Nagar", "Jaspur(UC)")).toBe(true);
+
+    expect(getDataGovDistrictQueries("Uttarakhand", "Chamoli")).toEqual(["Chamoli (Gopeshwar)", "Chamoli"]);
+    expect(getDataGovDistrictQueries("Uttarakhand", "Dehradun")).toEqual(["Dehradoon", "Dehradun"]);
+    expect(getDataGovDistrictQueries("Uttarakhand", "Nainital")).toEqual(["Nanital", "Nainital"]);
+    expect(getDataGovDistrictQueries("Uttarakhand", "Pauri Garhwal")).toEqual([
+      "Garhwal (Pauri)",
+      "Pauri Garhwal",
+      "Pauri",
+    ]);
+    expect(getDataGovDistrictQueries("Uttarakhand", "Udham Singh Nagar")).toEqual([
+      "UdhamSinghNagar",
+      "Udhamsinghnagar",
+      "Udham Singh Nagar",
+    ]);
+    expect(getDataGovMarketQuery("Uttarakhand", "Pauri Garhwal", "Kotdwar")).toBe("Kotadwara");
+    expect(getDataGovMarketQuery("Uttarakhand", "Udham Singh Nagar", "Jaspur")).toBe("Jaspur(UC)");
+    expect(getDataGovMarketQuery("Uttarakhand", "Udham Singh Nagar", "Khatima")).toBe("Khateema");
+
+    expect(kaggleDistrictsClean(KAGGLE_CATALOG, "Uttarakhand")).toEqual(["Champawat"]);
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "Uttarakhand", "Champawat")).toEqual(["Tanakpur"]);
+  });
+
+  test("West Bengal: 23 official districts, Sounth 24 Parganas & Burdwan/Medinipur aliases, split mandis, and genuine Birbhum/Nadia/Purulia vs Puruliya placeholder", () => {
+    const { POPULAR_DISTRICTS } = require("../utils/indiaData");
+    const {
+      canonicalizeState,
+      canonicalizeDistrict,
+      resolveStateOwnerDistrict,
+      canonicalizeMarket,
+      belongsToStateDistrict,
+      dedupeDistricts,
+      dedupeMarkets,
+      getDataGovStateQueries,
+      getDataGovDistrictQueries,
+      getDataGovMarketQuery,
+      kaggleDistrictsClean,
+      kaggleMarketsClean,
+    } = require("../utils/catalogNormalizer");
+
+    expect(canonicalizeState("West Bangal")).toBe("West Bengal");
+    expect(getDataGovStateQueries("West Bengal")).toEqual(["West Bengal"]);
+
+    const wbDists = dedupeDistricts("West Bengal", [
+      ...(POPULAR_DISTRICTS["West Bengal"] || []),
+      "Coochbehar",
+      "Koch Bihar",
+      "South Dinajpur",
+      "Darjiling",
+      "Hugli",
+      "Hoogly",
+      "Haora",
+      "Calcutta",
+      "Maldah",
+      "North Twenty Four Parganas",
+      "24 Parganas North",
+      "Medinipur(W)",
+      "West Midnapore",
+      "Burdwan",
+      "Bardhaman",
+      "Medinipur(E)",
+      "East Midnapore",
+      "Puruliya",
+      "Sounth 24 Parganas",
+      "South Twenty Four Parganas",
+      "24 Parganas South",
+      "North Dinajpur",
+    ]);
+    expect(wbDists).toEqual([
+      "Alipurduar",
+      "Bankura",
+      "Birbhum",
+      "Cooch Behar",
+      "Dakshin Dinajpur",
+      "Darjeeling",
+      "Hooghly",
+      "Howrah",
+      "Jalpaiguri",
+      "Jhargram",
+      "Kalimpong",
+      "Kolkata",
+      "Malda",
+      "Murshidabad",
+      "Nadia",
+      "North 24 Parganas",
+      "Paschim Bardhaman",
+      "Paschim Medinipur",
+      "Purba Bardhaman",
+      "Purba Medinipur",
+      "Purulia",
+      "South 24 Parganas",
+      "Uttar Dinajpur",
+    ]);
+
+    expect(canonicalizeDistrict("West Bengal", "Sounth 24 Parganas")).toBe("South 24 Parganas");
+    expect(canonicalizeDistrict("West Bengal", "Medinipur(E)")).toBe("Purba Medinipur");
+    expect(canonicalizeDistrict("West Bengal", "Medinipur(W)")).toBe("Paschim Medinipur");
+    expect(canonicalizeDistrict("West Bengal", "Burdwan")).toBe("Purba Bardhaman");
+    expect(canonicalizeDistrict("West Bengal", "Puruliya")).toBe("Purulia");
+
+    // Cross-district ownership & trailing-tab repair
+    expect(resolveStateOwnerDistrict("West Bengal", "North 24 Parganas", "Diamond Harbour\t")).toBe(
+      "South 24 Parganas"
+    );
+    expect(canonicalizeMarket("West Bengal", "South 24 Parganas", "Diamond Harbour\t")).toBe(
+      "Diamond Harbour (South 24-Pgs)"
+    );
+    expect(resolveStateOwnerDistrict("West Bengal", "Burdwan", "Guskara")).toBe("Purba Bardhaman");
+    expect(canonicalizeMarket("West Bengal", "Purba Bardhaman", "Guskara")).toBe("Guskara");
+    expect(canonicalizeMarket("West Bengal", "Cooch Behar", "Toofanganj APMC")).toBe("Tufanganj");
+    expect(canonicalizeMarket("West Bengal", "Purba Medinipur", "Egra/contai APMC")).toBe("Egra / Contai");
+    expect(canonicalizeMarket("West Bengal", "Paschim Medinipur", "Garbeta(Medinipur) APMC")).toBe(
+      "Garbeta (Medinipur)"
+    );
+    expect(canonicalizeMarket("West Bengal", "South 24 Parganas", "Baruipur(Canning) APMC")).toBe(
+      "Baruipur (Canning)"
+    );
+    expect(canonicalizeMarket("West Bengal", "Bankura", "Indus(Bankura Sadar) APMC")).toBe(
+      "Indus (Bankura Sadar)"
+    );
+
+    // Genuine same-named reporting APMCs vs synthetic placeholders
+    expect(canonicalizeMarket("West Bengal", "Alipurduar", "Alipurduar APMC")).toBe("Alipurduar");
+    expect(canonicalizeMarket("West Bengal", "Birbhum", "Birbhum APMC")).toBe("Birbhum");
+    expect(canonicalizeMarket("West Bengal", "Cooch Behar", "Coochbehar")).toBe("Cooch Behar");
+    expect(canonicalizeMarket("West Bengal", "Darjeeling", "Darjeeling APMC")).toBe("Darjeeling");
+    expect(canonicalizeMarket("West Bengal", "Jhargram", "Jhargram APMC")).toBe("Jhargram");
+    expect(canonicalizeMarket("West Bengal", "Kalimpong", "Kalimpong APMC")).toBe("Kalimpong");
+    expect(canonicalizeMarket("West Bengal", "Nadia", "Nadia APMC")).toBe("Nadia");
+    expect(canonicalizeMarket("West Bengal", "Purba Bardhaman", "Burdwan APMC")).toBe("Burdwan");
+    expect(canonicalizeMarket("West Bengal", "Purulia", "Purulia APMC")).toBe("Purulia");
+
+    expect(canonicalizeMarket("West Bengal", "Bankura", "Bankura")).toBe("");
+    expect(canonicalizeMarket("West Bengal", "Hooghly", "Hooghly")).toBe("");
+    expect(canonicalizeMarket("West Bengal", "Howrah", "Howrah")).toBe("");
+    expect(canonicalizeMarket("West Bengal", "Jalpaiguri", "Jalpaiguri")).toBe("");
+    expect(canonicalizeMarket("West Bengal", "Kolkata", "Kolkata")).toBe("");
+    expect(canonicalizeMarket("West Bengal", "Murshidabad", "Murshidabad")).toBe("");
+    expect(canonicalizeMarket("West Bengal", "North 24 Parganas", "North 24 Parganas")).toBe("");
+    expect(canonicalizeMarket("West Bengal", "Paschim Bardhaman", "Paschim Bardhaman")).toBe("");
+    expect(canonicalizeMarket("West Bengal", "Paschim Medinipur", "Medinipur(W)")).toBe("");
+    expect(canonicalizeMarket("West Bengal", "Purba Bardhaman", "Purba Bardhaman")).toBe("");
+    expect(canonicalizeMarket("West Bengal", "Purba Medinipur", "Medinipur(E)")).toBe("");
+    expect(canonicalizeMarket("West Bengal", "Purulia", "Puruliya")).toBe("");
+    expect(canonicalizeMarket("West Bengal", "South 24 Parganas", "Sounth 24 Parganas")).toBe("");
+
+    expect(
+      dedupeMarkets("West Bengal", "Purba Bardhaman", ["Burdwan APMC", "Guskara", "Katwa APMC", "Purba Bardhaman"])
+    ).toEqual(["Burdwan", "Guskara", "Katwa"]);
+    expect(belongsToStateDistrict("West Bengal", "North 24 Parganas", "Diamond Harbour\t")).toBe(false);
+    expect(belongsToStateDistrict("West Bengal", "South 24 Parganas", "Diamond Harbour\t")).toBe(true);
+    expect(belongsToStateDistrict("West Bengal", "Paschim Bardhaman", "Guskara")).toBe(false);
+    expect(belongsToStateDistrict("West Bengal", "Purba Bardhaman", "Guskara")).toBe(true);
+
+    expect(getDataGovDistrictQueries("West Bengal", "Cooch Behar")).toEqual(["Coochbehar", "Cooch Behar"]);
+    expect(getDataGovDistrictQueries("West Bengal", "Paschim Medinipur")).toEqual([
+      "Medinipur(W)",
+      "Paschim Medinipur",
+      "Medinipur",
+    ]);
+    expect(getDataGovDistrictQueries("West Bengal", "Purba Medinipur")).toEqual([
+      "Medinipur(E)",
+      "Purba Medinipur",
+      "Medinipur",
+    ]);
+    expect(getDataGovDistrictQueries("West Bengal", "Purba Bardhaman")).toEqual(["Purba Bardhaman", "Burdwan"]);
+    expect(getDataGovDistrictQueries("West Bengal", "Purulia")).toEqual(["Puruliya", "Purulia"]);
+    expect(getDataGovDistrictQueries("West Bengal", "South 24 Parganas")).toEqual([
+      "Sounth 24 Parganas",
+      "South 24 Parganas",
+    ]);
+    expect(getDataGovMarketQuery("West Bengal", "Cooch Behar", "Cooch Behar")).toBe("Coochbehar");
+    expect(getDataGovMarketQuery("West Bengal", "Cooch Behar", "Tufanganj")).toBe("Toofanganj");
+    expect(getDataGovMarketQuery("West Bengal", "South 24 Parganas", "Diamond Harbour (South 24-Pgs)")).toBe(
+      "Diamond Harbour(South 24-pgs)"
+    );
+
+    expect(kaggleDistrictsClean(KAGGLE_CATALOG, "West Bengal").length).toBe(13);
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "West Bengal", "Bankura")).toEqual([
+      "Bankura Sadar",
+      "Bishnupur (Bankura)",
+      "Indus (Bankura Sadar)",
+      "Khatra",
+    ]);
+    expect(kaggleMarketsClean(KAGGLE_CATALOG, "West Bengal", "Howrah")).toEqual([
+      "Ramkrishanpur (Howrah)",
+      "Uluberia",
+    ]);
+  });
 });
 
 describe("Price Catalog & Options HTTP endpoints", () => {
@@ -4397,5 +4661,153 @@ describe("Price Catalog & Options HTTP endpoints", () => {
       .set("Authorization", "Bearer token");
     expect(optMktRes.status).toBe(200);
     expect(optMktRes.body.markets).toEqual(["Jafarganj"]);
+  });
+
+  test("GET /api/prices/catalog/* and options/* for Uttarakhand resolve 13 districts, variants, and placeholders", async () => {
+    MandiCatalog.distinct = jest.fn().mockResolvedValue([
+      "Chamoli (Gopeshwar)",
+      "Champawat",
+      "Dehradoon",
+      "Garhwal (Pauri)",
+      "Haridwar",
+      "Nanital",
+      "UdhamSinghNagar",
+    ]);
+
+    const distRes = await request(app)
+      .get("/api/prices/catalog/districts?state=Uttarakhand")
+      .set("Authorization", "Bearer token");
+
+    expect(distRes.status).toBe(200);
+    expect(distRes.body.districts).toEqual([
+      "Almora",
+      "Bageshwar",
+      "Chamoli",
+      "Champawat",
+      "Dehradun",
+      "Haridwar",
+      "Nainital",
+      "Pauri Garhwal",
+      "Pithoragarh",
+      "Rudraprayag",
+      "Tehri Garhwal",
+      "Udham Singh Nagar",
+      "Uttarkashi",
+    ]);
+
+    MandiCatalog.distinct = jest
+      .fn()
+      .mockResolvedValueOnce(["Garhwal (Pauri)", "Kotadwara", "Kotdwar"])
+      .mockResolvedValueOnce(["Udham Singh Nagar", "Jaspur(UC)", "Khateema", "Kicchha", "Rudrapur"])
+      .mockResolvedValueOnce(["Dehradoon", "Rishikesh", "Vikashnagar"]);
+
+    const pauRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Uttarakhand&district=Pauri%20Garhwal")
+      .set("Authorization", "Bearer token");
+    expect(pauRes.status).toBe(200);
+    expect(pauRes.body.markets).toEqual(["Kotdwar"]);
+
+    const usnRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Uttarakhand&district=Udham%20Singh%20Nagar")
+      .set("Authorization", "Bearer token");
+    expect(usnRes.status).toBe(200);
+    expect(usnRes.body.markets).toEqual([
+      "Bazpur",
+      "Gadarpur",
+      "Jaspur",
+      "Kashipur",
+      "Khatima",
+      "Kichha",
+      "Nanakmatta",
+      "Rudrapur",
+      "Sitarganj",
+    ]);
+
+    const ddnRes = await request(app)
+      .get("/api/prices/catalog/markets?state=Uttarakhand&district=Dehradun")
+      .set("Authorization", "Bearer token");
+    expect(ddnRes.status).toBe(200);
+    expect(ddnRes.body.markets).toEqual(["Chakrata", "Dehradun", "Rishikesh", "Vikasnagar"]);
+
+    MarketPrice.distinct = jest.fn().mockResolvedValueOnce(["Champawat", "Tanakpur"]);
+    const optMktRes = await request(app)
+      .get("/api/prices/options/markets?state=Uttarakhand&district=Champawat")
+      .set("Authorization", "Bearer token");
+    expect(optMktRes.status).toBe(200);
+    expect(optMktRes.body.markets).toEqual(["Tanakpur"]);
+  });
+
+  test("GET /api/prices/catalog/* and options/* for West Bengal resolve 23 districts, cross-district splits, and placeholders", async () => {
+    MandiCatalog.distinct = jest.fn().mockResolvedValue([
+      "Burdwan",
+      "Coochbehar",
+      "Medinipur(E)",
+      "Medinipur(W)",
+      "North 24 Parganas",
+      "Puruliya",
+      "Sounth 24 Parganas",
+    ]);
+
+    const distRes = await request(app)
+      .get("/api/prices/catalog/districts?state=West%20Bengal")
+      .set("Authorization", "Bearer token");
+
+    expect(distRes.status).toBe(200);
+    expect(distRes.body.districts).toEqual([
+      "Alipurduar",
+      "Bankura",
+      "Birbhum",
+      "Cooch Behar",
+      "Dakshin Dinajpur",
+      "Darjeeling",
+      "Hooghly",
+      "Howrah",
+      "Jalpaiguri",
+      "Jhargram",
+      "Kalimpong",
+      "Kolkata",
+      "Malda",
+      "Murshidabad",
+      "Nadia",
+      "North 24 Parganas",
+      "Paschim Bardhaman",
+      "Paschim Medinipur",
+      "Purba Bardhaman",
+      "Purba Medinipur",
+      "Purulia",
+      "South 24 Parganas",
+      "Uttar Dinajpur",
+    ]);
+
+    MandiCatalog.distinct = jest
+      .fn()
+      .mockResolvedValueOnce(["North 24 Parganas", "Diamond Harbour\t", "Barasat", "Habra"])
+      .mockResolvedValueOnce(["Sounth 24 Parganas", "Diamond Harbour\t", "Baruipur(Canning)"])
+      .mockResolvedValueOnce(["Purba Bardhaman", "Burdwan", "Guskara", "Katwa"]);
+
+    const n24Res = await request(app)
+      .get("/api/prices/catalog/markets?state=West%20Bengal&district=North%2024%20Parganas")
+      .set("Authorization", "Bearer token");
+    expect(n24Res.status).toBe(200);
+    expect(n24Res.body.markets).toEqual(["Barasat", "Habra"]);
+
+    const s24Res = await request(app)
+      .get("/api/prices/catalog/markets?state=West%20Bengal&district=South%2024%20Parganas")
+      .set("Authorization", "Bearer token");
+    expect(s24Res.status).toBe(200);
+    expect(s24Res.body.markets).toEqual(["Baruipur (Canning)", "Diamond Harbour (South 24-Pgs)"]);
+
+    const pbdRes = await request(app)
+      .get("/api/prices/catalog/markets?state=West%20Bengal&district=Purba%20Bardhaman")
+      .set("Authorization", "Bearer token");
+    expect(pbdRes.status).toBe(200);
+    expect(pbdRes.body.markets).toEqual(["Burdwan", "Guskara", "Kalna", "Katwa", "Memari"]);
+
+    MarketPrice.distinct = jest.fn().mockResolvedValueOnce(["Puruliya", "Purulia", "Kasipur"]);
+    const optMktRes = await request(app)
+      .get("/api/prices/options/markets?state=West%20Bengal&district=Purulia")
+      .set("Authorization", "Bearer token");
+    expect(optMktRes.status).toBe(200);
+    expect(optMktRes.body.markets).toEqual(["Kasipur", "Purulia"]);
   });
 });
