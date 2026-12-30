@@ -83,7 +83,7 @@ export default function Register() {
 
   const handleRoleSelect = (r) => {
     if (r.id === "admin") {
-      setAdminNotice("Admin accounts cannot be self-registered. They must be provisioned through an authorized system administrator.");
+      setAdminNotice("Admin accounts cannot be self-registered. Regular users are not permitted to register or sign in to the Admin Portal.");
       return;
     }
     setAdminNotice("");

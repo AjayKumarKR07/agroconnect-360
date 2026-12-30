@@ -18,9 +18,9 @@ export default function ProtectedRoute({ children, allowedRole }) {
     user = null;
   }
 
-  // Not logged in → go to login
+  // Not logged in → go to restricted admin login or standard login
   if (!token || !user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={allowedRole === "admin" ? "/admin/login" : "/login"} replace />;
   }
 
   // No role yet → complete profile

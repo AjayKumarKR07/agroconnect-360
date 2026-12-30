@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const { isAuthorizedAdminEmail } = require("../utils/adminAuth");
 
 const protect = async (req, res, next) => {
   try {
@@ -49,7 +50,7 @@ const protect = async (req, res, next) => {
 // Requires protect to run first (req.user set)
 // ==========================================
 const adminOnly = (req, res, next) => {
-  if (!req.user || req.user.role !== "admin") {
+  if (!req.user || req.user.role !== "admin" || !isAuthorizedAdminEmail(req.user.email)) {
     return res.status(403).json({
       success: false,
       message: "Admin access required",

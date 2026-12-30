@@ -1,6 +1,38 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const { isAuthorizedAdminEmail, isConfiguredAdminEmail } = require("../utils/adminAuth");
+
+function buildAuthUserResponse(user) {
+  return {
+    id: user._id,
+    email: user.email,
+    name: user.name,
+    phone: user.phone || "",
+    district: user.district || "",
+    state: user.state || "",
+    location: user.location || "",
+    pincode: user.pincode || "",
+    bio: user.bio || "",
+    preferredLanguage: user.preferredLanguage || "auto",
+    avatar: user.avatar || "",
+    role: user.role,
+    profileCompleted: user.profileCompleted,
+  };
+}
+
+function signAuthToken(user) {
+  return jwt.sign(
+    {
+      userId: user._id,
+      role: user.role,
+    },
+    process.env.JWT_SECRET,
+    {
+      expiresIn: "7d",
+    }
+  );
+}
 
 // ==========================================
 // REGISTER (Simple & Secure)
@@ -47,10 +79,10 @@ const register = async (req, res) => {
 
     // Role validation: Do NOT allow public users to register as Admin
     const roleLower = String(role).trim().toLowerCase();
-    if (roleLower === "admin") {
+    if (roleLower === "admin" || isConfiguredAdminEmail(email)) {
       return res.status(403).json({
         success: false,
-        message: "Admin registration is not permitted. Admin accounts must be authorized by an administrator.",
+        message: "Admin registration is not permitted. Public users cannot register or claim administrator accounts.",
       });
     }
 
@@ -156,47 +188,99 @@ const login = async (req, res) => {
       });
     }
 
+    // Enforce authorized admin allowlist for admin accounts
+    if (user.role === "admin" && !isAuthorizedAdminEmail(user.email)) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied. Admin portal access is restricted to authorized administrators.",
+      });
+    }
+
     // Update lastLogin timestamp
     user.lastLogin = new Date();
     await user.save();
 
-    // Generate JWT token
-    const token = jwt.sign(
-      {
-        userId: user._id,
-        role: user.role,
-      },
-      process.env.JWT_SECRET,
-      {
-        expiresIn: "7d",
-      }
-    );
+    const token = signAuthToken(user);
 
     return res.status(200).json({
       success: true,
       message: "Login successful.",
       token,
-      user: {
-        id: user._id,
-        email: user.email,
-        name: user.name,
-        phone: user.phone || "",
-        district: user.district || "",
-        state: user.state || "",
-        location: user.location || "",
-        pincode: user.pincode || "",
-        bio: user.bio || "",
-        preferredLanguage: user.preferredLanguage || "auto",
-        avatar: user.avatar || "",
-        role: user.role,
-        profileCompleted: user.profileCompleted,
-      },
+      user: buildAuthUserResponse(user),
     });
   } catch (error) {
     console.error("Login error:", error);
     return res.status(500).json({
       success: false,
       message: "Unable to sign in. Please try again later.",
+    });
+  }
+};
+
+// ==========================================
+// ADMIN PORTAL LOGIN (Strictly Restricted)
+// POST /api/auth/admin/login
+// ==========================================
+const adminLogin = async (req, res) => {
+  try {
+    let { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "Administrator email and password are required.",
+      });
+    }
+
+    email = email.trim().toLowerCase();
+
+    const user = await User.findOne({ email });
+    if (!user || !user.password) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid administrator credentials.",
+      });
+    }
+
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid administrator credentials.",
+      });
+    }
+
+    // Strictly block regular users (farmer/user/exporter) and non-authorized accounts
+    if (user.role !== "admin" || !isAuthorizedAdminEmail(user.email)) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied. Regular users are not permitted to log in to the Admin Portal.",
+      });
+    }
+
+    if (!user.isActive) {
+      return res.status(403).json({
+        success: false,
+        message: "This administrator account has been deactivated.",
+      });
+    }
+
+    user.lastLogin = new Date();
+    await user.save();
+
+    const token = signAuthToken(user);
+
+    return res.status(200).json({
+      success: true,
+      message: "Admin authentication successful.",
+      token,
+      user: buildAuthUserResponse(user),
+    });
+  } catch (error) {
+    console.error("Admin login error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to complete admin sign in. Please try again later.",
     });
   }
 };
@@ -215,21 +299,7 @@ const getMe = async (req, res) => {
     }
     return res.status(200).json({
       success: true,
-      user: {
-        id: user._id,
-        email: user.email,
-        name: user.name,
-        phone: user.phone || "",
-        district: user.district || "",
-        state: user.state || "",
-        location: user.location || "",
-        pincode: user.pincode || "",
-        bio: user.bio || "",
-        preferredLanguage: user.preferredLanguage || "auto",
-        avatar: user.avatar || "",
-        role: user.role,
-        profileCompleted: user.profileCompleted,
-      },
+      user: buildAuthUserResponse(user),
     });
   } catch (error) {
     console.error("GetMe error:", error);
@@ -243,5 +313,6 @@ const getMe = async (req, res) => {
 module.exports = {
   register,
   login,
+  adminLogin,
   getMe,
 };

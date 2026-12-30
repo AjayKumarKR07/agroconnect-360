@@ -12,6 +12,7 @@ dotenv.config();
 
 // Import local modules AFTER dotenv is loaded
 const connectDB = require("./config/db");
+const { ensureAuthorizedAdmin } = require("./utils/adminAuth");
 const paymentRoutes = require("./routes/paymentRoutes");  // must be before express.json()
 const authRoutes = require("./routes/authRoutes");
 const profileRoutes = require("./routes/profileRoutes");
@@ -66,7 +67,16 @@ const subscriptionRoutes = require(
 );
 
 
-// Connect to MongoDB
+// Connect to MongoDB and ensure authorized admin account is initialized when configured
+mongoose.connection.once("open", () => {
+  ensureAuthorizedAdmin({ syncPassword: false, enforceExclusive: false })
+    .then((res) => {
+      if (res && !res.skipped) {
+        console.log(`Authorized admin ready: ${res.email}`);
+      }
+    })
+    .catch((err) => console.error("Admin bootstrap error:", err.message));
+});
 connectDB();
 
 const app = express();

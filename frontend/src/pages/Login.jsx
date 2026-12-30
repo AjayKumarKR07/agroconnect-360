@@ -596,6 +596,12 @@ export default function Login() {
                 Register here
               </Link>
             </div>
+            <div className="auth-footer" style={{ marginTop: 10, fontSize: 12.5 }}>
+              System Administrator?{" "}
+              <Link to="/admin/login" id="login-to-admin-portal-link" style={{ color: "#4f46e5" }}>
+                Admin Portal Sign In
+              </Link>
+            </div>
           </div>
         </div>
       </div>

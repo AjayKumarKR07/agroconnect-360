@@ -3,6 +3,7 @@ const rateLimit = require("express-rate-limit");
 const {
   register,
   login,
+  adminLogin,
   getMe,
 } = require("../controllers/authController");
 const { protect } = require("../middleware/authMiddleware");
@@ -38,6 +39,7 @@ const registerLimiter = rateLimit({
 // ── Public routes ─────────────────────────────────────────────────────────────
 router.post("/register", registerLimiter, register);
 router.post("/login",    loginLimiter,    login);
+router.post("/admin/login", loginLimiter, adminLogin);
 
 // ── Protected routes ──────────────────────────────────────────────────────────
 router.get("/me", protect, getMe);

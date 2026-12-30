@@ -42,7 +42,8 @@ const ROLES = [
     glow: "rgba(220,38,38,0.12)",
     border: "#fca5a5",
     label: "Admin",
-    desc: "Manage the complete AgroConnect 360 platform — users, listings, orders and system settings.",
+    disabled: true,
+    desc: "System management (restricted — authorized administrators only).",
     features: ["User Management", "Platform Analytics", "Moderate Listings", "System Settings"],
   },
 ];
@@ -94,6 +95,10 @@ export default function RoleSelection() {
   };
 
   const handleRoleSelect = (roleId) => {
+    if (roleId === "admin") {
+      setError("Admin access cannot be self-selected or requested. Authorized administrators must sign in via the Admin Portal.");
+      return;
+    }
     setSelectedRole(roleId);
     setError("");
 
@@ -352,18 +357,24 @@ export default function RoleSelection() {
               )}
 
               <div className="rs-grid">
-                {ROLES.map(({ id, Icon, label, color, desc, features }) => {
+                {ROLES.map(({ id, Icon, label, color, desc, features, disabled }) => {
                   const isCurrent = savedUser.role === id;
                   return (
                     <div
                       key={id}
                       id={`role-${id}`}
                       className={`rs-card ${selectedRole === id ? "selected" : ""}`}
+                      style={disabled ? { opacity: 0.65, cursor: "not-allowed" } : undefined}
                       onClick={() => !loading && handleRoleSelect(id)}
                     >
                       <div className="rs-card-top">
                         <span className="rs-card-emoji" style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 46, height: 46, borderRadius: 12, background: color + "15" }}><Icon size={24} strokeWidth={1.75} color={color} /></span>
                         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          {disabled && (
+                            <span style={{ fontSize: 10, fontWeight: 700, padding: "3px 8px", borderRadius: 6, background: "#fef2f2", color: "#dc2626", border: "1px solid #fecaca", textTransform: "uppercase" }}>
+                              Restricted
+                            </span>
+                          )}
                           {isCurrent && (
                             <span style={{ fontSize: 10, fontWeight: 700, padding: "3px 8px", borderRadius: 6, background: "#dcfce7", color: "#15803d", border: "1px solid #bbf7d0", textTransform: "uppercase" }}>
                               Active Role
@@ -381,7 +392,7 @@ export default function RoleSelection() {
                           <div key={f} className="rs-card-feature">{f}</div>
                         ))}
                       </div>
-                      {!isNewUser && !isCurrent && (
+                      {!isNewUser && !isCurrent && !disabled && (
                         <div style={{ marginTop: 14, paddingTop: 10, borderTop: "1px solid #f1f5f9", fontSize: 12, color: color, fontWeight: 700, display: "flex", alignItems: "center", gap: 4 }}>
                           <span>Switch to {label} →</span>
                         </div>

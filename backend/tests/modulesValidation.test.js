@@ -20,6 +20,7 @@ jest.mock("mongoose", () => {
 });
 jest.mock("../models/User");
 jest.mock("../models/Crop");
+jest.mock("../models/Order");
 jest.mock("../models/Diagnosis");
 jest.mock("../models/ComplianceDoc");
 jest.mock("../models/ExportContract");
@@ -107,6 +108,16 @@ describe("Profile & MyFarm module", () => {
     expect(resUpdate.status).toBe(400);
   });
 
+  test("403 — blocks privilege escalation to admin on PUT /api/profile/complete", async () => {
+    setAuth("farmer");
+    const res = await request(app)
+      .put("/api/profile/complete")
+      .set("Authorization", "Bearer token")
+      .send({ name: "Test Farmer", role: "admin" });
+    expect(res.status).toBe(403);
+    expect(res.body.success).toBe(false);
+  });
+
   test("400 / 200 — MyFarm rejects blank farmName or non-positive farmArea and saves valid data", async () => {
     setAuth("farmer");
 
@@ -129,6 +140,38 @@ describe("Profile & MyFarm module", () => {
     expect(okRes.status).toBe(200);
     expect(okRes.body.success).toBe(true);
     expect(okRes.body.farm.farmName).toBe("Green Valley");
+  });
+
+  test("200 — farmer dashboard-stats counts listed crops in activeCrops and returns listedCrops", async () => {
+    setAuth("farmer");
+    const Order = require("../models/Order");
+    Crop.countDocuments = jest
+      .fn()
+      .mockResolvedValueOnce(4) // totalCrops
+      .mockResolvedValueOnce(4) // activeCrops (growing/ready/listed)
+      .mockResolvedValueOnce(4); // listedCrops
+    Order.countDocuments = jest.fn().mockResolvedValue(1);
+    Order.find = jest.fn().mockImplementation(() => ({
+      populate: jest.fn().mockReturnThis(),
+      sort: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockResolvedValue([]),
+      lean: jest.fn().mockResolvedValue([]),
+      then: (resolve) => resolve([]),
+    }));
+
+    const res = await request(app)
+      .get("/api/orders/farmer/dashboard-stats")
+      .set("Authorization", "Bearer token");
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.stats.totalCrops).toBe(4);
+    expect(res.body.stats.activeCrops).toBe(4);
+    expect(res.body.stats.listedCrops).toBe(4);
+    expect(Crop.countDocuments).toHaveBeenCalledWith({
+      farmer: "aaaaaaaaaaaaaaaaaaaaaaaa",
+      status: { $in: ["growing", "ready", "listed"] },
+    });
   });
 
   test("400 / 200 — validates PIN code and persists bio & preferredLanguage on profile update", async () => {

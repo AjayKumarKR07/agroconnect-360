@@ -46,11 +46,11 @@ export default function AdminLayout() {
     };
   }, []);
 
-  const handleLogout = () => {
+  const handleLogout = useCallback(() => {
     localStorage.removeItem("agroconnect_token");
     localStorage.removeItem("agroconnect_user");
-    navigate("/login", { replace: true });
-  };
+    navigate("/admin/login", { replace: true });
+  }, [navigate]);
 
   const nav = [
     { icon: LayoutDashboard, name: "Overview",       path: "/admin/dashboard" },
@@ -62,19 +62,26 @@ export default function AdminLayout() {
     { icon: User,            name: "Profile",        path: "/admin/profile" },
   ];
 
-  // ── Poll unread notification count every 30s ───────────────────────────
+  // ── Poll unread notification count every 30s & enforce live backend admin session ──
   const fetchUnreadCount = useCallback(async () => {
-    if (!token) return;
+    if (!token) {
+      handleLogout();
+      return;
+    }
     try {
       const r = await fetch(`${API_URL}/api/admin/notifications/unread-count`, {
         headers: { Authorization: `Bearer ${token}` },
       });
+      if (r.status === 401 || r.status === 403) {
+        handleLogout();
+        return;
+      }
       const d = await r.json();
       if (d.success) setUnreadCount(d.count || 0);
     } catch {
       // Silent fail
     }
-  }, [token]);
+  }, [token, handleLogout]);
 
   useEffect(() => {
     fetchUnreadCount();

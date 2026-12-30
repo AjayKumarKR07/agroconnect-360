@@ -103,8 +103,16 @@ const completeProfile = async (req, res) => {
       });
     }
 
-    const allowedRoles = ["farmer", "user", "exporter", "admin"];
-    if (!allowedRoles.includes(role)) {
+    const normalizedRole = String(role).trim().toLowerCase();
+    if (normalizedRole === "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Admin role cannot be self-assigned through profile setup.",
+      });
+    }
+
+    const allowedRoles = ["farmer", "user", "exporter"];
+    if (!allowedRoles.includes(normalizedRole)) {
       return res.status(400).json({
         success: false,
         message: "Invalid user role",
@@ -129,7 +137,7 @@ const completeProfile = async (req, res) => {
     user.district = finalDistrict;
     user.state = finalState;
     user.location = finalLocation;
-    user.role = role;
+    user.role = user.role === "admin" ? "admin" : normalizedRole;
     if (opt.clean.pincode !== undefined) user.pincode = opt.clean.pincode;
     if (opt.clean.bio !== undefined) user.bio = opt.clean.bio;
     if (opt.clean.preferredLanguage !== undefined) user.preferredLanguage = opt.clean.preferredLanguage;

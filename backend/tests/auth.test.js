@@ -121,6 +121,26 @@ describe("POST /api/auth/register", () => {
     expect(User.create).not.toHaveBeenCalled();
   });
 
+  test("403 — reserved ADMIN_EMAIL registration blocked even as farmer", async () => {
+    const prevAdminEmail = process.env.ADMIN_EMAIL;
+    process.env.ADMIN_EMAIL = "authorized-admin@test.com";
+    try {
+      const res = await request(app).post("/api/auth/register").send({
+        name: "Pretender",
+        email: "authorized-admin@test.com",
+        password: "password123",
+        role: "farmer",
+      });
+
+      expect(res.status).toBe(403);
+      expect(res.body.success).toBe(false);
+      expect(User.create).not.toHaveBeenCalled();
+    } finally {
+      if (prevAdminEmail === undefined) delete process.env.ADMIN_EMAIL;
+      else process.env.ADMIN_EMAIL = prevAdminEmail;
+    }
+  });
+
   test("400 — invalid role rejected", async () => {
     const res = await request(app).post("/api/auth/register").send({
       name: "Bad Actor",
@@ -263,6 +283,100 @@ describe("POST /api/auth/login", () => {
 
     expect(res.status).toBe(400);
     expect(res.body.success).toBe(false);
+  });
+});
+
+// ════════════════════════════════════════════════════════════════════════════
+// RESTRICTED ADMIN PORTAL AUTH TESTS
+// ════════════════════════════════════════════════════════════════════════════
+describe("POST /api/auth/admin/login & allowlist restrictions", () => {
+  const prevAdminEmail = process.env.ADMIN_EMAIL;
+
+  afterEach(() => {
+    if (prevAdminEmail === undefined) delete process.env.ADMIN_EMAIL;
+    else process.env.ADMIN_EMAIL = prevAdminEmail;
+  });
+
+  test("200 — authorized admin signs into /api/auth/admin/login", async () => {
+    process.env.ADMIN_EMAIL = "1hk23is006@hkbk.com";
+    User.findOne = jest.fn().mockResolvedValue(
+      mockUser({ email: "1hk23is006@hkbk.com", role: "admin" })
+    );
+    bcrypt.compare = jest.fn().mockResolvedValue(true);
+
+    const res = await request(app).post("/api/auth/admin/login").send({
+      email: "1hk23is006@hkbk.com",
+      password: "valid-password",
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.user.role).toBe("admin");
+    expect(res.body.token).toBe("mock.jwt.token");
+  });
+
+  test("403 — regular farmer/buyer/exporter blocked from /api/auth/admin/login", async () => {
+    process.env.ADMIN_EMAIL = "1hk23is006@hkbk.com";
+    User.findOne = jest.fn().mockResolvedValue(
+      mockUser({ email: "farmer@test.com", role: "farmer" })
+    );
+    bcrypt.compare = jest.fn().mockResolvedValue(true);
+
+    const res = await request(app).post("/api/auth/admin/login").send({
+      email: "farmer@test.com",
+      password: "password123",
+    });
+
+    expect(res.status).toBe(403);
+    expect(res.body.success).toBe(false);
+    expect(res.body.token).toBeUndefined();
+  });
+
+  test("403 — unauthorized admin account blocked when ADMIN_EMAIL allowlist is active", async () => {
+    process.env.ADMIN_EMAIL = "1hk23is006@hkbk.com";
+    User.findOne = jest.fn().mockResolvedValue(
+      mockUser({ email: "other-admin@test.com", role: "admin" })
+    );
+    bcrypt.compare = jest.fn().mockResolvedValue(true);
+
+    const resAdmin = await request(app).post("/api/auth/admin/login").send({
+      email: "other-admin@test.com",
+      password: "password123",
+    });
+    expect(resAdmin.status).toBe(403);
+
+    const resRegularLogin = await request(app).post("/api/auth/login").send({
+      email: "other-admin@test.com",
+      password: "password123",
+    });
+    expect(resRegularLogin.status).toBe(403);
+  });
+
+  test("401 — invalid password rejected on /api/auth/admin/login", async () => {
+    User.findOne = jest.fn().mockResolvedValue(
+      mockUser({ email: "1hk23is006@hkbk.com", role: "admin" })
+    );
+    bcrypt.compare = jest.fn().mockResolvedValue(false);
+
+    const res = await request(app).post("/api/auth/admin/login").send({
+      email: "1hk23is006@hkbk.com",
+      password: "wrong",
+    });
+    expect(res.status).toBe(401);
+  });
+
+  test("403 — adminOnly middleware blocks non-allowlisted admin email", async () => {
+    process.env.ADMIN_EMAIL = "1hk23is006@hkbk.com";
+    jwt.verify = jest.fn().mockReturnValue({ userId: "a2", role: "admin" });
+    User.findById = jest.fn().mockResolvedValue(
+      mockUser({ _id: "a2", email: "other-admin@test.com", role: "admin" })
+    );
+
+    const res = await request(app)
+      .get("/api/admin/stats")
+      .set("Authorization", "Bearer valid.token");
+
+    expect(res.status).toBe(403);
   });
 });
 

@@ -9,6 +9,7 @@ import {
 // Public pages
 import Home from "./pages/Home";
 import Login from "./pages/Login";
+import AdminLogin from "./pages/AdminLogin";
 import Register from "./pages/Register";
 import CompleteProfile from "./pages/CompleteProfile";
 import RoleSelection from "./pages/RoleSelection";
@@ -104,6 +105,16 @@ export default function App() {
         <Route
           path="/login"
           element={<Login />}
+        />
+
+        <Route
+          path="/admin/login"
+          element={<AdminLogin />}
+        />
+
+        <Route
+          path="/admin/register"
+          element={<Navigate to="/admin/login" replace />}
         />
 
         <Route
