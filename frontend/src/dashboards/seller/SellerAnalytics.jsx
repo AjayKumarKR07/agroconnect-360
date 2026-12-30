@@ -1,6 +1,19 @@
 import { useEffect, useState } from "react";
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  Cell,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+} from "recharts";
 import { API_URL } from "../../config/api";
 import { DS } from "../../styles/ds";
+import { CROP_REVENUE_COLORS, formatRupeeCompact } from "../../utils/farmAnalyticsCharts";
 import { 
   CalendarDays, 
   Tag, 
@@ -14,6 +27,15 @@ import {
   Award, 
   Folder 
 } from "lucide-react";
+
+const SA_TOOLTIP_STYLE = {
+  background: "#ffffff",
+  border: "1px solid #e2e8f0",
+  borderRadius: 10,
+  color: "#0f172a",
+  boxShadow: "0 4px 14px rgba(15,23,42,0.08)",
+  fontSize: 13,
+};
 
 /* ─── Styles ──────────────────────────────────────────────────────────── */
 const STYLES = `
@@ -193,36 +215,49 @@ export default function SellerAnalytics() {
           </div>
 
           <div className="sa-grid-2">
-            {/* Daily Revenue Chart */}
+            {/* Daily Revenue Chart (Recharts) */}
             <div className="sa-card">
               <div className="card-title" style={{ marginBottom: 20 }}><CalendarDays size={15} strokeWidth={1.75} style={{ marginRight: 6, color: "#7c3aed", verticalAlign: "middle" }} />Daily Revenue</div>
               {data.daily.length === 0 ? (
                 <div className="sa-empty" style={{ padding: "24px 0" }}>No daily data available yet.</div>
               ) : (
                 <>
-                  <div className="sa-bar-wrap">
-                    {data.daily.slice(-Math.min(data.daily.length, 20)).map((d, i) => {
-                      const maxRev = Math.max(...data.daily.map(x => x.revenue || 0), 1);
-                      const h = Math.max(4, ((d.revenue || 0) / maxRev) * 130);
-                      const isHigh = (d.revenue || 0) > maxRev * 0.7;
-                      return (
-                        <div key={i} className="sa-bar-col" title={`${d.date}: ₹${Number(d.revenue).toLocaleString("en-IN")}`}>
-                          <div className="sa-bar-val">
-                            {d.revenue > 0 ? `₹${Math.round(d.revenue / 1000)}k` : ""}
-                          </div>
-                          <div
-                            className="sa-bar-fill"
-                            style={{
-                              height: `${h}px`,
-                              background: isHigh
-                                ? "linear-gradient(180deg,#a78bfa,#7c3aed)"
-                                : "linear-gradient(180deg,rgba(167,139,250,0.55),rgba(124,58,237,0.35))",
-                            }}
-                          />
-                          <div className="sa-bar-lbl">{shortDate(d.date)}</div>
-                        </div>
-                      );
-                    })}
+                  <div style={{ width: "100%", height: 220 }}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart
+                        data={data.daily.slice(-Math.min(data.daily.length, 20)).map(d => ({
+                          dateLabel: shortDate(d.date),
+                          revenue: Number(d.revenue || 0),
+                          orders: Number(d.orders || 0),
+                        }))}
+                        margin={{ top: 10, right: 12, left: 0, bottom: 0 }}
+                      >
+                        <defs>
+                          <linearGradient id="saDailyGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="#7c3aed" stopOpacity={0.28} />
+                            <stop offset="95%" stopColor="#7c3aed" stopOpacity={0.02} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                        <XAxis dataKey="dateLabel" stroke="#64748b" fontSize={11} tickLine={false} axisLine={{ stroke: "#e2e8f0" }} />
+                        <YAxis stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} width={58} tickFormatter={formatRupeeCompact} />
+                        <Tooltip
+                          contentStyle={SA_TOOLTIP_STYLE}
+                          formatter={(val, _name, item) => [
+                            `₹${Number(val || 0).toLocaleString("en-IN")}${item?.payload?.orders ? ` (${item.payload.orders} orders)` : ""}`,
+                            "Revenue",
+                          ]}
+                        />
+                        <Area
+                          type="monotone"
+                          dataKey="revenue"
+                          stroke="#7c3aed"
+                          strokeWidth={2.5}
+                          fill="url(#saDailyGrad)"
+                          dot={{ r: 3, fill: "#7c3aed", stroke: "#ffffff", strokeWidth: 1.5 }}
+                        />
+                      </AreaChart>
+                    </ResponsiveContainer>
                   </div>
                   <div style={{ fontSize: 11, color: "var(--text2)", marginTop: 10, fontStyle: "italic" }}>
                     Showing last {Math.min(data.daily.length, 20)} days · Revenue in ₹
@@ -231,32 +266,38 @@ export default function SellerAnalytics() {
               )}
             </div>
 
-            {/* By Category */}
+            {/* By Category (Recharts) */}
             <div className="sa-card">
               <div className="card-title" style={{ marginBottom: 20 }}><Tag size={15} strokeWidth={1.75} style={{ marginRight: 6, color: "#7c3aed", verticalAlign: "middle" }} />Revenue by Category</div>
               {data.byCategory.length === 0 ? (
                 <div className="sa-empty" style={{ padding: "24px 0" }}>No category data yet.</div>
               ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                  {data.byCategory.map((c, i) => {
-                    const maxCat = Math.max(...data.byCategory.map(x => x.revenue || 0), 1);
-                    return (
-                      <div key={i}>
-                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 6 }}>
-                          <span style={{ color: "var(--text)", fontWeight: 600 }}>{c.name}</span>
-                          <span style={{ color: "#7c3aed", fontWeight: 800 }}>₹{Number(c.revenue).toLocaleString("en-IN")}</span>
-                        </div>
-                        <div style={{ height: 8, background: "#f8fafc", borderRadius: 4, overflow: "hidden" }}>
-                          <div style={{
-                            height: "100%",
-                            width: `${((c.revenue || 0) / maxCat) * 100}%`,
-                            background: "linear-gradient(90deg,#7c3aed,#a78bfa)",
-                            borderRadius: 4, transition: "width 0.6s ease",
-                          }} />
-                        </div>
-                      </div>
-                    );
-                  })}
+                <div style={{ width: "100%", height: Math.max(190, data.byCategory.length * 42) }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={data.byCategory.map((c, idx) => ({
+                        name: c.name,
+                        revenue: Number(c.revenue || 0),
+                        color: CROP_REVENUE_COLORS[idx % CROP_REVENUE_COLORS.length],
+                      }))}
+                      layout="vertical"
+                      margin={{ top: 4, right: 16, left: 4, bottom: 4 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
+                      <XAxis type="number" stroke="#64748b" fontSize={11} tickLine={false} axisLine={{ stroke: "#e2e8f0" }} tickFormatter={formatRupeeCompact} />
+                      <YAxis type="category" dataKey="name" stroke="#334155" fontSize={12} tickLine={false} axisLine={false} width={88} />
+                      <Tooltip
+                        cursor={{ fill: "rgba(124,58,237,0.06)" }}
+                        contentStyle={SA_TOOLTIP_STYLE}
+                        formatter={(val) => [`₹${Number(val || 0).toLocaleString("en-IN")}`, "Revenue"]}
+                      />
+                      <Bar dataKey="revenue" radius={[0, 6, 6, 0]} maxBarSize={24}>
+                        {data.byCategory.map((c, idx) => (
+                          <Cell key={c.name || idx} fill={CROP_REVENUE_COLORS[idx % CROP_REVENUE_COLORS.length]} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
                 </div>
               )}
             </div>

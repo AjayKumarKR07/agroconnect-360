@@ -156,7 +156,13 @@ async function handleAssistantChat({ req, res, basePrompt, temperature = 0.7, lo
       });
     }
 
-    messages.push({ role: "user", content: String(message).trim() });
+    const trimmedMsg = String(message).trim();
+    const userTurnContent =
+      langMeta.code !== "auto" && langMeta.code !== "en"
+        ? `${trimmedMsg}\n\n[Respond strictly in ${langMeta.name} (${langMeta.nativeName}) script only.]`
+        : trimmedMsg;
+
+    messages.push({ role: "user", content: userTurnContent });
 
     let reply = null;
     let lastErr = null;

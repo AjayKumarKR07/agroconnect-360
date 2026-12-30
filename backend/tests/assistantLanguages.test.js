@@ -112,6 +112,7 @@ describe("Indian Regional Languages utility & AI Assistant routes", () => {
     const systemMsg = mockCreate.mock.calls[0][0].messages[0].content;
     expect(systemMsg).toContain("Kannada (ಕನ್ನಡ)");
     expect(mockCreate.mock.calls[0][0].messages[1]).toEqual({ role: "user", content: "ನಮಸ್ಕಾರ" });
+    expect(mockCreate.mock.calls[0][0].messages[2].content).toContain("Kannada (ಕನ್ನಡ)");
 
     mockCreate.mockResolvedValueOnce({
       choices: [{ message: { content: "ஏற்றுமதிக்கு APEDA சான்றிதழ் தேவை." } }],

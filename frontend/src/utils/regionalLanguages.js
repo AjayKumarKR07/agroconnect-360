@@ -34,13 +34,15 @@ export function loadSavedAssistantLanguage() {
 }
 
 export function saveAssistantLanguage(code) {
+  const valid = BY_CODE[code] ? code : "auto";
   try {
-    if (typeof localStorage === "undefined") return;
-    const valid = BY_CODE[code] ? code : "auto";
-    localStorage.setItem(LANGUAGE_STORAGE_KEY, valid);
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(LANGUAGE_STORAGE_KEY, valid);
+    }
   } catch {
     // Ignore storage errors in private mode
   }
+  return valid;
 }
 
 export function shouldRefreshGreeting(messages) {

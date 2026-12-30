@@ -1,11 +1,34 @@
 import { useState, useEffect, useCallback } from "react";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  PieChart,
+  Pie,
+  Cell,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+} from "recharts";
 import { API_URL } from "../../config/api";
-import { DS_ADMIN, ROLE_COLOR, fmtINR, relativeTime } from "./adminStyles";
+import { DS_ADMIN, ROLE_COLOR, fmtINR } from "./adminStyles";
 import {
   BarChart3, Users, Package, ShoppingCart,
   TrendingUp, TrendingDown, Minus, RefreshCw,
-  Wheat, Store, Ship, DollarSign, AlertTriangle
+  Wheat, Ship, DollarSign, AlertTriangle
 } from "lucide-react";
+
+const ADMIN_TOOLTIP_STYLE = {
+  background: "#ffffff",
+  border: "1px solid #e2e8f0",
+  borderRadius: 10,
+  color: "#0f172a",
+  boxShadow: "0 4px 14px rgba(15,23,42,0.08)",
+  fontSize: 13,
+};
 
 const authH = () => ({ Authorization: `Bearer ${localStorage.getItem("agroconnect_token")}` });
 
@@ -97,15 +120,14 @@ export default function AdminAnalytics() {
     { label:"Exporters", value: s.exporters || ov.exporters || 0, color: ROLE_COLOR.exporter  },
     { label:"Admins",    value: s.admins    || ov.admins    || 0, color: ROLE_COLOR.admin     },
   ];
-  const maxRole = Math.max(...roleData.map(r => r.value), 1);
 
   const orderBreakdown = [
     { label:"Pending",   value: s.pendingOrders  || 0, color:"#f59e0b" },
     { label:"Completed", value: s.deliveredOrders|| 0, color:"#16a34a" },
     { label:"Cancelled", value: s.cancelledOrders|| 0, color:"#dc2626" },
-    { label:"Processing",value: (s.totalOrders||0) - (s.pendingOrders||0) - (s.deliveredOrders||0) - (s.cancelledOrders||0), color:"#0284c7" },
+    { label:"Processing",value: Math.max(0, (s.totalOrders||0) - (s.pendingOrders||0) - (s.deliveredOrders||0) - (s.cancelledOrders||0)), color:"#0284c7" },
   ].filter(o => o.value > 0);
-  const maxOrder = Math.max(...orderBreakdown.map(o => o.value), 1);
+  const totalOrdersChart = orderBreakdown.reduce((sum, o) => sum + o.value, 0);
 
   return (
     <>
@@ -136,26 +158,76 @@ export default function AdminAnalytics() {
       </div>
 
       {/* Charts Row */}
-      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:20, marginBottom:20 }}>
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(300px,1fr))", gap:20, marginBottom:20 }}>
         {/* User Breakdown */}
         <div className="card">
           <div style={{ marginBottom:16 }}>
             <div style={{ fontFamily:"'Space Grotesk',sans-serif", fontSize:16, fontWeight:700, color:"#0f172a" }}>User Breakdown</div>
             <div style={{ fontSize:12, color:"#64748b" }}>Distribution by role</div>
           </div>
-          {roleData.map(r => <MiniBar key={r.label} label={r.label} value={r.value} max={maxRole} color={r.color} />)}
+          <div style={{ width:"100%", height:210 }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={roleData} layout="vertical" margin={{ top:4, right:16, left:4, bottom:4 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
+                <XAxis type="number" allowDecimals={false} stroke="#64748b" fontSize={12} tickLine={false} axisLine={{ stroke:"#e2e8f0" }} />
+                <YAxis type="category" dataKey="label" stroke="#334155" fontSize={12} tickLine={false} axisLine={false} width={78} />
+                <Tooltip cursor={{ fill:"rgba(79,70,229,0.06)" }} contentStyle={ADMIN_TOOLTIP_STYLE} formatter={(val) => [val, "Users"]} />
+                <Bar dataKey="value" radius={[0, 6, 6, 0]} maxBarSize={24}>
+                  {roleData.map((r) => (
+                    <Cell key={r.label} fill={r.color} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
         </div>
 
-        {/* Order Status */}
+        {/* Order Status Donut */}
         <div className="card">
           <div style={{ marginBottom:16 }}>
             <div style={{ fontFamily:"'Space Grotesk',sans-serif", fontSize:16, fontWeight:700, color:"#0f172a" }}>Order Status</div>
-            <div style={{ fontSize:12, color:"#64748b" }}>Breakdown by status</div>
+            <div style={{ fontSize:12, color:"#64748b" }}>Breakdown by status ({totalOrdersChart} total)</div>
           </div>
-          {orderBreakdown.length > 0
-            ? orderBreakdown.map(o => <MiniBar key={o.label} label={o.label} value={o.value} max={maxOrder} color={o.color} />)
-            : <div style={{ color:"#94a3b8", fontSize:13 }}>No order data available.</div>
-          }
+          {orderBreakdown.length > 0 ? (
+            <div style={{ display:"flex", alignItems:"center", gap:18, flexWrap:"wrap" }}>
+              <div style={{ width:175, height:180, flexShrink:0, margin:"0 auto" }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={orderBreakdown}
+                      dataKey="value"
+                      nameKey="label"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={48}
+                      outerRadius={72}
+                      paddingAngle={orderBreakdown.length > 1 ? 3 : 0}
+                      stroke="#ffffff"
+                      strokeWidth={2}
+                    >
+                      {orderBreakdown.map((o) => (
+                        <Cell key={o.label} fill={o.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip contentStyle={ADMIN_TOOLTIP_STYLE} formatter={(val, name) => [val, name]} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div style={{ flex:1, minWidth:140, display:"flex", flexDirection:"column", gap:10 }}>
+                {orderBreakdown.map((o) => (
+                  <div key={o.label} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", fontSize:13 }}>
+                    <span style={{ display:"inline-flex", alignItems:"center", gap:8, fontWeight:600, color:"#334155" }}>
+                      <span style={{ width:9, height:9, borderRadius:"50%", background:o.color }} />
+                      {o.label}
+                    </span>
+                    <span style={{ fontWeight:700, color:"#0f172a" }}>{o.value}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div style={{ color:"#94a3b8", fontSize:13 }}>No order data available.</div>
+          )}
         </div>
       </div>
 
@@ -166,18 +238,29 @@ export default function AdminAnalytics() {
             <div style={{ fontFamily:"'Space Grotesk',sans-serif", fontSize:16, fontWeight:700, color:"#0f172a" }}>Monthly New Users</div>
             <div style={{ fontSize:12, color:"#64748b" }}>Last {ov.userGrowth.length} months</div>
           </div>
-          <div style={{ display:"flex", alignItems:"flex-end", gap:8, height:120 }}>
-            {ov.userGrowth.map((m, i) => {
-              const maxVal = Math.max(...ov.userGrowth.map(x => x.count||0), 1);
-              const h = Math.round(((m.count||0) / maxVal) * 100);
-              return (
-                <div key={i} style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", gap:4 }}>
-                  <div style={{ fontSize:10, color:"#64748b", fontWeight:600 }}>{m.count||0}</div>
-                  <div style={{ width:"100%", height:`${h}%`, minHeight:4, borderRadius:4, background:"#4f46e5", opacity:i===ov.userGrowth.length-1?1:0.55 }} />
-                  <div style={{ fontSize:10, color:"#94a3b8" }}>{m.month||""}</div>
-                </div>
-              );
-            })}
+          <div style={{ width:"100%", height:220 }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={ov.userGrowth.map(m => ({ month: m.month || "", count: Number(m.count || 0) }))} margin={{ top:10, right:12, left:0, bottom:0 }}>
+                <defs>
+                  <linearGradient id="userGrowthGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.28} />
+                    <stop offset="95%" stopColor="#4f46e5" stopOpacity={0.02} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                <XAxis dataKey="month" stroke="#64748b" fontSize={12} tickLine={false} axisLine={{ stroke:"#e2e8f0" }} />
+                <YAxis allowDecimals={false} stroke="#64748b" fontSize={12} tickLine={false} axisLine={false} width={44} />
+                <Tooltip contentStyle={ADMIN_TOOLTIP_STYLE} formatter={(val) => [val, "New Users"]} />
+                <Area
+                  type="monotone"
+                  dataKey="count"
+                  stroke="#4f46e5"
+                  strokeWidth={2.5}
+                  fill="url(#userGrowthGrad)"
+                  dot={{ r:3.5, fill:"#4f46e5", stroke:"#ffffff", strokeWidth:1.5 }}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
           </div>
         </div>
       )}

@@ -1,7 +1,26 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+} from "recharts";
 import { API_URL } from "../../config/api";
 import { DS } from "../../styles/ds";
+import { formatRupeeCompact } from "../../utils/farmAnalyticsCharts";
 import { TrendingUp, Receipt, RefreshCw, DollarSign, Package, BarChart2, Award, AlertTriangle, CheckCircle2 } from "lucide-react";
+
+const SELLER_TOOLTIP_STYLE = {
+  background: "#ffffff",
+  border: "1px solid #e2e8f0",
+  borderRadius: 10,
+  color: "#0f172a",
+  boxShadow: "0 4px 14px rgba(15,23,42,0.08)",
+  fontSize: 13,
+};
 
 export default function SellerRevenue() {
   const [data,    setData]    = useState({ totalRevenue: 0, totalOrders: 0, avgOrderValue: 0, monthly: [] });
@@ -9,7 +28,7 @@ export default function SellerRevenue() {
   const [error,   setError]   = useState(null);
   const token = localStorage.getItem("agroconnect_token");
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true); setError(null);
     try {
       const r = await fetch(`${API_URL}/api/seller/revenue`, { headers: { Authorization: `Bearer ${token}` } });
@@ -18,11 +37,9 @@ export default function SellerRevenue() {
       else setError(d.message || "Unable to load revenue data");
     } catch { setError("Network error — could not reach the server"); }
     finally { setLoading(false); }
-  };
+  }, [token]);
 
-  useEffect(() => { load(); }, []);
-
-  const maxMonthly = Math.max(...(data.monthly || []).map(m => m.revenue || 0), 1);
+  useEffect(() => { load(); }, [load]);
 
   return (
     <>
@@ -68,24 +85,24 @@ export default function SellerRevenue() {
             ))}
           </div>
 
-          {/* Monthly Bar Chart */}
+          {/* Monthly Bar Chart (Recharts) */}
           <div className="card" style={{ marginBottom: 24 }}>
             <div className="card-title" style={{ marginBottom: 20 }}><TrendingUp size={15} strokeWidth={1.75} style={{ marginRight: 6, color: "#7c3aed", verticalAlign: "middle" }} />Monthly Revenue</div>
             {data.monthly && data.monthly.length > 0 ? (
-              <div style={{ display: "flex", alignItems: "flex-end", gap: 10, height: 180, padding: "0 8px" }}>
-                {data.monthly.map((m, i) => (
-                  <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-                    <div style={{ fontSize: 10, color: "#7c3aed", fontWeight: 700 }}>₹{Math.round((m.revenue || 0) / 1000)}k</div>
-                    <div style={{
-                      width: "100%", borderRadius: "6px 6px 0 0",
-                      height: `${Math.max(8, ((m.revenue || 0) / maxMonthly) * 140)}px`,
-                      background: "linear-gradient(180deg, #a78bfa, #7c3aed)",
-                      transition: "height 0.5s ease",
-                      boxShadow: "0 4px 14px rgba(167,139,250,0.2)",
-                    }} />
-                    <div style={{ fontSize: 10, color: "var(--text2)" }}>{m.month}</div>
-                  </div>
-                ))}
+              <div style={{ width: "100%", height: 250 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={data.monthly} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                    <XAxis dataKey="month" stroke="#64748b" fontSize={12} tickLine={false} axisLine={{ stroke: "#e2e8f0" }} />
+                    <YAxis stroke="#64748b" fontSize={12} tickLine={false} axisLine={false} width={62} tickFormatter={formatRupeeCompact} />
+                    <Tooltip
+                      cursor={{ fill: "rgba(124,58,237,0.06)" }}
+                      contentStyle={SELLER_TOOLTIP_STYLE}
+                      formatter={(val) => [`₹${Number(val || 0).toLocaleString("en-IN")}`, "Revenue"]}
+                    />
+                    <Bar dataKey="revenue" fill="#7c3aed" radius={[6, 6, 0, 0]} maxBarSize={42} />
+                  </BarChart>
+                </ResponsiveContainer>
               </div>
             ) : (
               <div className="empty-state" style={{ padding: "32px" }}>

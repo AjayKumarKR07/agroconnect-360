@@ -4,6 +4,7 @@ import {
   REGIONAL_LANGUAGES,
   getLanguageMeta,
   getAssistantLocaleCopy,
+  saveAssistantLanguage,
   shouldRefreshGreeting,
 } from "../src/utils/regionalLanguages.js";
 
@@ -31,6 +32,8 @@ describe("regionalLanguages utility", () => {
     assert.equal(getLanguageMeta("ur").dir, "rtl");
     assert.equal(getLanguageMeta("kn").dir, "ltr");
     assert.equal(getLanguageMeta("nonexistent").code, "auto");
+    assert.equal(saveAssistantLanguage("kn"), "kn");
+    assert.equal(saveAssistantLanguage("invalid-lang"), "auto");
   });
 
   it("provides native-script greetings, placeholders, and quick prompts across Farmer, Seller, and Exporter roles", () => {

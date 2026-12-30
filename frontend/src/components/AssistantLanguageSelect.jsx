@@ -27,7 +27,7 @@ export default function AssistantLanguageSelect({ value, onChange, portal = "far
       <Globe size={14} color={theme.color} style={{ flexShrink: 0 }} />
       <select
         aria-label="Response language"
-        value={value}
+        value={value || "auto"}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
         style={{
