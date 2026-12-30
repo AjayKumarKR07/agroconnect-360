@@ -279,7 +279,7 @@ sequenceDiagram
     Backend->>DB: User.findOne({email})
     DB-->>Backend: User Document
     Backend->>Backend: bcrypt.compare(password, user.password) & check isActive
-    Backend->>Backend: On /admin/login: block regular users (403); enforce ADMIN_EMAIL allowlist
+    Backend->>Backend: On /admin/login, block regular users (403) and enforce ADMIN_EMAIL allowlist
     Backend->>Backend: Generate JWT token (expiresIn: 7d)
     Backend->>DB: Update lastLogin timestamp
     Backend-->>Frontend: 200 OK {token, user: {id, name, email, role, avatar}}
@@ -376,7 +376,7 @@ flowchart LR
     end
 
     subgraph MLPipeline["Machine Learning Execution Engine"]
-        Trigger --> CheckCache{"Cached Model<br/>Available?"}
+        Trigger --> CheckCache{"Cached Model Available?"}
         CheckCache -->|Yes| Predict["Execute predict_dynamic.py"]
         CheckCache -->|No| FetchHist["Fetch Historical Mandi Records"]
         FetchHist --> Train["Execute train_dynamic_model.py"]
