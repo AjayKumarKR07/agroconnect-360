@@ -5,7 +5,7 @@ import { relativeTime } from "../dashboards/admin/adminStyles";
 import UserAvatarBadge from "../components/UserAvatarBadge";
 import {
   LayoutDashboard, Users, Package, ClipboardList, BarChart3,
-  Settings, User, ShieldCheck, Bell, Repeat2, LogOut, ChevronLeft, ChevronRight,
+  Settings, User, ShieldCheck, Bell, LogOut, ChevronLeft, ChevronRight,
   Flag, Ban, CheckCircle2, RefreshCw, AlertTriangle, Trash2, Zap, Menu, X
 } from "lucide-react";
 
@@ -271,27 +271,6 @@ export default function AdminLayout() {
         }
         .ul-logout:hover { background:#fee2e2; color:#dc2626; }
 
-        .ul-switch-role {
-          display:flex; align-items:center; gap:10px;
-          padding:8px 10px; border-radius:8px;
-          background:#e0e7ff; border:1px solid #c7d2fe;
-          color:#4338ca; font-size:13px; font-weight:600;
-          cursor:pointer; width:100%; text-align:left; font-family:'Inter',sans-serif;
-          transition:all 0.15s; white-space:nowrap; overflow:hidden;
-          margin-bottom:6px;
-        }
-        .ul-switch-role:hover { background:#c7d2fe; }
-
-        .ul-topbar-role-btn {
-          display:inline-flex; align-items:center; gap:6px;
-          padding:6px 14px; border-radius:20px;
-          background:#e0e7ff; border:1px solid #c7d2fe;
-          color:#4338ca; font-size:12px; font-weight:600;
-          cursor:pointer; font-family:'Inter',sans-serif;
-          transition:all 0.15s;
-        }
-        .ul-topbar-role-btn:hover { background:#c7d2fe; }
-
         /* ── TOGGLE ── */
         .ul-toggle {
           position:fixed; top:22px; z-index:60;
@@ -509,14 +488,6 @@ export default function AdminLayout() {
                 </div>
               )}
             </div>
-            <button
-              className="ul-switch-role"
-              onClick={() => navigate("/select-role", { state: { isNewUser: false } })}
-              title={collapsed ? "Switch Role" : undefined}
-            >
-              <Repeat2 size={15} strokeWidth={2} style={{ flexShrink: 0 }} />
-              {!collapsed && "Switch Role"}
-            </button>
             <button className="ul-logout" onClick={handleLogout} title={collapsed ? "Logout" : undefined}>
               <LogOut size={15} strokeWidth={2} style={{ flexShrink: 0 }} />
               {!collapsed && "Logout"}
@@ -546,14 +517,6 @@ export default function AdminLayout() {
               <div className="ul-time-chip">
                 {new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}
               </div>
-
-              <button
-                className="ul-topbar-role-btn"
-                onClick={() => navigate("/select-role", { state: { isNewUser: false } })}
-                title="Switch Role"
-              >
-                <Repeat2 size={13} strokeWidth={2} /> Switch Role
-              </button>
 
               {/* ── Notification Bell ── */}
               <div className="notif-bell-wrap" ref={notifRef}>

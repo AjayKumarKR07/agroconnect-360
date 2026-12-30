@@ -533,21 +533,6 @@ export default function SellerProfile() {
             </div>
           </div>
 
-          {/* Switch role */}
-          <div className="card sp-fadein" style={{ borderColor: "rgba(56,189,248,0.12)" }}>
-            <div className="card-title" style={{ marginBottom: 8 }}><RefreshCw size={15} strokeWidth={1.75} style={{ marginRight: 6, color: "#7c3aed", verticalAlign: "middle" }} />Switch Role</div>
-            <p style={{ fontSize: 12, color: "var(--text2)", marginBottom: 12, lineHeight: 1.6 }}>
-              Want to use AgroConnect as a farmer, buyer, or exporter?
-            </p>
-            <button
-              className="btn-ghost"
-              style={{ width: "100%", justifyContent: "center", color: "#0369a1", borderColor: "rgba(56,189,248,0.2)", fontSize: 13, display: "inline-flex", alignItems: "center", gap: 6 }}
-              onClick={() => navigate("/select-role", { state: { isNewUser: false } })}
-            >
-              <RefreshCw size={14} /> Change My Role
-            </button>
-          </div>
-
           {/* Danger zone */}
           <div className="card sp-fadein" style={{ borderColor: "rgba(239,68,68,0.12)" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 700, color: "#dc2626", marginBottom: 10, fontSize: 13 }}>

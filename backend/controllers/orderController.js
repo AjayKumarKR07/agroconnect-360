@@ -494,16 +494,17 @@ const getFarmerDashboardStats = async (req, res) => {
     // CROP STATISTICS
     // --------------------------------------
 
-    const totalCrops = await Crop.countDocuments({
-      farmer: req.user._id,
-    });
-
-    const activeCrops = await Crop.countDocuments({
-      farmer: req.user._id,
-      status: {
-        $in: ["growing", "ready"],
-      },
-    });
+    const [totalCrops, activeCrops, listedCrops] = await Promise.all([
+      Crop.countDocuments({ farmer: req.user._id }),
+      Crop.countDocuments({
+        farmer: req.user._id,
+        status: { $in: ["growing", "ready", "listed"] },
+      }),
+      Crop.countDocuments({
+        farmer: req.user._id,
+        status: "listed",
+      }),
+    ]);
 
     // --------------------------------------
     // ORDER STATISTICS
@@ -587,6 +588,7 @@ const getFarmerDashboardStats = async (req, res) => {
       stats: {
         totalCrops,
         activeCrops,
+        listedCrops,
         totalOrders,
         pendingOrders,
         acceptedOrders,

@@ -6,7 +6,7 @@ import {
   LayoutDashboard, Tractor, BarChart3, Sprout, HeartPulse, Microscope,
   TrendingUp, LineChart, GitCompare, CalendarDays, Bookmark, Bot,
   Package, IndianRupee, ShoppingCart, Ship, CloudSun, User, Bell,
-  Repeat2, LogOut, Leaf, ChevronLeft, ChevronRight, Menu, X
+  LogOut, Leaf, ChevronLeft, ChevronRight, Menu, X
 } from "lucide-react";
 
 export default function FarmerLayout() {
@@ -212,28 +212,6 @@ export default function FarmerLayout() {
         }
         .fl-logout:hover { background:#fee2e2; color:#dc2626; }
 
-        .fl-switch-role {
-          display:flex; align-items:center; gap:8px;
-          padding:8px 10px; border-radius:8px; width:100%;
-          background:#f0fdf4; border:1px solid #bbf7d0;
-          cursor:pointer; color:#15803d; font-size:13px; font-weight:600;
-          font-family:'Inter',sans-serif;
-          transition:all 0.15s;
-          text-align:left; white-space:nowrap; overflow:hidden;
-          margin-bottom:6px;
-        }
-        .fl-switch-role:hover { background:#dcfce7; }
-
-        .fl-topbar-role-btn {
-          display:inline-flex; align-items:center; gap:6px;
-          padding:6px 14px; border-radius:20px;
-          background:#f0fdf4; border:1px solid #bbf7d0;
-          color:#15803d; font-size:12px; font-weight:600;
-          cursor:pointer; font-family:'Inter',sans-serif;
-          transition:all 0.15s;
-        }
-        .fl-topbar-role-btn:hover { background:#dcfce7; }
-
         .fl-toggle {
           position:fixed; top:20px; z-index:51;
           width:24px; height:24px; border-radius:6px;
@@ -380,14 +358,6 @@ export default function FarmerLayout() {
                 </div>
               )}
             </div>
-            <button
-              className="fl-switch-role"
-              onClick={() => navigate("/select-role", { state: { isNewUser: false } })}
-              title={collapsed ? "Switch Role" : undefined}
-            >
-              <Repeat2 size={15} strokeWidth={2} style={{ flexShrink: 0 }} />
-              {!collapsed && <span>Switch Role</span>}
-            </button>
             <button className="fl-logout" onClick={handleLogout} title={collapsed ? "Logout" : undefined}>
               <LogOut size={15} strokeWidth={2} style={{ flexShrink: 0 }} />
               {!collapsed && <span>Logout</span>}
@@ -421,15 +391,6 @@ export default function FarmerLayout() {
               <div className="fl-topbar-time">
                 {new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}
               </div>
-
-              {/* Quick Switch Role */}
-              <button
-                className="fl-topbar-role-btn"
-                onClick={() => navigate("/select-role", { state: { isNewUser: false } })}
-                title="Switch Role"
-              >
-                <Repeat2 size={13} strokeWidth={2} /> Switch Role
-              </button>
 
               {/* Notification Bell */}
               <div

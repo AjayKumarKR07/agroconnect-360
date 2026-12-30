@@ -18,7 +18,6 @@ import {
   Compass,
   CheckCircle2,
   Package,
-  RefreshCw,
   AlertTriangle,
   LogOut,
 } from "lucide-react";
@@ -100,22 +99,6 @@ const EXTRA_STYLES = `
     box-shadow: 0 12px 32px rgba(245,158,11,0.45);
   }
   .btn-amber:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
-
-  /* amber switch-role button */
-  .btn-amber-ghost {
-    width: 100%; display: flex; justify-content: center; align-items: center; gap: 8px;
-    padding: 12px; border-radius: 12px; cursor: pointer;
-    border: 1px solid rgba(245,158,11,0.25);
-    background: #ffffff;
-    color: ${AMBER_LIGHT};
-    font-size: 14px; font-weight: 700;
-    font-family: 'Inter', sans-serif;
-    transition: all 0.2s;
-  }
-  .btn-amber-ghost:hover {
-    background: rgba(245,158,11,0.12);
-    border-color: rgba(245,158,11,0.4);
-  }
 
   /* amber card accent */
   .card-amber { border-color: rgba(245,158,11,0.18) !important; }
@@ -437,19 +420,6 @@ export default function ExporterProfile() {
             <p style={{ fontSize: 12, color: "var(--text2)", marginTop: 12, lineHeight: 1.6 }}>
               Your account is verified and enabled for international agricultural export operations.
             </p>
-          </div>
-
-          {/* Switch role */}
-          <div className="card card-amber">
-            <div className="card-title" style={{ marginBottom: 10, display: "flex", alignItems: "center", gap: 8 }}>
-              <RefreshCw size={16} color="#d97706" /> Switch Role
-            </div>
-            <p style={{ fontSize: 13, color: "var(--text2)", marginBottom: 14, lineHeight: 1.6 }}>
-              Want to use AgroConnect as a different user? Switch your role here.
-            </p>
-            <button className="btn-amber-ghost" onClick={() => navigate("/select-role", { state: { isNewUser: false } })} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-              <RefreshCw size={14} /> Change My Role
-            </button>
           </div>
 
           {/* Danger zone */}

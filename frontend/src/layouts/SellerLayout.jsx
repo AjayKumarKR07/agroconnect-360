@@ -3,7 +3,7 @@ import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, Boxes, Package, ClipboardList, IndianRupee,
   BarChart3, Truck, TrendingUp, Bot, User, Store,
-  Repeat2, LogOut, ChevronLeft, ChevronRight
+  LogOut, ChevronLeft, ChevronRight
 } from "lucide-react";
 
 export default function SellerLayout() {
@@ -157,27 +157,6 @@ export default function SellerLayout() {
         }
         .sl-logout:hover { background:#fee2e2; color:#dc2626; }
 
-        .sl-switch-role {
-          display:flex; align-items:center; gap:10px;
-          padding:8px 10px; border-radius:8px;
-          background:#f3e8ff; border:1px solid #ddd6fe;
-          color:#6d28d9; font-size:13px; font-weight:600;
-          cursor:pointer; width:100%; text-align:left; font-family:'Inter',sans-serif;
-          transition:all 0.15s; white-space:nowrap; overflow:hidden;
-          margin-bottom:6px;
-        }
-        .sl-switch-role:hover { background:#ede9fe; }
-
-        .sl-topbar-role-btn {
-          display:inline-flex; align-items:center; gap:6px;
-          padding:6px 14px; border-radius:20px;
-          background:#f3e8ff; border:1px solid #ddd6fe;
-          color:#6d28d9; font-size:12px; font-weight:600;
-          cursor:pointer; font-family:'Inter',sans-serif;
-          transition:all 0.15s;
-        }
-        .sl-topbar-role-btn:hover { background:#ede9fe; }
-
         .sl-toggle {
           position:fixed; top:22px; z-index:60;
           width:22px; height:22px; border-radius:6px;
@@ -259,14 +238,6 @@ export default function SellerLayout() {
                 </div>
               )}
             </div>
-            <button
-              className="sl-switch-role"
-              onClick={() => navigate("/select-role", { state: { isNewUser: false } })}
-              title={collapsed ? "Switch Role" : undefined}
-            >
-              <Repeat2 size={15} strokeWidth={2} style={{ flexShrink: 0 }} />
-              {!collapsed && "Switch Role"}
-            </button>
             <button className="sl-logout" onClick={handleLogout} title={collapsed ? "Logout" : undefined}>
               <LogOut size={15} strokeWidth={2} style={{ flexShrink: 0 }} />
               {!collapsed && "Logout"}
@@ -294,13 +265,6 @@ export default function SellerLayout() {
               <div className="sl-time-chip">
                 {new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}
               </div>
-              <button
-                className="sl-topbar-role-btn"
-                onClick={() => navigate("/select-role", { state: { isNewUser: false } })}
-                title="Switch Role"
-              >
-                <Repeat2 size={13} strokeWidth={2} /> Switch Role
-              </button>
               <div className="sl-topbar-avatar" title={user.name} onClick={() => navigate("/seller/profile")} style={{ cursor: "pointer" }}>{initials}</div>
             </div>
           </header>

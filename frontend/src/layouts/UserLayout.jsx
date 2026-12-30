@@ -4,7 +4,7 @@ import UserAvatarBadge from "../components/UserAvatarBadge";
 import {
   LayoutDashboard, Search, Package, Heart, ShoppingCart, Archive,
   MessageSquare, Bell, Bot, User, ShoppingBag,
-  Repeat2, LogOut, ChevronLeft, ChevronRight, Menu, X
+  LogOut, ChevronLeft, ChevronRight, Menu, X
 } from "lucide-react";
 
 export default function UserLayout() {
@@ -163,27 +163,6 @@ export default function UserLayout() {
         }
         .ul-logout:hover { background:#fee2e2; color:#dc2626; }
 
-        .ul-switch-role {
-          display:flex; align-items:center; gap:10px;
-          padding:8px 10px; border-radius:8px;
-          background:#e0f2fe; border:1px solid #bae6fd;
-          color:#0369a1; font-size:13px; font-weight:600;
-          cursor:pointer; width:100%; text-align:left; font-family:'Inter',sans-serif;
-          transition:all 0.15s; white-space:nowrap; overflow:hidden;
-          margin-bottom:6px;
-        }
-        .ul-switch-role:hover { background:#bae6fd; }
-
-        .ul-topbar-role-btn {
-          display:inline-flex; align-items:center; gap:6px;
-          padding:6px 14px; border-radius:20px;
-          background:#e0f2fe; border:1px solid #bae6fd;
-          color:#0369a1; font-size:12px; font-weight:600;
-          cursor:pointer; font-family:'Inter',sans-serif;
-          transition:all 0.15s;
-        }
-        .ul-topbar-role-btn:hover { background:#bae6fd; }
-
         /* ── TOGGLE ── */
         .ul-toggle {
           position:fixed; top:22px; z-index:60;
@@ -292,14 +271,6 @@ export default function UserLayout() {
                 </div>
               )}
             </div>
-            <button
-              className="ul-switch-role"
-              onClick={() => navigate("/select-role", { state: { isNewUser: false } })}
-              title={collapsed ? "Switch Role" : undefined}
-            >
-              <Repeat2 size={15} strokeWidth={2} style={{ flexShrink: 0 }} />
-              {!collapsed && "Switch Role"}
-            </button>
             <button className="ul-logout" onClick={handleLogout} title={collapsed ? "Logout" : undefined}>
               <LogOut size={15} strokeWidth={2} style={{ flexShrink: 0 }} />
               {!collapsed && "Logout"}
@@ -327,13 +298,6 @@ export default function UserLayout() {
               <div className="ul-time-chip">
                 {new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}
               </div>
-              <button
-                className="ul-topbar-role-btn"
-                onClick={() => navigate("/select-role", { state: { isNewUser: false } })}
-                title="Switch Role"
-              >
-                <Repeat2 size={13} strokeWidth={2} /> Switch Role
-              </button>
               {/* Cart badge */}
               <Link to="/user/cart" style={{ position: "relative", textDecoration: "none", width: 36, height: 36, borderRadius: 8, background: "#f8fafc", border: "1px solid #e2e8f0", display: "flex", alignItems: "center", justifyContent: "center" }}>
                 <ShoppingCart size={16} strokeWidth={1.75} color="#0284c7" />

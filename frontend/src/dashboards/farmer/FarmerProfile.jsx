@@ -524,18 +524,6 @@ export default function FarmerProfile() {
             </div>
           </div>
 
-          <div className="card" style={{ borderColor: "rgba(56,189,248,0.15)" }}>
-            <div className="card-title" style={{ marginBottom: 10 }}>
-              <RefreshCw size={15} strokeWidth={1.75} style={{ marginRight: 6, color: "#16a34a", verticalAlign: "middle" }} />Switch Role
-            </div>
-            <p style={{ fontSize: 13, color: "var(--text2)", marginBottom: 14, lineHeight: 1.6 }}>
-              Want to use AgroConnect as a different user? Switch your role here.
-            </p>
-            <button className="btn-ghost" style={{ width: "100%", justifyContent: "center", display: "inline-flex", alignItems: "center", gap: 8, color: "#0369a1", borderColor: "rgba(56,189,248,0.2)" }} onClick={() => navigate("/select-role", { state: { isNewUser: false } })}>
-              <RefreshCw size={14} /> Change My Role
-            </button>
-          </div>
-
           <div className="card" style={{ borderColor: "rgba(239,68,68,0.15)" }}>
             <div style={{ fontWeight: 700, color: "#dc2626", marginBottom: 10, display: "flex", alignItems: "center", gap: 8 }}>
               <AlertTriangle size={16} color="#dc2626" /> Danger Zone

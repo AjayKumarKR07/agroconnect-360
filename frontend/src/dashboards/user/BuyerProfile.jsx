@@ -5,7 +5,7 @@ import { ALL_INDIA_STATES, getDistrictsForState } from "../../utils/indiaData";
 import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../../utils/formValidation";
 import ProfilePhotoUploader from "../../components/ProfilePhotoUploader";
 import {
-  ClipboardList, RefreshCw, User, LogOut, Save, ShoppingBag,
+  ClipboardList, User, LogOut, Save, ShoppingBag,
   IdCard, Mail, MapPin, Globe, Shield, CheckCircle2, AlertTriangle, Loader2
 } from "lucide-react";
 
@@ -28,8 +28,6 @@ const S = `
   .btn-save:disabled{opacity:0.5;cursor:not-allowed;transform:none;box-shadow:none;}
   .btn-out{padding:10px 20px;border-radius:11px;border:1px solid rgba(239,68,68,0.2);background:#fef2f2;color:#dc2626;font-weight:700;font-size:13px;cursor:pointer;font-family:'Inter',sans-serif;transition:all 0.2s;}
   .btn-out:hover{background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.35);}
-  .btn-switch{width:100%;padding:12px;border-radius:12px;border:1px solid rgba(56,189,248,0.25);background:rgba(56,189,248,0.08);color:#0369a1;font-weight:700;font-size:13px;cursor:pointer;font-family:'Inter',sans-serif;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:8px;}
-  .btn-switch:hover{background:rgba(56,189,248,0.18);border-color:rgba(56,189,248,0.4);color:#0284c7;}
   @media(max-width:900px){.bp-grid{grid-template-columns:1fr;}}
 `;
 
@@ -146,9 +144,6 @@ export default function BuyerProfile() {
           </h1>
         </div>
         <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-          <button className="btn-switch" style={{ width: "auto", padding: "10px 18px", display: "inline-flex", alignItems: "center", gap: 6 }} onClick={() => navigate("/select-role", { state: { isNewUser: false } })}>
-            <RefreshCw size={14} /> Switch Role
-          </button>
           <button className="btn-out" onClick={logout} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
             <LogOut size={14} /> Sign Out
           </button>
@@ -262,7 +257,7 @@ export default function BuyerProfile() {
           </form>
         </div>
 
-        {/* Right Column: Account Info, Switch Role & Danger Zone */}
+        {/* Right Column: Account Info & Danger Zone */}
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           {/* Account Info */}
           <div className="bp-side-card">
@@ -280,17 +275,6 @@ export default function BuyerProfile() {
                 <span style={{ fontWeight: 600, color: "#0f172a", maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", textAlign: "right" }}>{val}</span>
               </div>
             ))}
-          </div>
-
-          {/* Switch Role Card */}
-          <div className="bp-side-card" style={{ borderColor: "rgba(56,189,248,0.18)" }}>
-            <div className="bp-card-title" style={{ color: "#0369a1" }}><RefreshCw size={15} strokeWidth={1.75} style={{ marginRight: 6, color: "#0369a1", verticalAlign: "middle" }} />Switch Role</div>
-            <p style={{ fontSize: 13, color: "#64748b", marginBottom: 14, lineHeight: 1.6 }}>
-              Want to use AgroConnect as a farmer, seller, or exporter? Switch your role here.
-            </p>
-            <button className="btn-switch" onClick={() => navigate("/select-role", { state: { isNewUser: false } })} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <RefreshCw size={14} /> Change My Role
-            </button>
           </div>
 
           {/* Danger Zone */}

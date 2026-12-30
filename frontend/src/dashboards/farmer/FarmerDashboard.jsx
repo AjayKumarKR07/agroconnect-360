@@ -1,226 +1,227 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+} from "recharts";
 import { API_URL } from "../../config/api";
 import { DS } from "../../styles/ds";
+import UserAvatarBadge from "../../components/UserAvatarBadge";
+import { buildMonthlyIncomeSeries, formatRupeeCompact } from "../../utils/farmAnalyticsCharts";
+import { calculateProfileCompletion } from "../../utils/profileUtils";
 import {
-  Sprout, Package, IndianRupee, Wheat, AlertTriangle, Bell,
-  RefreshCw, Plus, Clock, BarChart3, AlertCircle,
-  Globe2, Microscope, TrendingUp, CloudSun, Bot, Home, TrendingDown,
-  Camera, Lightbulb, MapPin, CheckCircle2, Settings, Truck,
-  XCircle, Ban, Wrench, Trophy, Leaf, User, Rocket
+  getTimeGreeting,
+  daysUntilDate,
+  formatRelativeTime,
+  isLowStockCrop,
+  buildPriorityActions,
+  buildContextualTips,
+} from "../../utils/farmerDashboardUtils";
+import {
+  Sprout,
+  Package,
+  IndianRupee,
+  Wheat,
+  AlertTriangle,
+  RefreshCw,
+  Plus,
+  Clock,
+  BarChart3,
+  AlertCircle,
+  Globe2,
+  Microscope,
+  TrendingUp,
+  CloudSun,
+  Bot,
+  ShoppingCart,
+  MapPin,
+  CheckCircle2,
+  Wrench,
+  Truck,
+  Trophy,
+  Leaf,
+  XCircle,
+  Ban,
+  ArrowRight,
+  Sparkles,
+  User,
 } from "lucide-react";
 
-/* ─── Extra styles ────────────────────────────────────────────────────── */
-const EXTRA = `
-  .fd-skel {
-    border-radius:10px; background:#e2e8f0;
-    animation:pulse 1.8s ease-in-out infinite;
+const EXTRA_CSS = `
+  .fd-hero {
+    display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap;
+    background:linear-gradient(135deg,#f0fdf4 0%,#ffffff 60%,#f8fafc 100%);
+    border:1px solid #dcfce7; border-radius:18px; padding:20px 24px; margin-bottom:20px;
+    box-shadow:0 1px 4px rgba(15,23,42,0.04);
   }
-  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.45} }
+  .fd-hero-left { display:flex; align-items:center; gap:16px; min-width:0; flex:1 1 280px; }
+  .fd-hero-avatar {
+    width:54px; height:54px; border-radius:14px; flex-shrink:0;
+    background:linear-gradient(135deg,#16a34a,#22c55e);
+    display:flex; align-items:center; justify-content:center;
+    color:#ffffff; font-family:'Space Grotesk',sans-serif; font-size:20px; font-weight:800;
+    box-shadow:0 6px 16px rgba(22,163,74,0.2);
+  }
+  .fd-hero-meta { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:6px; }
+  .fd-meta-pill {
+    display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:600;
+    padding:3px 10px; border-radius:20px; background:#ffffff; border:1px solid #e2e8f0; color:#475569;
+  }
+  .fd-meta-pill.green { background:#ecfdf5; border-color:#bbf7d0; color:#15803d; }
 
-  .fd-two { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:20px; }
-  @media(max-width:800px){ .fd-two { grid-template-columns:1fr; } }
+  .fd-kpi-grid {
+    display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin-bottom:20px;
+  }
+  .fd-kpi-card {
+    background:#ffffff; border:1px solid #e2e8f0; border-radius:16px; padding:18px 20px;
+    text-decoration:none; display:flex; flex-direction:column; gap:8px;
+    box-shadow:0 1px 3px rgba(15,23,42,0.03);
+    transition:transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+  .fd-kpi-card:hover { transform:translateY(-2px); border-color:#cbd5e1; box-shadow:0 8px 20px rgba(15,23,42,0.06); }
+  .fd-kpi-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .fd-kpi-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; }
+  .fd-kpi-arrow { color:#94a3b8; }
+  .fd-kpi-val { font-family:'Space Grotesk',sans-serif; font-size:28px; font-weight:800; color:#0f172a; line-height:1.1; word-break:break-word; }
+  .fd-kpi-lbl { font-size:12.5px; font-weight:600; color:#64748b; }
+  .fd-kpi-sub { font-size:11.5px; font-weight:600; padding:3px 9px; border-radius:999px; width:fit-content; margin-top:2px; }
+
+  .fd-two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin-bottom:20px; align-items:stretch; }
+  .fd-card {
+    background:#ffffff; border:1px solid #e2e8f0; border-radius:16px; padding:20px 22px;
+    box-shadow:0 1px 3px rgba(15,23,42,0.03); display:flex; flex-direction:column;
+  }
+  .fd-sec-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
+  .fd-sec-title { display:inline-flex; align-items:center; gap:7px; font-family:'Space Grotesk',sans-serif; font-size:16px; font-weight:700; color:#0f172a; }
+  .fd-sec-sub { font-size:12.5px; color:#64748b; margin-top:2px; }
+  .fd-link-pill { font-size:12px; font-weight:700; text-decoration:none; color:#15803d; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
+  .fd-link-pill:hover { text-decoration:underline; }
 
   .fd-action-row {
-    display:flex; align-items:center; justify-content:space-between;
-    padding:13px 16px; border-radius:12px; gap:12px;
-    border:1px solid #bbf7d0;
-    background:#f0fdf4;
-    text-decoration:none; transition:background 0.18s, border-color 0.18s;
-    cursor:pointer;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:10px 13px; border-radius:12px; text-decoration:none;
+    border:1px solid #e2e8f0; background:#f8fafc; transition:all 0.15s ease;
   }
-  .fd-action-row:hover { background:#dcfce7; border-color:#4ade80; }
-  .fd-action-row.urgent { border-color:#fecaca; background:#fef2f2; }
-  .fd-action-row.urgent:hover { background:#fee2e2; border-color:#fca5a5; }
-  .fd-action-row.attention { border-color:#fde68a; background:#fffbeb; }
-  .fd-action-row.attention:hover { background:#fef3c7; border-color:#fcd34d; }
+  .fd-action-row.urgent { background:#fef2f2; border-color:#fecaca; }
+  .fd-action-row.urgent:hover { background:#fee2e2; }
+  .fd-action-row.attention { background:#fffbeb; border-color:#fde68a; }
+  .fd-action-row.attention:hover { background:#fef3c7; }
+  .fd-action-row.upcoming { background:#f0fdf4; border-color:#bbf7d0; }
+  .fd-action-row.upcoming:hover { background:#dcfce7; }
 
-  .fd-priority-chip {
-    font-size:10px; font-weight:800; letter-spacing:0.05em;
-    padding:2px 8px; border-radius:6px; text-transform:uppercase;
-    flex-shrink:0;
+  .fd-priority-chip { font-size:10px; font-weight:800; letter-spacing:0.04em; text-transform:uppercase; padding:2px 7px; border-radius:6px; flex-shrink:0; }
+  .fd-priority-chip.urgent { background:#fee2e2; color:#b91c1c; }
+  .fd-priority-chip.attention { background:#fef3c7; color:#b45309; }
+  .fd-priority-chip.upcoming { background:#dcfce7; color:#15803d; }
+
+  .fd-stock-chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; padding-top:12px; border-top:1px solid #f1f5f9; }
+  .fd-stock-chip {
+    display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:10px;
+    background:#fffbeb; border:1px solid #fde68a; text-decoration:none; color:#92400e; font-size:12px; font-weight:600;
   }
-  .fd-priority-chip.urgent   { background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; }
-  .fd-priority-chip.attention{ background:#fef3c7; color:#b45309; border:1px solid #fde68a; }
-  .fd-priority-chip.upcoming { background:#dcfce7; color:#15803d; border:1px solid #bbf7d0; }
+  .fd-stock-chip:hover { background:#fef3c7; }
+
+  .fd-price-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; }
+  .fd-price-tile { padding:13px 14px; border-radius:12px; background:#f8fafc; border:1px solid #e2e8f0; }
 
   .fd-harvest-row {
-    display:flex; align-items:center; justify-content:space-between;
-    padding:10px 0; border-bottom:1px solid #e2e8f0; gap:8px;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:9px 0; border-bottom:1px solid #f1f5f9; text-decoration:none;
   }
   .fd-harvest-row:last-child { border-bottom:none; }
 
-  .fd-act-item {
-    display:flex; align-items:flex-start; gap:12px;
-    padding:9px 0; border-bottom:1px solid #f1f5f9;
+  .fd-act-row { display:flex; align-items:center; gap:11px; padding:8px 0; border-bottom:1px solid #f1f5f9; }
+  .fd-act-row:last-child { border-bottom:none; }
+  .fd-act-icon { width:28px; height:28px; border-radius:8px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+
+  .fd-quick-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+  .fd-quick-card {
+    display:flex; align-items:center; gap:12px; padding:14px 16px; border-radius:14px;
+    background:#ffffff; border:1px solid #e2e8f0; text-decoration:none; color:#0f172a;
+    font-size:13.5px; font-weight:600; transition:all 0.16s ease;
   }
-  .fd-act-item:last-child { border-bottom:none; }
-  .fd-act-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; margin-top:5px; }
+  .fd-quick-card:hover { transform:translateY(-2px); border-color:#cbd5e1; box-shadow:0 6px 16px rgba(15,23,42,0.05); }
+  .fd-quick-icon { width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
 
-  .fd-price-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
-
-  .fd-sec-head {
-    display:flex; align-items:center; justify-content:space-between;
-    margin-bottom:16px; flex-wrap:wrap; gap:8px;
+  .fd-tips-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; }
+  .fd-tip-link {
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:12px 14px; border-radius:12px; background:#f8fafc; border:1px solid #e2e8f0;
+    color:#334155; font-size:13px; font-weight:600; text-decoration:none; transition:all 0.15s;
   }
+  .fd-tip-link:hover { background:#f0fdf4; border-color:#bbf7d0; color:#15803d; }
 
-  .fd-stock-row {
-    display:flex; align-items:center; justify-content:space-between;
-    padding:9px 0; border-bottom:1px solid #fef3c7; gap:8px;
+  .fd-skel { border-radius:10px; background:#e2e8f0; animation:fdPulse 1.6s ease-in-out infinite; }
+  @keyframes fdPulse { 0%,100%{opacity:1} 50%{opacity:0.45} }
+
+  @media(max-width:1024px){
+    .fd-kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .fd-quick-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   }
-  .fd-stock-row:last-child { border-bottom:none; }
-
-  /* profile bar */
-  .fd-prof-bar-bg { height:6px; border-radius:3px; background:#e2e8f0; overflow:hidden; margin:6px 0; }
-  .fd-prof-bar-fill { height:100%; border-radius:3px; background:linear-gradient(90deg,#16a34a,#16a34a); transition:width 0.6s ease; }
-
-  /* kpi card hover cursor */
-  .stat-card-link { display:block; text-decoration:none; }
-
-  /* mobile KPI: prevent value clipping */
-  .stat-val { min-width:0; word-break:break-word; }
+  @media(max-width:780px){
+    .fd-two { grid-template-columns:1fr; }
+  }
   @media(max-width:480px){
-    .stat-val { font-size:22px !important; }
-    .stat-card { padding:16px 14px; }
-  }
-
-  /* action count bubble */
-  .fd-action-count {
-    display:inline-flex; align-items:center; justify-content:center;
-    min-width:22px; height:22px; padding:0 6px;
-    border-radius:11px; font-size:12px; font-weight:800;
-    background:#fee2e2; color:#b91c1c;
-    border:1px solid #fecaca;
+    .fd-hero { padding:16px; }
+    .fd-kpi-grid { gap:10px; }
+    .fd-kpi-card { padding:14px; }
+    .fd-kpi-val { font-size:22px; }
+    .fd-quick-grid { grid-template-columns:1fr; }
   }
 `;
 
-/* ─── Helpers ─────────────────────────────────────────────────────────── */
 const authH = () => ({ Authorization: `Bearer ${localStorage.getItem("agroconnect_token")}` });
 
-const greeting = () => {
-  const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+const TOOLTIP_STYLE = {
+  background: "#ffffff",
+  border: "1px solid #e2e8f0",
+  borderRadius: 10,
+  color: "#0f172a",
+  boxShadow: "0 4px 14px rgba(15,23,42,0.08)",
+  fontSize: 13,
 };
 
-const daysUntil = (d) => {
-  if (!d) return null;
-  return Math.ceil((new Date(d) - Date.now()) / 86400000);
-};
-
-const relTime = (ts) => {
-  const diff = Date.now() - new Date(ts).getTime();
-  const m = Math.floor(diff / 60000);
-  const h = Math.floor(diff / 3600000);
-  const dv = Math.floor(diff / 86400000);
-  if (m < 1)    return "Just now";
-  if (m < 60)   return `${m}m ago`;
-  if (h < 24)   return `${h}h ago`;
-  if (dv === 1) return "Yesterday";
-  return `${dv} days ago`;
-};
-
-/*
-  normalizeToKg — converts a crop quantity to kg for uniform comparison.
-  Crop.js unit enum: "kg" | "quintal" | "ton"  (exactly these three).
-    1 quintal = 100 kg
-    1 ton     = 1000 kg
-  Returns null if the unit is unrecognised.
-*/
-const normalizeToKg = (quantity, unit) => {
-  if (typeof quantity !== "number" || quantity <= 0) return null;
-  switch (unit) {
-    case "kg":      return quantity;
-    case "quintal": return quantity * 100;
-    case "ton":     return quantity * 1000;
-    default:        return null; // unrecognised unit — skip
-  }
-};
-
-/* Low-stock threshold: 50 kg equivalent.
-   Applied after normalising ALL units to kg first,
-   so 0.4 ton (400 kg) is correctly above threshold
-   and 35 kg is correctly below it.
-*/
-const LOW_STOCK_KG = 50;
-const isLowStock = (c) => {
-  if (!["listed", "ready"].includes(c.status)) return false;
-  const kg = normalizeToKg(c.quantity, c.unit);
-  return kg !== null && kg <= LOW_STOCK_KG;
-};
-
-/* Profile completion — calculated from localStorage user + crop count.
-   Fields checked: name, phone, location (or district/state), profileCompleted.
-   Uses only what's already in localStorage — no extra API call.
-*/
-const calcProfileCompletion = (user, cropCount) => {
-  const fields = [
-    { label: "Name",     done: !!(user.name?.trim()) },
-    { label: "Phone",    done: !!(user.phone?.trim()) },
-    { label: "Location", done: !!(user.location?.trim() || user.district?.trim() || user.state?.trim()) },
-    { label: "Role set", done: !!(user.role) },
-    { label: "Profile",  done: !!(user.profileCompleted || user.profileComplete) },
-    { label: "Crops",    done: cropCount > 0 },
-  ];
-  const done = fields.filter(f => f.done).length;
-  const pct  = Math.round((done / fields.length) * 100);
-  const missing = fields.filter(f => !f.done).map(f => f.label);
-  return { pct, done, total: fields.length, missing };
-};
-
-/* ─── Sub-components ─────────────────────────────────────────────────── */
 function Skel({ h = 54 }) {
   return <div className="fd-skel" style={{ height: h }} />;
 }
 
-function SectionError({ msg, onRetry }) {
-  return (
-    <div style={{ padding: "12px 16px", borderRadius: 10, background: "#fef2f2", border: "1px solid #fecaca", color: "#991b1b", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-      <span><AlertTriangle size={13} strokeWidth={2} style={{ marginRight: 5, verticalAlign: "middle" }} />{msg}</span>
-      {onRetry && (
-        <button onClick={onRetry} style={{ background: "none", border: "1px solid #fecaca", color: "#dc2626", borderRadius: 8, padding: "4px 10px", cursor: "pointer", fontSize: 12, fontWeight: 700 }}>
-          Retry
-        </button>
-      )}
-    </div>
-  );
-}
-
-function ViewAllLink({ to, label = "View All →", color = "#16a34a" }) {
-  return (
-    <Link to={to} style={{ fontSize: 12, color, fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap" }}>
-      {label}
-    </Link>
-  );
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   MAIN DASHBOARD
-══════════════════════════════════════════════════════════════════════ */
 export default function FarmerDashboard() {
-  const user = JSON.parse(localStorage.getItem("agroconnect_user") || "{}");
   const navigate = useNavigate();
+  const [user, setUser] = useState(() => JSON.parse(localStorage.getItem("agroconnect_user") || "{}"));
 
-  /* ── state ── */
+  useEffect(() => {
+    const syncUser = () => setUser(JSON.parse(localStorage.getItem("agroconnect_user") || "{}"));
+    window.addEventListener("ac_user_update", syncUser);
+    window.addEventListener("storage", syncUser);
+    return () => {
+      window.removeEventListener("ac_user_update", syncUser);
+      window.removeEventListener("storage", syncUser);
+    };
+  }, []);
+
   const [stats,        setStats]        = useState(null);
   const [recentOrders, setRecentOrders] = useState([]);
   const [exportStats,  setExportStats]  = useState(null);
   const [crops,        setCrops]        = useState([]);
+  const [analytics,    setAnalytics]    = useState(null);
   const [prices,       setPrices]       = useState([]);
+  const [priceMode,    setPriceMode]    = useState("crops");
 
   const [loadingStats,  setLoadingStats]  = useState(true);
   const [loadingExport, setLoadingExport] = useState(true);
   const [loadingCrops,  setLoadingCrops]  = useState(true);
   const [loadingPrices, setLoadingPrices] = useState(false);
   const [refreshing,    setRefreshing]    = useState(false);
+  const [errStats,      setErrStats]      = useState("");
 
-  const [errStats,  setErrStats]  = useState(null);
-  const [errExport, setErrExport] = useState(null);
-  const [errCrops,  setErrCrops]  = useState(null);
-  const [errPrices, setErrPrices] = useState(null);
-
-  /* ── fetchers ── */
   const fetchStats = useCallback(async () => {
-    setLoadingStats(true); setErrStats(null);
+    setLoadingStats(true);
+    setErrStats("");
     try {
       const r = await fetch(`${API_URL}/api/orders/farmer/dashboard-stats`, { headers: authH() });
       const d = await r.json();
@@ -230,734 +231,732 @@ export default function FarmerDashboard() {
       } else {
         setErrStats(d.message || "Failed to load stats");
       }
-    } catch { setErrStats("Network error — could not load stats"); }
-    finally { setLoadingStats(false); }
+    } catch {
+      setErrStats("Network error — could not load dashboard summary");
+    } finally {
+      setLoadingStats(false);
+    }
   }, []);
 
   const fetchExportStats = useCallback(async () => {
-    setLoadingExport(true); setErrExport(null);
+    setLoadingExport(true);
     try {
       const r = await fetch(`${API_URL}/api/export/stats`, { headers: authH() });
       const d = await r.json();
       if (d.success) setExportStats(d);
-      else setErrExport(d.message || "Export data unavailable");
-    } catch { setErrExport("Could not load export data"); }
-    finally { setLoadingExport(false); }
+    } catch {
+      // keep silent degrade for secondary card
+    } finally {
+      setLoadingExport(false);
+    }
   }, []);
 
   const fetchCrops = useCallback(async () => {
-    setLoadingCrops(true); setErrCrops(null);
+    setLoadingCrops(true);
     try {
       const r = await fetch(`${API_URL}/api/crops/my`, { headers: authH() });
       const d = await r.json();
       if (d.crops) setCrops(d.crops);
-      else setErrCrops(d.message || "Failed to load crops");
-    } catch { setErrCrops("Network error — could not load crops"); }
-    finally { setLoadingCrops(false); }
+    } catch {
+      // handled gracefully
+    } finally {
+      setLoadingCrops(false);
+    }
   }, []);
 
-  /* Fetch mandi prices for up to 3 unique listed/active crop names */
-  const fetchPrices = useCallback(async (cropList) => {
-    if (!cropList || cropList.length === 0) return;
-    setLoadingPrices(true); setErrPrices(null);
+  const fetchAnalytics = useCallback(async () => {
     try {
-      const names = [...new Set(cropList.map(c => c.name).filter(Boolean))].slice(0, 3);
-      const results = await Promise.allSettled(
-        names.map(name =>
-          fetch(`${API_URL}/api/prices/live?commodity=${encodeURIComponent(name)}&state=Karnataka`, { headers: authH() })
-            .then(r => r.json())
-            .then(d => {
-              if (d.success && d.prices?.length > 0) {
-                const p = d.prices[0];
-                return {
-                  name,
-                  modalPrice: p.modalPrice,
-                  minPrice:   p.minPrice,
-                  maxPrice:   p.maxPrice,
-                  market:     p.market || "",
-                  arrivalDate: p.arrivalDate || null,
-                };
-              }
-              return null;
-            })
-            .catch(() => null)
-        )
+      const r = await fetch(`${API_URL}/api/farmer/analytics`, { headers: authH() });
+      const d = await r.json();
+      if (d.success) setAnalytics(d);
+    } catch {
+      // optional chart enhancement
+    }
+  }, []);
+
+  const fetchPrices = useCallback(async (cropList, stateName) => {
+    const farmerState = stateName || "Karnataka";
+    setLoadingPrices(true);
+    try {
+      const names = [...new Set((cropList || []).map((c) => c.name).filter(Boolean))].slice(0, 4);
+      const cropMatches = names.length
+        ? await Promise.all(
+            names.map((name) =>
+              fetch(`${API_URL}/api/prices/live?commodity=${encodeURIComponent(name)}&state=${encodeURIComponent(farmerState)}`, {
+                headers: authH(),
+              })
+                .then((r) => r.json())
+                .then((d) => {
+                  const p = d?.success && d.prices?.[0];
+                  if (!p) return null;
+                  return {
+                    name,
+                    modalPrice: p.modalPrice,
+                    minPrice: p.minPrice,
+                    maxPrice: p.maxPrice,
+                    market: p.market || farmerState,
+                  };
+                })
+                .catch(() => null)
+            )
+          )
+        : [];
+
+      const validCropPrices = cropMatches.filter(Boolean).slice(0, 3);
+      if (validCropPrices.length > 0) {
+        setPrices(validCropPrices);
+        setPriceMode("crops");
+        return;
+      }
+
+      // Fallback to state-level APMC benchmarks so farmers always get live market rates
+      const trendRes = await fetch(
+        `${API_URL}/api/prices/market-trends?state=${encodeURIComponent(farmerState)}`,
+        { headers: authH() }
       );
-      const valid = results
-        .filter(r => r.status === "fulfilled" && r.value !== null)
-        .map(r => r.value);
-      if (valid.length === 0) setErrPrices("No mandi price data found for your crops");
-      else setPrices(valid);
-    } catch { setErrPrices("Could not fetch market prices"); }
-    finally { setLoadingPrices(false); }
+      const trendJson = await trendRes.json();
+      const rows = (trendJson?.latestPrices || trendJson?.topHighest || []).slice(0, 4);
+      if (rows.length > 0) {
+        setPrices(
+          rows.map((p) => ({
+            name: p.commodity || p._id || "Commodity",
+            modalPrice: p.modalPrice || p.maxPrice || p.averagePrice || 0,
+            minPrice: p.minPrice || 0,
+            maxPrice: p.maxPrice || 0,
+            market: p.market || p.district || farmerState,
+          }))
+        );
+        setPriceMode("benchmark");
+      } else {
+        setPrices([]);
+      }
+    } catch {
+      setPrices([]);
+    } finally {
+      setLoadingPrices(false);
+    }
   }, []);
 
   const refreshAll = useCallback(async () => {
     setRefreshing(true);
-    await Promise.allSettled([fetchStats(), fetchExportStats(), fetchCrops()]);
+    await Promise.allSettled([fetchStats(), fetchExportStats(), fetchCrops(), fetchAnalytics()]);
     setRefreshing(false);
-  }, [fetchStats, fetchExportStats, fetchCrops]);
-
-  useEffect(() => { refreshAll(); }, []); // eslint-disable-line
+  }, [fetchStats, fetchExportStats, fetchCrops, fetchAnalytics]);
 
   useEffect(() => {
-    if (crops.length > 0 && !loadingCrops) fetchPrices(crops);
-  }, [crops, loadingCrops, fetchPrices]);
+    refreshAll();
+  }, [refreshAll]);
 
-  /* ── Derived values ── */
-  const deliveredCount    = stats?.deliveredOrders  ?? 0;
-  const pendingCount      = stats?.pendingOrders     ?? 0;
-  const acceptedCount     = stats?.acceptedOrders    ?? 0;
-  const pendingInterests  = exportStats?.pendingInterests ?? 0;
+  useEffect(() => {
+    if (!loadingCrops) {
+      fetchPrices(crops, user.state);
+    }
+  }, [crops, loadingCrops, user.state, fetchPrices]);
 
-  const upcomingHarvests = crops
-    .filter(c => { const d = daysUntil(c.harvestDate); return d !== null && d >= 0; })
-    .sort((a, b) => new Date(a.harvestDate) - new Date(b.harvestDate))
-    .slice(0, 5);
+  const activeCropCount =
+    stats?.activeCrops ?? crops.filter((c) => ["growing", "ready", "listed"].includes(c.status)).length;
+  const listedCropCount =
+    stats?.listedCrops ?? crops.filter((c) => c.status === "listed").length;
+  const pendingCount     = stats?.pendingOrders   ?? 0;
+  const deliveredCount   = stats?.deliveredOrders ?? 0;
+  const pendingInterests = exportStats?.pendingInterests ?? 0;
 
-  const overdueHarvests = crops.filter(c => {
-    const d = daysUntil(c.harvestDate);
-    return d !== null && d < 0 && !["sold", "listed"].includes(c.status);
-  });
+  const upcomingHarvests = useMemo(
+    () =>
+      crops
+        .filter((c) => {
+          const d = daysUntilDate(c.harvestDate);
+          return d !== null && d >= 0;
+        })
+        .sort((a, b) => new Date(a.harvestDate) - new Date(b.harvestDate))
+        .slice(0, 4),
+    [crops]
+  );
 
-  // Low-stock: listed/ready crops below unit threshold
-  const lowStockCrops = crops.filter(isLowStock).slice(0, 5);
+  const overdueHarvests = useMemo(
+    () =>
+      crops.filter((c) => {
+        const d = daysUntilDate(c.harvestDate);
+        return d !== null && d < 0 && !["sold", "listed"].includes(c.status);
+      }),
+    [crops]
+  );
 
-  // Profile completion (from localStorage only — no API call)
-  const profile = calcProfileCompletion(user, crops.length);
+  const lowStockCrops = useMemo(() => crops.filter(isLowStockCrop).slice(0, 4), [crops]);
 
-  // Recent Activity
-  const activity = (() => {
+  const actions = useMemo(
+    () =>
+      buildPriorityActions({
+        stats,
+        recentOrders,
+        exportStats,
+        upcomingHarvests,
+        overdueHarvests,
+        loadingStats,
+        loadingExport,
+        loadingCrops,
+      }),
+    [stats, recentOrders, exportStats, upcomingHarvests, overdueHarvests, loadingStats, loadingExport, loadingCrops]
+  );
+
+  const activity = useMemo(() => {
     const events = [];
-    recentOrders.forEach(o => {
+    const statusMap = {
+      pending:    { Icon: Package,      color: "#d97706", bg: "#fef3c7", text: (o) => `Order received: ${o.cropName || "Crop"}` },
+      accepted:   { Icon: CheckCircle2, color: "#16a34a", bg: "#dcfce7", text: (o) => `Order accepted: ${o.cropName || "Crop"}` },
+      processing: { Icon: Wrench,       color: "#7c3aed", bg: "#f3e8ff", text: (o) => `Processing: ${o.cropName || "Crop"}` },
+      shipped:    { Icon: Truck,        color: "#0284c7", bg: "#e0f2fe", text: (o) => `Shipped: ${o.cropName || "Crop"}` },
+      delivered:  { Icon: Trophy,       color: "#15803d", bg: "#dcfce7", text: (o) => `Delivered: ${o.cropName || "Crop"} to ${o.buyerName || "buyer"}` },
+      cancelled:  { Icon: XCircle,      color: "#dc2626", bg: "#fee2e2", text: (o) => `Cancelled: ${o.cropName || "Crop"}` },
+      rejected:   { Icon: Ban,          color: "#64748b", bg: "#f1f5f9", text: (o) => `Rejected: ${o.cropName || "Crop"}` },
+    };
+
+    recentOrders.forEach((o) => {
       const ts = o.updatedAt || o.createdAt;
-      if (!ts) return;
-      const map = {
-        pending:    { icon: <Package    size={13} strokeWidth={2} />, color: "#b45309", text: `Order received: ${o.cropName || "Crop"}` },
-        accepted:   { icon: <CheckCircle2 size={13} strokeWidth={2} />, color: "#16a34a", text: `Order accepted: ${o.cropName || "Crop"}` },
-        processing: { icon: <Wrench     size={13} strokeWidth={2} />, color: "#7c3aed", text: `Order processing: ${o.cropName || "Crop"}` },
-        shipped:    { icon: <Truck      size={13} strokeWidth={2} />, color: "#0369a1", text: `Order shipped: ${o.cropName || "Crop"}` },
-        delivered:  { icon: <Trophy     size={13} strokeWidth={2} />, color: "#16a34a", text: `Delivered: ${o.cropName || "Crop"} to ${o.buyerName || "buyer"}` },
-        cancelled:  { icon: <XCircle    size={13} strokeWidth={2} />, color: "#dc2626", text: `Order cancelled: ${o.cropName || "Crop"}` },
-        rejected:   { icon: <Ban        size={13} strokeWidth={2} />, color: "#64748b", text: `Order rejected: ${o.cropName || "Crop"}` },
-      };
-      const cfg = map[o.status];
-      if (cfg) events.push({ ts: new Date(ts).getTime(), ...cfg });
+      const cfg = statusMap[o.status];
+      if (ts && cfg) {
+        events.push({ ts: new Date(ts).getTime(), Icon: cfg.Icon, color: cfg.color, bg: cfg.bg, text: cfg.text(o) });
+      }
     });
-    crops
-      .filter(c => c.createdAt && daysUntil(c.createdAt) >= -30)
-      .forEach(c => events.push({
-        ts:   new Date(c.createdAt).getTime(),
-        icon: <Leaf size={13} strokeWidth={2} />, color: "#16a34a",
-        text: `Crop added: ${c.name} (${c.quantity} ${c.unit})`,
-      }));
-    return events.sort((a, b) => b.ts - a.ts).slice(0, 8);
-  })();
 
-  /* ── Action Required — sorted by priority ── */
-  const buildActions = () => {
-    const actions = [];
-
-    // URGENT — pending orders (farmer must act now)
-    if (!loadingStats && stats && pendingCount > 0)
-      actions.push({
-        priority: "urgent", label: "Urgent",
-        icon: <Package size={16} strokeWidth={2} />, color: "#dc2626",
-        msg: `${pendingCount} order${pendingCount > 1 ? "s" : ""} awaiting your response`,
-        sub: recentOrders.find(o => o.status === "pending")?.cropName
-          ? `Latest: ${recentOrders.find(o => o.status === "pending").cropName}`
-          : undefined,
-        to: "/farmer/orders", cta: "Review →",
-      });
-
-    // URGENT — overdue harvests (past date, not actioned)
-    if (!loadingCrops && overdueHarvests.length > 0)
-      actions.push({
-        priority: "urgent", label: "Urgent",
-        icon: <Wheat size={16} strokeWidth={2} />, color: "#dc2626",
-        msg: `${overdueHarvests.length} crop${overdueHarvests.length > 1 ? "s" : ""} past harvest date — update status`,
-        sub: overdueHarvests[0]?.name ? `e.g. ${overdueHarvests[0].name}` : undefined,
-        to: "/farmer/crops", cta: "Update →",
-      });
-
-    // ATTENTION — accepted orders ready to pack/ship
-    if (!loadingStats && stats && acceptedCount > 0)
-      actions.push({
-        priority: "attention", label: "Attention",
-        icon: <CheckCircle2 size={16} strokeWidth={2} />, color: "#b45309",
-        msg: `${acceptedCount} accepted order${acceptedCount > 1 ? "s" : ""} ready to pack`,
-        to: "/farmer/orders", cta: "View →",
-      });
-
-    // ATTENTION — exporter interests awaiting reply
-    if (!loadingExport && exportStats && pendingInterests > 0)
-      actions.push({
-        priority: "attention", label: "Attention",
-        icon: <Globe2 size={16} strokeWidth={2} />, color: "#b45309",
-        msg: `${pendingInterests} export interest${pendingInterests > 1 ? "s" : ""} awaiting your reply`,
-        sub: exportStats.unreadInterests > 0 ? `${exportStats.unreadInterests} unread` : undefined,
-        to: "/farmer/export", cta: "Review →",
-        navState: { tab: "interests" },
-      });
-
-    // UPCOMING — near harvests (<= 7 days)
-    const nearHarvests = upcomingHarvests.filter(c => {
-      const d = daysUntil(c.harvestDate);
-      return d !== null && d <= 7;
+    crops.forEach((c) => {
+      const d = daysUntilDate(c.createdAt);
+      if (c.createdAt && d !== null && d >= -30) {
+        events.push({
+          ts: new Date(c.createdAt).getTime(),
+          Icon: Leaf,
+          color: "#16a34a",
+          bg: "#dcfce7",
+          text: `Crop listed: ${c.name} (${c.quantity} ${c.unit})`,
+        });
+      }
     });
-    if (!loadingCrops && nearHarvests.length > 0)
-      actions.push({
-        priority: "upcoming", label: "Upcoming",
-        icon: <Sprout size={16} strokeWidth={2} />, color: "#15803d",
-        msg: nearHarvests.length === 1
-          ? `${nearHarvests[0].name} harvest in ${daysUntil(nearHarvests[0].harvestDate)} day${daysUntil(nearHarvests[0].harvestDate) !== 1 ? "s" : ""}`
-          : `${nearHarvests.length} crops harvesting within 7 days`,
-        to: "/farmer/crops", cta: "View Crops →",
-      });
 
-    return actions;
-  };
-  const actions   = buildActions();
-  const isLoading = loadingStats || loadingExport || loadingCrops;
+    return events.sort((a, b) => b.ts - a.ts).slice(0, 6);
+  }, [recentOrders, crops]);
 
-  /* ──────────────────────────────────────────────────────────────────────
-     RENDER
-  ────────────────────────────────────────────────────────────────────── */
+  const incomeChart = useMemo(
+    () => buildMonthlyIncomeSeries(analytics?.income?.monthly || []),
+    [analytics]
+  );
+
+  const profileSummary = useMemo(
+    () => calculateProfileCompletion(user, "farmer", user.farmName ? { farmName: user.farmName } : null),
+    [user]
+  );
+
+  const tips = useMemo(
+    () =>
+      buildContextualTips({
+        totalCrops: stats?.totalCrops ?? crops.length,
+        pendingOrders: pendingCount,
+        hasFarmProfile: Boolean(user.farmName),
+      }),
+    [stats, crops.length, pendingCount, user.farmName]
+  );
+
+  const isLoadingCore = loadingStats || loadingExport || loadingCrops;
+
   return (
     <>
-      <style>{DS + EXTRA}</style>
+      <style>{DS + EXTRA_CSS}</style>
 
-      {/* ══════ HEADER ══════════════════════════════════════════════ */}
-      <div className="pg-head">
-        <div>
-          <div className="eyebrow" style={{ color: "#16a34a", fontSize: 12, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 4 }}>
-            Farmer Dashboard
+      {/* 1. HERO HEADER */}
+      <div className="fd-hero">
+        <div className="fd-hero-left">
+          <UserAvatarBadge user={user} fallbackLetter="F" className="fd-hero-avatar" />
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "#15803d" }}>
+              Farmer Workspace
+            </div>
+            <h1 className="pg-title" style={{ marginTop: 2 }}>
+              {getTimeGreeting()}, {user.name?.split(" ")[0] || "Farmer"}
+            </h1>
+            <div className="fd-hero-meta">
+              {(user.district || user.state) && (
+                <span className="fd-meta-pill">
+                  <MapPin size={12} color="#16a34a" />
+                  {[user.district, user.state].filter(Boolean).join(", ")}
+                </span>
+              )}
+              <span className="fd-meta-pill green">
+                <Sprout size={12} /> {listedCropCount} Live Listings
+              </span>
+              {pendingCount > 0 && (
+                <Link to="/farmer/orders" className="fd-meta-pill" style={{ background: "#fffbeb", borderColor: "#fde68a", color: "#b45309", textDecoration: "none" }}>
+                  <Package size={12} /> {pendingCount} Pending Order{pendingCount > 1 ? "s" : ""}
+                </Link>
+              )}
+            </div>
           </div>
-          <h1 className="pg-title">{greeting()}, {user.name?.split(" ")[0] || "Farmer"}</h1>
-          <p className="pg-sub">Here's your farm and marketplace activity overview.</p>
         </div>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+          <Link to="/farmer/smart-farm-planner" className="btn-ghost" style={{ padding: "9px 14px", fontSize: 13 }}>
+            <Sparkles size={14} color="#16a34a" /> Smart Planner
+          </Link>
           <button
+            type="button"
             onClick={refreshAll}
             disabled={refreshing}
             className="btn-ghost"
-            style={{ display: "flex", alignItems: "center", gap: 8 }}
+            style={{ padding: "9px 14px", fontSize: 13 }}
           >
-            {refreshing
-              ? <span className="spinner" style={{ width: 14, height: 14, borderWidth: 2, borderTopColor: "#22c55e" }} />
-              : <RefreshCw size={14} strokeWidth={2} />}
+            <RefreshCw size={14} className={refreshing ? "spin" : ""} />
             {refreshing ? "Refreshing…" : "Refresh"}
           </button>
-          <Link to="/farmer/crops/add" className="btn-green" id="dash-add-crop">
-            <Plus size={14} strokeWidth={2.5} style={{ marginRight: 4 }} /> Add Crop
+          <Link to="/farmer/crops/add" className="btn-green" id="dash-add-crop" style={{ padding: "9px 16px", fontSize: 13 }}>
+            <Plus size={15} strokeWidth={2.5} /> Add Crop
           </Link>
         </div>
       </div>
 
-      {errStats && <SectionError msg={errStats} onRetry={fetchStats} />}
-
-      {/* ══════ PENDING ORDERS ALERT BANNER ════════════════════════ */}
-      {!loadingStats && stats && pendingCount > 0 && (
-        <div className="alert-warn" style={{ marginBottom: 20 }}>
-          <Bell size={14} strokeWidth={2} style={{ marginRight: 6 }} /> You have <strong>{pendingCount}</strong> pending order{pendingCount > 1 ? "s" : ""} waiting for your response.
-          <Link to="/farmer/orders" style={{ marginLeft: "auto", color: "#92400e", fontWeight: 700, fontSize: 13 }}>
-            View Orders →
-          </Link>
+      {errStats && (
+        <div className="alert-error" style={{ justifyContent: "space-between", alignItems: "center" }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <AlertTriangle size={15} /> {errStats}
+          </span>
+          <button type="button" onClick={fetchStats} className="btn-sm" style={{ background: "#ffffff", border: "1px solid #fecaca", color: "#dc2626" }}>
+            Retry
+          </button>
         </div>
       )}
 
-      {/* ══════ KPI CARDS — all clickable ══════════════════════════ */}
-      <div className="stat-grid" style={{ marginBottom: 24 }}>
+      {/* 2. KPI STRIP (Balanced 4 Cards) */}
+      <div className="fd-kpi-grid">
         {loadingStats ? (
-          [1, 2, 3, 4].map(i => (
-            <div key={i} className="stat-card">
-              <Skel h={24} />
-              <div style={{ marginTop: 10 }}><Skel h={36} /></div>
-              <div style={{ marginTop: 8 }}><Skel h={14} /></div>
+          [1, 2, 3, 4].map((i) => (
+            <div key={i} className="fd-kpi-card">
+              <Skel h={28} />
+              <Skel h={32} />
+              <Skel h={16} />
             </div>
           ))
-        ) : stats ? [
-          { Icon: Sprout,      label: "Active Crops",    value: stats.activeCrops,    color: "#16a34a", glow: "#22c55e", link: "/farmer/crops",   sub: `${stats.totalCrops} total crop${stats.totalCrops !== 1 ? "s" : ""}` },
-          { Icon: Package,     label: "Total Orders",    value: stats.totalOrders,    color: "#0369a1", glow: "#38bdf8", link: "/farmer/orders",  sub: `${pendingCount} pending` },
-          { Icon: IndianRupee, label: "Total Income",    value: `₹${Number(stats.totalIncome || 0).toLocaleString("en-IN")}`, color: "#b45309", glow: "#fbbf24", link: "/farmer/income",  sub: `${deliveredCount} delivered` },
-          { Icon: Wheat,       label: "Products Listed", value: stats.totalCrops,     color: "#7c3aed", glow: "#a78bfa", link: "/farmer/crops",   sub: `${stats.activeCrops} active` },
-        ].map(({ Icon, label, value, color, glow, link, sub }) => (
-          <Link
-            to={link} key={label}
-            className="stat-card"
-            style={{ textDecoration: "none", cursor: "pointer" }}
-            title={`Go to ${label}`}
-          >
-            <div className="stat-glow" style={{ background: glow }} />
-            <div className="stat-icon" style={{ color }}><Icon size={22} strokeWidth={1.75} /></div>
-            <div className="stat-val" style={{ color: "#0f172a" }}>{value}</div>
-            <div className="stat-lbl">{label}</div>
-            {sub && <div style={{ fontSize: 11, color: "var(--text2)", marginTop: 4 }}>{sub}</div>}
-            <div style={{ fontSize: 11, color: "#16a34a", marginTop: 6, fontWeight: 600 }}>→ View details</div>
-          </Link>
-        )) : null}
-      </div>
-
-      {/* ══════ ACTION REQUIRED ═════════════════════════════════════ */}
-      <div className="card" style={{ marginBottom: 20 }}>
-        <div className="fd-sec-head">
-          <div>
-            <div className="card-title"><AlertTriangle size={16} strokeWidth={2} style={{ marginRight: 6, color: "#d97706", verticalAlign: "middle" }} />Action Required</div>
-            <div className="card-sub">Items that need your immediate attention</div>
-          </div>
-          {!isLoading && actions.length > 0 && (
-            <span className="fd-action-count">{actions.length}</span>
-          )}
-        </div>
-
-        {isLoading ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <Skel h={56} /><Skel h={56} />
-          </div>
-        ) : actions.length === 0 ? (
-          <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 16px", borderRadius: 10, background: "#f0fdf4", border: "1px solid #bbf7d0", color: "#15803d", fontSize: 13, fontWeight: 600 }}>
-            <CheckCircle2 size={14} strokeWidth={2} /> No urgent actions right now. Everything looks good!
-          </div>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {actions.map((a, i) => (
-              <Link
-                key={i}
-                to={a.to}
-                state={a.navState}
-                className={`fd-action-row ${a.priority}`}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: 12, flex: 1, minWidth: 0 }}>
-                  {/* Priority chip */}
-                  <span className={`fd-priority-chip ${a.priority}`}>{a.label}</span>
-                  {/* Icon */}
-                  <div style={{ width: 34, height: 34, borderRadius: 9, background: `${a.color}18`, border: `1px solid ${a.color}28`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, flexShrink: 0 }}>
-                    {a.icon}
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: "#0f172a", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.msg}</div>
-                    {a.sub && <div style={{ fontSize: 11, color: "var(--text2)", marginTop: 2 }}>{a.sub}</div>}
-                  </div>
+          [
+            {
+              Icon: Sprout,
+              label: "Active Crops",
+              value: activeCropCount,
+              sub: `${listedCropCount} listed · ${stats?.totalCrops ?? crops.length} total`,
+              color: "#16a34a",
+              bg: "#f0fdf4",
+              pillBg: "#dcfce7",
+              pillColor: "#15803d",
+              to: "/farmer/crops",
+            },
+            {
+              Icon: Package,
+              label: "Total Orders",
+              value: stats?.totalOrders ?? 0,
+              sub: pendingCount > 0 ? `${pendingCount} pending reply` : `${deliveredCount} delivered`,
+              color: "#0284c7",
+              bg: "#f0f9ff",
+              pillBg: pendingCount > 0 ? "#fef3c7" : "#e0f2fe",
+              pillColor: pendingCount > 0 ? "#b45309" : "#0369a1",
+              to: "/farmer/orders",
+            },
+            {
+              Icon: IndianRupee,
+              label: "Total Earnings",
+              value: `₹${Number(stats?.totalIncome || 0).toLocaleString("en-IN")}`,
+              sub: `${deliveredCount} delivered order${deliveredCount !== 1 ? "s" : ""}`,
+              color: "#d97706",
+              bg: "#fffbeb",
+              pillBg: "#fef3c7",
+              pillColor: "#b45309",
+              to: "/farmer/income",
+            },
+            {
+              Icon: Globe2,
+              label: "Export Interests",
+              value: pendingInterests,
+              sub: `${exportStats?.listingCount ?? 0} active export listing${(exportStats?.listingCount ?? 0) !== 1 ? "s" : ""}`,
+              color: "#7c3aed",
+              bg: "#f5f3ff",
+              pillBg: "#f3e8ff",
+              pillColor: "#6d28d9",
+              to: "/farmer/export",
+            },
+          ].map(({ Icon, label, value, sub, color, bg, pillBg, pillColor, to }) => (
+            <Link key={label} to={to} className="fd-kpi-card">
+              <div className="fd-kpi-top">
+                <div className="fd-kpi-icon" style={{ background: bg, color }}>
+                  <Icon size={18} strokeWidth={2} />
                 </div>
-                <span style={{ fontSize: 12, fontWeight: 700, color: "#15803d", whiteSpace: "nowrap", flexShrink: 0, padding: "5px 11px", borderRadius: 8, border: "1px solid #bbf7d0", background: "#f0fdf4" }}>
-                  {a.cta}
-                </span>
-              </Link>
-            ))}
-          </div>
+                <ArrowRight size={15} className="fd-kpi-arrow" />
+              </div>
+              <div className="fd-kpi-val">{value}</div>
+              <div className="fd-kpi-lbl">{label}</div>
+              <span className="fd-kpi-sub" style={{ background: pillBg, color: pillColor }}>
+                {sub}
+              </span>
+            </Link>
+          ))
         )}
       </div>
 
-      {/* ══════ UPCOMING HARVESTS + RECENT ACTIVITY ═════════════════ */}
+      {/* 3. REVENUE PULSE CHART + ACTION CENTER */}
       <div className="fd-two">
-
-        {/* Upcoming Harvests */}
-        <div className="card">
+        {/* Monthly Revenue Pulse */}
+        <div className="fd-card">
           <div className="fd-sec-head">
             <div>
-              <div className="card-title"><Sprout size={15} strokeWidth={1.75} style={{ marginRight: 6, color: "#16a34a", verticalAlign: "middle" }} />Upcoming Harvests</div>
-              <div className="card-sub">Crops due for harvest</div>
+              <div className="fd-sec-title">
+                <TrendingUp size={17} color="#16a34a" /> Monthly Income Pulse
+              </div>
+              <div className="fd-sec-sub">Delivered farm earnings across {new Date().getFullYear()}</div>
             </div>
-            <ViewAllLink to="/farmer/crops" label="View All →" />
+            <Link to="/farmer/farm-analytics" className="fd-link-pill">
+              Full Analytics <ArrowRight size={13} />
+            </Link>
           </div>
+
+          {incomeChart.yearlyTotal === 0 && !stats?.totalIncome ? (
+            <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "28px 12px", color: "#64748b", fontSize: 13 }}>
+              <BarChart3 size={34} color="#cbd5e1" style={{ marginBottom: 8 }} />
+              No delivered earnings recorded yet this year.
+            </div>
+          ) : (
+            <div style={{ width: "100%", height: 215, marginTop: "auto" }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={incomeChart.series} margin={{ top: 8, right: 10, left: 0, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="dashIncomeGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#16a34a" stopOpacity={0.28} />
+                      <stop offset="95%" stopColor="#16a34a" stopOpacity={0.02} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                  <XAxis dataKey="month" stroke="#64748b" fontSize={11} tickLine={false} axisLine={{ stroke: "#e2e8f0" }} />
+                  <YAxis stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} width={54} tickFormatter={formatRupeeCompact} />
+                  <Tooltip
+                    contentStyle={TOOLTIP_STYLE}
+                    formatter={(v) => [`₹${Number(v || 0).toLocaleString("en-IN")}`, "Income"]}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="income"
+                    stroke="#16a34a"
+                    strokeWidth={2.5}
+                    fill="url(#dashIncomeGrad)"
+                    dot={{ r: 3, fill: "#16a34a", stroke: "#ffffff", strokeWidth: 1.5 }}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
+
+        {/* Priority Action & Stock Center */}
+        <div className="fd-card">
+          <div className="fd-sec-head">
+            <div>
+              <div className="fd-sec-title">
+                <AlertTriangle size={17} color="#d97706" /> Action Required
+              </div>
+              <div className="fd-sec-sub">Prioritized tasks and low-stock watch</div>
+            </div>
+            {!isLoadingCore && actions.length > 0 && (
+              <span className="badge badge-amber">{actions.length} Pending</span>
+            )}
+          </div>
+
+          {isLoadingCore ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <Skel h={48} /><Skel h={48} />
+            </div>
+          ) : actions.length === 0 ? (
+            <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 16px", borderRadius: 12, background: "#f0fdf4", border: "1px solid #bbf7d0", color: "#15803d", fontSize: 13, fontWeight: 600 }}>
+              <CheckCircle2 size={16} /> All caught up — no urgent actions right now.
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {actions.slice(0, 4).map((a) => (
+                <Link key={a.key} to={a.to} state={a.navState} className={`fd-action-row ${a.priority}`}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0, flex: 1 }}>
+                    <span className={`fd-priority-chip ${a.priority}`}>{a.label}</span>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: "#0f172a", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {a.msg}
+                      </div>
+                      {a.sub && <div style={{ fontSize: 11, color: "#64748b", marginTop: 1 }}>{a.sub}</div>}
+                    </div>
+                  </div>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "#15803d", whiteSpace: "nowrap", display: "inline-flex", alignItems: "center", gap: 3 }}>
+                    {a.cta} <ArrowRight size={12} />
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+
+          {/* Integrated Low-Stock Watch */}
+          {!loadingCrops && (
+            <div className="fd-stock-chips" style={{ marginTop: "auto" }}>
+              {lowStockCrops.length > 0 ? (
+                <>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: "#b45309", display: "inline-flex", alignItems: "center", gap: 4, width: "100%" }}>
+                    <AlertCircle size={12} /> Low Stock (&le; 50 kg):
+                  </span>
+                  {lowStockCrops.map((c) => (
+                    <Link key={c._id} to={`/farmer/crops/${c._id}`} className="fd-stock-chip">
+                      <span>{c.name}</span>
+                      <span style={{ color: "#b45309", fontWeight: 800 }}>· {c.quantity} {c.unit}</span>
+                    </Link>
+                  ))}
+                </>
+              ) : crops.length > 0 ? (
+                <span style={{ fontSize: 12, fontWeight: 600, color: "#15803d", display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <CheckCircle2 size={14} /> All listed crops have healthy stock (&gt; 50 kg).
+                </span>
+              ) : null}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* 4. LIVE MANDI WATCH + UPCOMING HARVESTS */}
+      <div className="fd-two">
+        {/* Market Watch */}
+        <div className="fd-card">
+          <div className="fd-sec-head">
+            <div>
+              <div className="fd-sec-title">
+                <BarChart3 size={17} color="#0284c7" /> Market Watch
+              </div>
+              <div className="fd-sec-sub">
+                {priceMode === "crops"
+                  ? "APMC prices for your listed crops"
+                  : `Top mandi benchmarks (${user.state || "Karnataka"})`}
+              </div>
+            </div>
+            <Link to="/farmer/market-trends" className="fd-link-pill" style={{ color: "#0284c7" }}>
+              Explore Markets <ArrowRight size={13} />
+            </Link>
+          </div>
+
+          {loadingPrices ? (
+            <div className="fd-price-grid">
+              {[1, 2, 3].map((i) => <Skel key={i} h={84} />)}
+            </div>
+          ) : prices.length === 0 ? (
+            <div style={{ textAlign: "center", padding: "24px 12px", color: "#64748b", fontSize: 13 }}>
+              Check daily state-wise APMC mandi rates in Market Trends.
+            </div>
+          ) : (
+            <div className="fd-price-grid">
+              {prices.map((p) => (
+                <div key={p.name} className="fd-price-tile">
+                  <div style={{ fontSize: 12, fontWeight: 700, color: "#334155", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {p.name}
+                  </div>
+                  <div style={{ fontFamily: "'Space Grotesk',sans-serif", fontSize: 20, fontWeight: 800, color: "#0f172a", marginTop: 4 }}>
+                    ₹{Number(p.modalPrice || 0).toLocaleString("en-IN")}
+                    <span style={{ fontSize: 11, fontWeight: 500, color: "#64748b" }}>/q</span>
+                  </div>
+                  <div style={{ fontSize: 11, color: "#15803d", fontWeight: 600, marginTop: 4, display: "flex", alignItems: "center", gap: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <MapPin size={10} /> {p.market}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Upcoming Harvests & Profile Completion */}
+        <div className="fd-card">
+          <div className="fd-sec-head">
+            <div>
+              <div className="fd-sec-title">
+                <Sprout size={17} color="#16a34a" /> Upcoming Harvests
+              </div>
+              <div className="fd-sec-sub">Scheduled crop harvest timeline</div>
+            </div>
+            <Link to="/farmer/crops" className="fd-link-pill">
+              My Crops <ArrowRight size={13} />
+            </Link>
+          </div>
+
           {loadingCrops ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {[1, 2, 3].map(i => <Skel key={i} h={42} />)}
+              <Skel h={42} /><Skel h={42} />
             </div>
-          ) : errCrops ? (
-            <SectionError msg={errCrops} onRetry={fetchCrops} />
           ) : upcomingHarvests.length === 0 ? (
-            <div style={{ textAlign: "center", padding: "20px 0", color: "var(--text2)", fontSize: 13 }}>
-              <div style={{ marginBottom: 6 }}><Sprout size={28} strokeWidth={1.5} color="#bbf7d0" /></div>
-              No upcoming harvests found.
-              <div style={{ marginTop: 10 }}>
-                <Link to="/farmer/crops" style={{ fontSize: 12, color: "#16a34a", fontWeight: 700, textDecoration: "none" }}>
-                  Add harvest dates to crops →
-                </Link>
-              </div>
+            <div style={{ padding: "18px 0", color: "#64748b", fontSize: 13 }}>
+              No upcoming harvest dates set.{" "}
+              <Link to="/farmer/crops" style={{ color: "#15803d", fontWeight: 700, textDecoration: "none" }}>
+                Update crops →
+              </Link>
             </div>
           ) : (
             <div>
-              {upcomingHarvests.map(c => {
-                const d = daysUntil(c.harvestDate);
-                const urgency = d === 0 ? "#dc2626" : d <= 3 ? "#dc2626" : d <= 7 ? "#d97706" : "#16a34a";
+              {upcomingHarvests.map((c) => {
+                const d = daysUntilDate(c.harvestDate);
+                const color = d <= 7 ? "#d97706" : "#15803d";
                 return (
-                  <Link key={c._id} to={`/farmer/crops/${c._id}`} className="fd-harvest-row" style={{ textDecoration: "none" }}>
+                  <Link key={c._id} to={`/farmer/crops/${c._id}`} className="fd-harvest-row">
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.name}</div>
-                      <div style={{ fontSize: 11, color: "var(--text2)", marginTop: 2, display: "flex", alignItems: "center", gap: 4 }}>
-                        <MapPin size={10} strokeWidth={2} />{c.location} · {c.quantity} {c.unit}
+                      <div style={{ fontSize: 13.5, fontWeight: 700, color: "#0f172a" }}>{c.name}</div>
+                      <div style={{ fontSize: 11.5, color: "#64748b", marginTop: 2 }}>
+                        {c.location} · {c.quantity} {c.unit}
                       </div>
                     </div>
-                    <div style={{ textAlign: "right", flexShrink: 0 }}>
-                      <span style={{ fontSize: 12, fontWeight: 800, color: urgency }}>
-                        {d === 0 ? "Today!" : `${d} day${d !== 1 ? "s" : ""}`}
-                      </span>
-                      <div style={{ fontSize: 10, color: "var(--text2)", marginTop: 1 }}>to harvest</div>
-                    </div>
+                    <span style={{ fontSize: 12, fontWeight: 800, color, background: "#f0fdf4", border: "1px solid #bbf7d0", padding: "4px 10px", borderRadius: 20 }}>
+                      {d === 0 ? "Today" : `${d}d left`}
+                    </span>
                   </Link>
+                );
+              })}
+            </div>
+          )}
+
+          {profileSummary.percent < 100 && (
+            <div style={{ marginTop: "auto", paddingTop: 14, borderTop: "1px solid #f1f5f9", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "#475569", fontWeight: 600 }}>
+                <User size={14} color="#0284c7" />
+                <span>Profile Strength: <strong style={{ color: "#0f172a" }}>{profileSummary.percent}%</strong></span>
+              </div>
+              <Link to="/farmer/profile" className="fd-link-pill" style={{ color: "#0284c7" }}>
+                Complete Profile <ArrowRight size={12} />
+              </Link>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* 5. ACTIVITY TIMELINE + EXPORT HUB */}
+      <div className="fd-two">
+        {/* Recent Activity */}
+        <div className="fd-card">
+          <div className="fd-sec-head">
+            <div>
+              <div className="fd-sec-title">
+                <Clock size={17} color="#64748b" /> Recent Activity
+              </div>
+              <div className="fd-sec-sub">Latest orders and crop updates</div>
+            </div>
+            <Link to="/farmer/orders" className="fd-link-pill" style={{ color: "#475569" }}>
+              All Orders <ArrowRight size={13} />
+            </Link>
+          </div>
+
+          {loadingStats || loadingCrops ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <Skel h={38} /><Skel h={38} /><Skel h={38} />
+            </div>
+          ) : activity.length === 0 ? (
+            <div style={{ padding: "20px 0", color: "#64748b", fontSize: 13 }}>No recent activity yet.</div>
+          ) : (
+            <div>
+              {activity.map((ev, idx) => {
+                const EvIcon = ev.Icon;
+                return (
+                  <div key={idx} className="fd-act-row">
+                    <div className="fd-act-icon" style={{ background: ev.bg, color: ev.color }}>
+                      <EvIcon size={14} />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 500, color: "#0f172a", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {ev.text}
+                    </div>
+                    <span style={{ fontSize: 11, color: "#64748b", whiteSpace: "nowrap" }}>
+                      {formatRelativeTime(ev.ts)}
+                    </span>
+                  </div>
                 );
               })}
             </div>
           )}
         </div>
 
-        {/* Recent Activity */}
-        <div className="card">
+        {/* Export Opportunities & Portfolio Summary */}
+        <div className="fd-card" style={{ background: "linear-gradient(135deg,#f8fafc 0%,#f0f9ff 100%)", borderColor: "#dbeafe" }}>
           <div className="fd-sec-head">
             <div>
-              <div className="card-title"><Clock size={15} strokeWidth={1.75} style={{ marginRight: 6, color: "#64748b", verticalAlign: "middle" }} />Recent Activity</div>
-              <div className="card-sub">Latest events on your account</div>
+              <div className="fd-sec-title">
+                <Globe2 size={17} color="#0284c7" /> Export Hub
+              </div>
+              <div className="fd-sec-sub">Global trade & buyer interest</div>
             </div>
-            <ViewAllLink to="/farmer/orders" label="View Orders →" />
-          </div>
-          {(loadingStats || loadingCrops) ? (
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {[1, 2, 3, 4].map(i => <Skel key={i} h={40} />)}
-            </div>
-          ) : activity.length === 0 ? (
-            <div style={{ textAlign: "center", padding: "20px 0", color: "var(--text2)", fontSize: 13 }}>
-              No recent activity yet.
-            </div>
-          ) : (
-            <div>
-              {activity.map((ev, i) => (
-                <div key={i} className="fd-act-item">
-                  <div className="fd-act-dot" style={{ background: ev.color }} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
-                      <div style={{ fontSize: 13, color: "#0f172a", fontWeight: 500, lineHeight: 1.4, overflow: "hidden" }}>
-                        <span style={{ marginRight: 5 }}>{ev.icon}</span>{ev.text}
-                      </div>
-                      <span style={{ fontSize: 10, color: "var(--text2)", whiteSpace: "nowrap", flexShrink: 0, paddingTop: 2 }}>
-                        {relTime(ev.ts)}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* ══════ MARKET PRICES + EXPORT OPPORTUNITIES ════════════════ */}
-      <div className="fd-two">
-
-        {/* Market Prices — enhanced presentation */}
-        <div className="card">
-          <div className="fd-sec-head">
-            <div>
-              <div className="card-title"><BarChart3 size={15} strokeWidth={1.75} style={{ marginRight: 6, color: "#16a34a", verticalAlign: "middle" }} />Market Prices</div>
-              <div className="card-sub">APMC mandi prices for your crops</div>
-            </div>
-            <ViewAllLink to="/farmer/market-trends" label="View Market →" />
+            <Link to="/farmer/export" className="fd-link-pill" style={{ color: "#0284c7" }}>
+              Open Hub <ArrowRight size={13} />
+            </Link>
           </div>
 
-          {loadingPrices ? (
-            <div className="fd-price-grid">
-              {[1, 2, 3].map(i => <Skel key={i} h={82} />)}
-            </div>
-          ) : errPrices ? (
-            <div style={{ textAlign: "center", padding: "12px 0" }}>
-              <div style={{ color: "var(--text2)", fontSize: 13, marginBottom: 12, display: "flex", alignItems: "center", gap: 5 }}><AlertTriangle size={13} strokeWidth={2} />{errPrices}</div>
-              <Link to="/farmer/market-trends" className="btn-ghost" style={{ fontSize: 12, padding: "7px 14px" }}>
-                View Market Trends →
-              </Link>
-            </div>
-          ) : prices.length === 0 ? (
-            <div style={{ textAlign: "center", padding: "16px 0" }}>
-              <Link to="/farmer/market-trends" style={{ color: "#16a34a", fontWeight: 700, textDecoration: "none", fontSize: 13 }}>
-                View Market Trends →
-              </Link>
-            </div>
-          ) : (
-            <div className="fd-price-grid">
-              {prices.map(p => (
-                <div key={p.name} style={{ padding: "12px 14px", borderRadius: 12, background: "#f0fdf4", border: "1px solid rgba(34,197,94,0.12)" }}>
-                  <div style={{ fontSize: 12, color: "var(--text2)", fontWeight: 700, marginBottom: 4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</div>
-                  <div style={{ fontFamily: "'Space Grotesk',sans-serif", fontSize: 20, fontWeight: 800, color: "#0f172a" }}>
-                    ₹{Number(p.modalPrice).toLocaleString("en-IN")}
-                  </div>
-                  <div style={{ fontSize: 10, color: "var(--text2)", marginTop: 3 }}>
-                    per quintal
-                  </div>
-                  {/* Real min–max range — only when API supplies non-zero values */}
-                  {p.minPrice > 0 && p.maxPrice > 0 && (
-                    <div style={{ fontSize: 10, color: "var(--text2)", marginTop: 2 }}>
-                      Range: ₹{Number(p.minPrice).toLocaleString("en-IN")} – ₹{Number(p.maxPrice).toLocaleString("en-IN")}
-                    </div>
-                  )}
-                  {/* Market name — only when API supplies it */}
-                  {p.market && (
-                    <div style={{ fontSize: 10, color: "#15803d", marginTop: 2, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: 3 }}>
-                      <MapPin size={9} strokeWidth={2} />{p.market}
-                    </div>
-                  )}
-                  {/* arrivalDate — the mandi data collection date from the API.
-                      Only shown when the API actually provides this field.
-                      NOT a live timestamp; it is the date the mandi reported this price. */}
-                  {p.arrivalDate && (
-                    <div style={{ fontSize: 10, color: "var(--text2)", marginTop: 2 }}>
-                      Data from: {p.arrivalDate}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-          <div style={{ marginTop: 10, fontSize: 11, color: "var(--text2)", fontStyle: "italic" }}>
-            Source: Government APMC mandi data
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 10, marginBottom: 16 }}>
+            {[
+              [exportStats?.listingCount ?? 0, "Listings", "#0f172a"],
+              [pendingInterests, "Pending", "#d97706"],
+              [exportStats?.unreadInterests ?? 0, "Unread", "#0284c7"],
+            ].map(([val, lbl, color]) => (
+              <div key={lbl} style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 12, padding: "12px 8px", textAlign: "center" }}>
+                <div style={{ fontFamily: "'Space Grotesk',sans-serif", fontSize: 22, fontWeight: 800, color }}>{val}</div>
+                <div style={{ fontSize: 11, fontWeight: 600, color: "#64748b", marginTop: 2 }}>{lbl}</div>
+              </div>
+            ))}
           </div>
-        </div>
 
-        {/* Export Opportunities */}
-        <div className="card" style={{ borderColor: "rgba(56,189,248,0.18)", background: "#f0f9ff" }}>
-          <div className="fd-sec-head">
-            <div>
-              <div className="card-title"><Globe2 size={15} strokeWidth={1.75} style={{ marginRight: 6, color: "#0369a1", verticalAlign: "middle" }} />Export Opportunities</div>
-              <div className="card-sub">Connect with international buyers</div>
-            </div>
-            <ViewAllLink to="/farmer/export" label="Open →" color="#0369a1" />
-          </div>
-          {loadingExport ? (
-            <div style={{ display: "flex", gap: 10 }}>
-              {[1, 2, 3].map(i => <Skel key={i} h={60} />)}
-            </div>
-          ) : errExport ? (
-            <SectionError msg={errExport} onRetry={fetchExportStats} />
-          ) : exportStats ? (
-            <>
-              <div style={{ display: "flex", gap: 10, marginBottom: 14, flexWrap: "wrap" }}>
-                {[
-                  [exportStats.listingCount    ?? 0, "My Listings",      "#16a34a"],
-                  [exportStats.pendingInterests ?? 0, "Pending Requests", "#fbbf24"],
-                  [exportStats.unreadInterests  ?? 0, "Unread Updates",   "#f87171"],
-                ].map(([v, l, c]) => (
-                  <div key={l} style={{ flex: 1, minWidth: 80, padding: "10px 12px", borderRadius: 10, background: "#f8fafc", textAlign: "center", border: "1px solid #e2e8f0" }}>
-                    <div style={{ fontSize: 22, fontWeight: 800, color: "#0f172a" }}>{v}</div>
-                    <div style={{ fontSize: 11, color: "var(--text2)", marginTop: 2 }}>{l}</div>
-                  </div>
-                ))}
-              </div>
-              <div style={{ display: "flex", gap: 8 }}>
-                <button
-                  onClick={() => navigate("/farmer/export", { state: { tab: "listings" } })}
-                  style={{ flex: 1, padding: "10px", borderRadius: 10, background: "#f0f9ff", border: "1px solid #bae6fd", color: "#0369a1", fontWeight: 700, fontSize: 12, cursor: "pointer", fontFamily: "'Inter',sans-serif", display: "flex", alignItems: "center", justifyContent: "center", gap: 5 }}
-                >
-                  <Wheat size={13} strokeWidth={2} /> My Listings
-                </button>
-                <button
-                  onClick={() => navigate("/farmer/export", { state: { tab: "listings", openCreate: true } })}
-                  style={{ flex: 1, padding: "10px", borderRadius: 10, background: "#f0fdf4", border: "1px solid #bbf7d0", color: "#15803d", fontWeight: 700, fontSize: 12, cursor: "pointer", fontFamily: "'Inter',sans-serif" }}
-                >
-                  + List Produce
-                </button>
-              </div>
-            </>
-          ) : null}
-        </div>
-      </div>
-
-      {/* ══════ LOW-STOCK ALERTS + PROFILE COMPLETION ═══════════════ */}
-      {(!loadingCrops && (lowStockCrops.length > 0 || profile.pct < 100)) && (
-        <div className="fd-two" style={{ marginBottom: 20 }}>
-
-          {/* Low-Stock Alerts — only shown when real low-stock data exists */}
-          {lowStockCrops.length > 0 && (
-            <div className="card" style={{ borderColor: "rgba(251,191,36,0.18)", background: "#fffbeb" }}>
-              <div className="fd-sec-head">
-                <div>
-                  <div className="card-title"><AlertCircle size={15} strokeWidth={1.75} style={{ marginRight: 6, color: "#d97706", verticalAlign: "middle" }} />Stock Alerts</div>
-                  <div className="card-sub">Listed/ready crops with low quantity</div>
-                </div>
-                <ViewAllLink to="/farmer/crops" label="Manage →" color="#d97706" />
-              </div>
-              <div>
-                {lowStockCrops.map(c => (
-                  <Link key={c._id} to={`/farmer/crops/${c._id}`} className="fd-stock-row" style={{ textDecoration: "none" }}>
-                    <div>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a" }}>{c.name}</div>
-                      <div style={{ fontSize: 11, color: "var(--text2)", marginTop: 2 }}>
-                        <span className={`badge ${c.status === "listed" ? "badge-green" : "badge-amber"}`} style={{ padding: "1px 6px", fontSize: 10 }}>
-                          {c.status}
-                        </span>
-                      </div>
-                    </div>
-                    <div style={{ textAlign: "right", flexShrink: 0 }}>
-                      <span style={{ fontSize: 14, fontWeight: 800, color: "#d97706" }}>
-                        {c.quantity} {c.unit}
-                      </span>
-                      <div style={{ fontSize: 10, color: "var(--text2)", marginTop: 1 }}>remaining</div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-              <div style={{ marginTop: 10, fontSize: 11, color: "var(--text2)", fontStyle: "italic" }}>
-                Threshold: below 50 kg equivalent — all units normalised before comparison
-              </div>
-            </div>
-          )}
-
-          {/* Profile Completion — calculated from localStorage fields */}
-          {profile.pct < 100 && (
-            <div className="card">
-              <div className="fd-sec-head">
-                <div>
-                  <div className="card-title"><User size={15} strokeWidth={1.75} style={{ marginRight: 6, color: "#64748b", verticalAlign: "middle" }} />Profile Completion</div>
-                  <div className="card-sub">Strengthen your farmer profile</div>
-                </div>
-                <span style={{ fontSize: 16, fontWeight: 800, color: profile.pct >= 80 ? "#16a34a" : profile.pct >= 50 ? "#d97706" : "#dc2626" }}>
-                  {profile.pct}%
-                </span>
-              </div>
-              <div className="fd-prof-bar-bg">
-                <div className="fd-prof-bar-fill" style={{ width: `${profile.pct}%`, background: profile.pct >= 80 ? "#16a34a" : profile.pct >= 50 ? "#d97706" : "#dc2626" }} />
-              </div>
-              <div style={{ fontSize: 12, color: "var(--text2)", marginTop: 8, marginBottom: 12 }}>
-                {profile.done} of {profile.total} fields complete
-                {profile.missing.length > 0 && (
-                  <span style={{ marginLeft: 6, color: "var(--text2)" }}>
-                    — missing: {profile.missing.join(", ")}
-                  </span>
-                )}
-              </div>
-              <Link to="/farmer/profile" className="btn-ghost" style={{ fontSize: 12, padding: "8px 14px" }}>
-                Complete Profile →
-              </Link>
-            </div>
-          )}
-
-          {/* If crops loaded & no low-stock but profile complete — show healthy stock note */}
-          {lowStockCrops.length === 0 && profile.pct >= 100 && crops.length > 0 && (
-            <div className="card" style={{ background: "#f0fdf4", borderColor: "rgba(34,197,94,0.15)" }}>
-              <div style={{ color: "#15803d", fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center" }}>
-                <CheckCircle2 size={15} strokeWidth={2} style={{ marginRight: 6, color: "#16a34a" }} /> Stock levels are healthy
-              </div>
-              <div style={{ color: "var(--text2)", fontSize: 12, marginTop: 4 }}>
-                All your listed crops have sufficient quantity.
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ══════ QUICK ACTIONS ════════════════════════════════════════ */}
-      <div style={{ marginBottom: 24 }}>
-        <div className="card-title" style={{ marginBottom: 16 }}>Quick Actions</div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 12 }}>
-          {[
-                      { Icon: Plus,         label: "Add New Crop",       to: "/farmer/crops/add",          color: "#16a34a" },
-            { Icon: Globe2,       label: "Export Produce",      to: "/farmer/export",             color: "#0369a1" },
-            { Icon: Wheat,        label: "Smart Farm Planner", to: "/farmer/smart-farm-planner", color: "#16a34a" },
-            { Icon: Microscope,   label: "Check Crop Disease", to: "/farmer/disease-detection",  color: "#7c3aed" },
-            { Icon: TrendingUp,   label: "Price Prediction",   to: "/farmer/price-prediction",   color: "#0369a1" },
-            { Icon: CloudSun,     label: "Weather Advisory",   to: "/farmer/weather",            color: "#b45309" },
-            { Icon: BarChart3,    label: "Market Trends",      to: "/farmer/market-trends",      color: "#fb923c" },
-            { Icon: Bot,          label: "AI Assistant",       to: "/farmer/assistant",          color: "#f472b6" },
-            { Icon: Home,         label: "My Farm Profile",    to: "/farmer/my-farm",            color: "#15803d" },
-            { Icon: TrendingDown, label: "Farm Analytics",     to: "/farmer/farm-analytics",     color: "#60a5fa" },
-            { Icon: Bell,         label: "Notifications",      to: "/farmer/notifications",      color: "#fb923c" },
-          ].map(({ Icon, label, to, color }) => (
-            <Link
-              key={to} to={to}
-              style={{
-                display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-                gap: 10, padding: "18px 12px", borderRadius: 16, textDecoration: "none",
-                background: "var(--surface)", border: "1px solid var(--border)",
-                transition: "background 0.2s, border-color 0.2s, transform 0.2s",
-                color: "var(--text)", fontSize: 13, fontWeight: 600, textAlign: "center",
-              }}
-              onMouseEnter={e => { e.currentTarget.style.background = "var(--surface2)"; e.currentTarget.style.borderColor = color + "33"; e.currentTarget.style.transform = "translateY(-2px)"; }}
-              onMouseLeave={e => { e.currentTarget.style.background = "var(--surface)"; e.currentTarget.style.borderColor = "var(--border)"; e.currentTarget.style.transform = "none"; }}
+          <div style={{ display: "flex", gap: 10, marginTop: "auto", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              onClick={() => navigate("/farmer/export", { state: { tab: "listings" } })}
+              className="btn-ghost"
+              style={{ flex: 1, justifyContent: "center", fontSize: 12.5, padding: "9px 12px" }}
             >
-              <span style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 44, height: 44, borderRadius: 12, background: color + "15", border: `1px solid ${color}22` }}>
-                <Icon size={22} strokeWidth={1.75} color={color} />
-              </span>
-              {label}
+              <Wheat size={14} color="#0284c7" /> My Export Listings
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/farmer/export", { state: { tab: "listings", openCreate: true } })}
+              className="btn-green"
+              style={{ flex: 1, justifyContent: "center", fontSize: 12.5, padding: "9px 12px" }}
+            >
+              <Plus size={14} /> List Produce
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* 6. SYMMETRIC QUICK ACTIONS (8 Tools: 4x2 Grid) */}
+      <div style={{ marginBottom: 20 }}>
+        <div className="fd-sec-head" style={{ marginBottom: 12 }}>
+          <div className="fd-sec-title">Quick Actions</div>
+        </div>
+        <div className="fd-quick-grid">
+          {[
+            { Icon: Plus,         label: "Add New Crop",      to: "/farmer/crops/add",          color: "#16a34a", bg: "#f0fdf4" },
+            { Icon: Sparkles,     label: "Smart Planner",     to: "/farmer/smart-farm-planner", color: "#15803d", bg: "#dcfce7" },
+            { Icon: Microscope,   label: "Disease Detection", to: "/farmer/disease-detection",  color: "#7c3aed", bg: "#f5f3ff" },
+            { Icon: TrendingUp,   label: "Price Prediction",  to: "/farmer/price-prediction",   color: "#0284c7", bg: "#f0f9ff" },
+            { Icon: BarChart3,    label: "Market Trends",     to: "/farmer/market-trends",      color: "#ea580c", bg: "#fff7ed" },
+            { Icon: CloudSun,     label: "Weather Advisory",  to: "/farmer/weather",            color: "#d97706", bg: "#fffbeb" },
+            { Icon: ShoppingCart, label: "Buy Farm Inputs",   to: "/farmer/inputs",             color: "#0d9488", bg: "#f0fdfa" },
+            { Icon: Bot,          label: "AI Assistant",      to: "/farmer/assistant",          color: "#4f46e5", bg: "#eef2ff" },
+          ].map(({ Icon, label, to, color, bg }) => (
+            <Link key={to} to={to} className="fd-quick-card">
+              <div className="fd-quick-icon" style={{ background: bg, color }}>
+                <Icon size={18} strokeWidth={2} />
+              </div>
+              <span>{label}</span>
             </Link>
           ))}
         </div>
       </div>
 
-      {/* ══════ CROP SUMMARY + ORDER SUMMARY + TIPS ═════════════════ */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px,1fr))", gap: 20, marginBottom: 20 }}>
-
-        {/* Crop Summary */}
-        <div className="card">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-            <div>
-              <div className="card-title"><Leaf size={15} strokeWidth={1.75} style={{ marginRight: 6, color: "#16a34a", verticalAlign: "middle" }} />Crop Summary</div>
-              <div className="card-sub">Your active listings</div>
-            </div>
-            <ViewAllLink to="/farmer/crops" />
+      {/* 7. CONTEXT-AWARE FARMER GUIDANCE */}
+      <div className="fd-card">
+        <div className="fd-sec-head" style={{ marginBottom: 12 }}>
+          <div className="fd-sec-title">
+            <Sparkles size={16} color="#16a34a" /> Recommended Next Steps
           </div>
-          {loadingStats ? (
-            <div style={{ display: "flex", gap: 12 }}>{[1, 2, 3].map(i => <Skel key={i} h={72} />)}</div>
-          ) : stats ? (
-            <div style={{ display: "flex", gap: 16 }}>
-              {[
-                [stats.activeCrops,                     "Active",   "#dcfce7", "#bbf7d0"],
-                [(stats.totalCrops - stats.activeCrops), "Inactive", "#fef3c7", "#fde68a"],
-                [stats.totalCrops,                       "Total",    "#e0f2fe", "#bae6fd"],
-              ].map(([v, lbl, bg, bd]) => (
-                <div key={lbl} style={{ flex: 1, padding: "14px", borderRadius: 12, background: bg, border: `1px solid ${bd}`, textAlign: "center" }}>
-                  <div style={{ fontSize: 26, fontWeight: 800, color: "#0f172a" }}>{v}</div>
-                  <div style={{ fontSize: 12, color: "#475569", marginTop: 4 }}>{lbl}</div>
-                </div>
-              ))}
-            </div>
-          ) : null}
         </div>
-
-        {/* Order Summary — real delivered count */}
-        <div className="card">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-            <div>
-              <div className="card-title"><Package size={15} strokeWidth={1.75} style={{ marginRight: 6, color: "#0369a1", verticalAlign: "middle" }} />Order Summary</div>
-              <div className="card-sub">Incoming farm orders</div>
-            </div>
-            <ViewAllLink to="/farmer/orders" />
-          </div>
-          {loadingStats ? (
-            <div style={{ display: "flex", gap: 12 }}>{[1, 2, 3].map(i => <Skel key={i} h={72} />)}</div>
-          ) : stats ? (
-            <div style={{ display: "flex", gap: 16 }}>
-              {[
-                [pendingCount,      "Pending",   "#fef3c7", "#fde68a"],
-                [deliveredCount,    "Delivered", "#dcfce7", "#bbf7d0"],
-                [stats.totalOrders, "Total",     "#e0f2fe", "#bae6fd"],
-              ].map(([v, lbl, bg, bd]) => (
-                <div key={lbl} style={{ flex: 1, padding: "14px", borderRadius: 12, background: bg, border: `1px solid ${bd}`, textAlign: "center" }}>
-                  <div style={{ fontSize: 26, fontWeight: 800, color: "#0f172a" }}>{v}</div>
-                  <div style={{ fontSize: 12, color: "#475569", marginTop: 4 }}>{lbl}</div>
-                </div>
-              ))}
-            </div>
-          ) : null}
-        </div>
-
-        {/* Get Started Tips */}
-        <div className="card">
-          <div className="card-title" style={{ marginBottom: 16 }}><Rocket size={15} strokeWidth={1.75} style={{ marginRight: 6, color: "#7c3aed", verticalAlign: "middle" }} />Get Started Tips</div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {[
-              { Icon: Leaf,       text: "Add your first crop listing",         to: "/farmer/crops/add" },
-              { Icon: Camera,     text: "Upload crop photos for better sales", to: "/farmer/crops" },
-              { Icon: Microscope, text: "Scan any diseased crop leaf",         to: "/farmer/disease-detection" },
-              { Icon: Lightbulb,  text: "Check today's best market prices",    to: "/farmer/price-prediction" },
-            ].map(({ Icon, text, to }) => (
-              <Link key={to} to={to}
-                style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", borderRadius: 10, background: "var(--surface)", textDecoration: "none", color: "var(--text)", fontSize: 13, transition: "background 0.2s" }}
-                onMouseEnter={e => e.currentTarget.style.background = "var(--surface2)"}
-                onMouseLeave={e => e.currentTarget.style.background = "var(--surface)"}
-              >
-                <span style={{ fontSize: 18, display: "flex", alignItems: "center" }}><Icon size={15} strokeWidth={1.75} /></span>
-                <span>{text}</span>
-                <span style={{ marginLeft: "auto", color: "var(--text2)", fontSize: 16 }}>→</span>
-              </Link>
-            ))}
-          </div>
+        <div className="fd-tips-grid">
+          {tips.map((tip) => (
+            <Link key={tip.key} to={tip.to} className="fd-tip-link">
+              <span>{tip.text}</span>
+              <ArrowRight size={14} style={{ flexShrink: 0 }} />
+            </Link>
+          ))}
         </div>
       </div>
     </>
