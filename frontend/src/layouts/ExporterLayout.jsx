@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
+import UserAvatarBadge from "../components/UserAvatarBadge";
 import {
   LayoutDashboard, Globe2, Inbox, Ship, FileText, FileCheck,
   Calculator, DollarSign, Bot, User,
@@ -11,7 +12,17 @@ export default function ExporterLayout() {
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const user = JSON.parse(localStorage.getItem("agroconnect_user") || "{}");
+  const [user, setUser] = useState(() => JSON.parse(localStorage.getItem("agroconnect_user") || "{}"));
+
+  useEffect(() => {
+    const refresh = () => setUser(JSON.parse(localStorage.getItem("agroconnect_user") || "{}"));
+    window.addEventListener("ac_user_update", refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener("ac_user_update", refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
 
   const handleLogout = () => {
     localStorage.removeItem("agroconnect_token");
@@ -32,7 +43,6 @@ export default function ExporterLayout() {
     { icon: User,            name: "Profile",          path: "/exporter/profile" },
   ];
 
-  const initials = (user.name || "E").split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
   const currentPage = nav.find(n => location.pathname.startsWith(n.path))?.name || "Exporter Portal";
 
   return (
@@ -367,7 +377,7 @@ export default function ExporterLayout() {
 
           <div className="ul-foot">
             <div className="ul-user">
-              <div className="ul-avatar">{initials}</div>
+              <UserAvatarBadge user={user} fallbackLetter="E" className="ul-avatar" />
               {!collapsed && (
                 <div style={{ overflow: "hidden", flex: 1 }}>
                   <div className="ul-user-name">{user.name || "Exporter"}</div>
@@ -417,7 +427,14 @@ export default function ExporterLayout() {
               >
                 <Repeat2 size={13} strokeWidth={2} /> Switch Role
               </button>
-              <div className="ul-topbar-avatar" title={user.name} onClick={() => navigate("profile")} style={{ cursor: "pointer" }}>{initials}</div>
+              <UserAvatarBadge
+                user={user}
+                fallbackLetter="E"
+                className="ul-topbar-avatar"
+                title={user.name}
+                onClick={() => navigate("profile")}
+                style={{ cursor: "pointer" }}
+              />
             </div>
           </header>
 

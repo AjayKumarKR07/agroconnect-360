@@ -4,6 +4,8 @@ import { API_URL } from "../../config/api";
 import { DS_ADMIN, relativeTime } from "./adminStyles";
 import { ALL_INDIA_STATES, getDistrictsForState } from "../../utils/indiaData";
 import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../../utils/formValidation";
+import ProfilePhotoUploader from "../../components/ProfilePhotoUploader";
+import { syncStoredUser } from "../../utils/profileUtils";
 import {
   ShieldCheck, User, Lock, Zap, RefreshCw,
   Users, Wheat, Package, Ship, IndianRupee, Scale, Megaphone, FileText, Bot,
@@ -41,6 +43,7 @@ export default function AdminProfile() {
     location: cachedUser.location || "",
     district: cachedUser.district || "",
     state: cachedUser.state || "",
+    avatar: cachedUser.avatar || "",
     role: cachedUser.role || "admin",
     createdAt: cachedUser.createdAt || "",
     profileCompleted: cachedUser.profileCompleted || true,
@@ -68,11 +71,12 @@ export default function AdminProfile() {
             location: d.user.location || "",
             district: d.user.district || "",
             state: d.user.state || "",
+            avatar: d.user.avatar || prev.avatar || "",
             role: d.user.role || "admin",
             createdAt: d.user.createdAt || prev.createdAt,
             profileCompleted: d.user.profileCompleted ?? true,
           }));
-          localStorage.setItem("agroconnect_user", JSON.stringify({ ...cachedUser, ...d.user }));
+          syncStoredUser(d.user);
         }
       } catch (err) {
         console.error("Failed to load admin profile:", err);
@@ -148,7 +152,7 @@ export default function AdminProfile() {
       const d = await res.json();
       if (d.success && d.user) {
         setFormData((prev) => ({ ...prev, ...d.user }));
-        localStorage.setItem("agroconnect_user", JSON.stringify({ ...cachedUser, ...d.user }));
+        syncStoredUser(d.user);
         showToast("Admin profile updated successfully!");
       } else {
         showToast(d.message || "Failed to update profile", "error");
@@ -159,13 +163,6 @@ export default function AdminProfile() {
       setSaving(false);
     }
   };
-
-  const initials = (formData.name || "Admin")
-    .split(" ")
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
 
   return (
     <>
@@ -367,24 +364,17 @@ export default function AdminProfile() {
           <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
             {/* Identity Badge Card */}
             <div className="card" style={{ textAlign: "center", padding: "26px 20px" }}>
-              <div
-                style={{
-                  width: 72,
-                  height: 72,
-                  borderRadius: "50%",
-                  background: "linear-gradient(135deg, #4f46e5, #6366f1)",
-                  color: "#0f172a",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: 26,
-                  fontWeight: 800,
-                  margin: "0 auto 14px",
-                  boxShadow: "0 8px 24px rgba(99,102,241,0.4)",
-                  border: "2px solid rgba(255,255,255,0.2)",
-                }}
-              >
-                {initials}
+              <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}>
+                <ProfilePhotoUploader
+                  user={formData}
+                  accentColor="#4f46e5"
+                  size={84}
+                  onUploaded={(merged, msgText) => {
+                    setFormData((prev) => ({ ...prev, avatar: merged.avatar || "" }));
+                    showToast(msgText);
+                  }}
+                  onError={(errText) => showToast(errText, "error")}
+                />
               </div>
 
               <h2 style={{ fontFamily: "'Space Grotesk',sans-serif", fontSize: 20, fontWeight: 800, color: "#0f172a", marginBottom: 4 }}>

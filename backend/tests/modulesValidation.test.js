@@ -130,6 +130,63 @@ describe("Profile & MyFarm module", () => {
     expect(okRes.body.success).toBe(true);
     expect(okRes.body.farm.farmName).toBe("Green Valley");
   });
+
+  test("400 / 200 — validates PIN code and persists bio & preferredLanguage on profile update", async () => {
+    setAuth("farmer");
+
+    const badPin = await request(app)
+      .put("/api/profile/complete")
+      .set("Authorization", "Bearer token")
+      .send({ name: "Ajay", role: "farmer", pincode: "5831" });
+    expect(badPin.status).toBe(400);
+
+    const okPin = await request(app)
+      .put("/api/profile/complete")
+      .set("Authorization", "Bearer token")
+      .send({
+        name: "Ajay",
+        role: "farmer",
+        state: "Karnataka",
+        district: "Ballari",
+        pincode: "583101",
+        bio: "Mango & paddy farmer in Ballari",
+        preferredLanguage: "kn",
+      });
+    expect(okPin.status).toBe(200);
+    expect(okPin.body.user.pincode).toBe("583101");
+    expect(okPin.body.user.bio).toBe("Mango & paddy farmer in Ballari");
+    expect(okPin.body.user.preferredLanguage).toBe("kn");
+  });
+
+  test("400 / 200 — uploads and deletes profile photo (/api/profile/avatar)", async () => {
+    const userDoc = setAuth("farmer");
+
+    const missing = await request(app)
+      .post("/api/profile/avatar")
+      .set("Authorization", "Bearer token");
+    expect(missing.status).toBe(400);
+
+    const badMime = await request(app)
+      .post("/api/profile/avatar")
+      .set("Authorization", "Bearer token")
+      .attach("avatar", Buffer.from("not-an-image"), { filename: "doc.pdf", contentType: "application/pdf" });
+    expect(badMime.status).toBe(400);
+
+    const okUpload = await request(app)
+      .post("/api/profile/avatar")
+      .set("Authorization", "Bearer token")
+      .attach("avatar", PNG_BYTES, { filename: "photo.png", contentType: "image/png" });
+    expect(okUpload.status).toBe(200);
+    expect(okUpload.body.success).toBe(true);
+    expect(okUpload.body.avatar).toBeTruthy();
+
+    userDoc.avatar = okUpload.body.avatar;
+    const delRes = await request(app)
+      .delete("/api/profile/avatar")
+      .set("Authorization", "Bearer token");
+    expect(delRes.status).toBe(200);
+    expect(delRes.body.user.avatar).toBe("");
+  });
 });
 
 // ════════════════════════════════════════════════════════════════════════════

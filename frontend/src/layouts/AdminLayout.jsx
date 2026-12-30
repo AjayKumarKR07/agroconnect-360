@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import { API_URL } from "../config/api";
 import { relativeTime } from "../dashboards/admin/adminStyles";
+import UserAvatarBadge from "../components/UserAvatarBadge";
 import {
   LayoutDashboard, Users, Package, ClipboardList, BarChart3,
   Settings, User, ShieldCheck, Bell, Repeat2, LogOut, ChevronLeft, ChevronRight,
@@ -32,8 +33,18 @@ export default function AdminLayout() {
   const [notifLoading, setNotifLoading] = useState(false);
   const notifRef = useRef(null);
 
-  const user = JSON.parse(localStorage.getItem("agroconnect_user") || "{}");
+  const [user, setUser] = useState(() => JSON.parse(localStorage.getItem("agroconnect_user") || "{}"));
   const token = localStorage.getItem("agroconnect_token");
+
+  useEffect(() => {
+    const refresh = () => setUser(JSON.parse(localStorage.getItem("agroconnect_user") || "{}"));
+    window.addEventListener("ac_user_update", refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener("ac_user_update", refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
 
   const handleLogout = () => {
     localStorage.removeItem("agroconnect_token");
@@ -490,7 +501,7 @@ export default function AdminLayout() {
 
           <div className="ul-foot">
             <div className="ul-user">
-              <div className="ul-avatar">{initials}</div>
+              <UserAvatarBadge user={user} fallbackLetter="A" className="ul-avatar" />
               {!collapsed && (
                 <div style={{ overflow: "hidden", flex: 1 }}>
                   <div className="ul-user-name">{user.name || "Administrator"}</div>
@@ -634,14 +645,14 @@ export default function AdminLayout() {
               </div>
               {/* ── End Notification Bell ── */}
 
-              <div
+              <UserAvatarBadge
+                user={user}
+                fallbackLetter="A"
                 className="ul-topbar-avatar"
                 title={user.name}
                 onClick={() => navigate("profile")}
                 style={{ cursor: "pointer" }}
-              >
-                {initials}
-              </div>
+              />
             </div>
           </header>
 

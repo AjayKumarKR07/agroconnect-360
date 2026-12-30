@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { API_URL } from "../config/api";
+import UserAvatarBadge from "../components/UserAvatarBadge";
 import {
   LayoutDashboard, Tractor, BarChart3, Sprout, HeartPulse, Microscope,
   TrendingUp, LineChart, GitCompare, CalendarDays, Bookmark, Bot,
@@ -13,7 +14,17 @@ export default function FarmerLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
-  const user = JSON.parse(localStorage.getItem("agroconnect_user") || "{}");
+  const [user, setUser] = useState(() => JSON.parse(localStorage.getItem("agroconnect_user") || "{}"));
+
+  useEffect(() => {
+    const refresh = () => setUser(JSON.parse(localStorage.getItem("agroconnect_user") || "{}"));
+    window.addEventListener("ac_user_update", refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener("ac_user_update", refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
 
   const handleLogout = () => {
     localStorage.removeItem("agroconnect_token");
@@ -88,8 +99,6 @@ export default function FarmerLayout() {
       ],
     },
   ];
-
-  const initials = (user.name || "F").split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
 
   return (
     <>
@@ -363,7 +372,7 @@ export default function FarmerLayout() {
 
           <div className="fl-sidebar-foot">
             <div className="fl-user-row">
-              <div className="fl-avatar">{initials}</div>
+              <UserAvatarBadge user={user} fallbackLetter="F" className="fl-avatar" />
               {!collapsed && (
                 <div>
                   <div className="fl-user-name">{user.name || "Farmer"}</div>
@@ -434,13 +443,13 @@ export default function FarmerLayout() {
                 )}
               </div>
 
-              <div
+              <UserAvatarBadge
+                user={user}
+                fallbackLetter="F"
                 className="fl-topbar-avatar"
                 title={user.name}
                 onClick={() => navigate("/farmer/profile")}
-              >
-                {initials}
-              </div>
+              />
             </div>
           </header>
 

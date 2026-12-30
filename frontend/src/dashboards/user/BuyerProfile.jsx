@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { API_URL } from "../../config/api";
 import { ALL_INDIA_STATES, getDistrictsForState } from "../../utils/indiaData";
 import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../../utils/formValidation";
+import ProfilePhotoUploader from "../../components/ProfilePhotoUploader";
 import {
   ClipboardList, RefreshCw, User, LogOut, Save, ShoppingBag,
   IdCard, Mail, MapPin, Globe, Shield, CheckCircle2, AlertTriangle, Loader2
@@ -132,8 +133,6 @@ export default function BuyerProfile() {
     navigate("/login", { replace: true });
   };
 
-  const initials = (user.name || "B").split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
-
   return (
     <>
       <style>{S}</style>
@@ -160,11 +159,15 @@ export default function BuyerProfile() {
         {/* Left Column: Profile Form */}
         <div className="bp-card">
           {/* Avatar + info row */}
-          <div style={{ display: "flex", alignItems: "center", gap: 18, marginBottom: 28, paddingBottom: 24, borderBottom: "1px solid rgba(14,165,233,0.08)" }}>
-            <div style={{ width: 64, height: 64, borderRadius: "50%", background: "linear-gradient(135deg,#0284c7,#38bdf8)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Space Grotesk',sans-serif", fontSize: 24, fontWeight: 800, color: "#0f172a", flexShrink: 0, boxShadow: "0 6px 20px rgba(14,165,233,0.35)" }}>
-              {initials}
-            </div>
-            <div>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 18, marginBottom: 28, paddingBottom: 24, borderBottom: "1px solid rgba(14,165,233,0.12)" }}>
+            <ProfilePhotoUploader
+              user={user}
+              accentColor="#0284c7"
+              size={78}
+              onUploaded={(merged, text) => { setUser(merged); setMsg({ type: "ok", text }); }}
+              onError={(errText) => setMsg({ type: "err", text: errText })}
+            />
+            <div style={{ textAlign: "right", marginLeft: "auto" }}>
               <div style={{ fontFamily: "'Space Grotesk',sans-serif", fontSize: 19, fontWeight: 800, color: "#0f172a" }}>{user.name || "—"}</div>
               <div style={{ fontSize: 13, color: "#64748b", marginTop: 3 }}>{user.email || "—"}</div>
               <span style={{ marginTop: 7, display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20, background: "rgba(14,165,233,0.12)", color: "#0369a1", border: "1px solid rgba(14,165,233,0.25)" }}>

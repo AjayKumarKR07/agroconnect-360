@@ -45,6 +45,35 @@ const userSchema = new mongoose.Schema(
       default: "",
     },
 
+    pincode: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
+    bio: {
+      type: String,
+      trim: true,
+      maxlength: 240,
+      default: "",
+    },
+
+    preferredLanguage: {
+      type: String,
+      trim: true,
+      default: "auto",
+    },
+
+    avatar: {
+      type: String,
+      default: "",
+    },
+
+    avatarPublicId: {
+      type: String,
+      default: "",
+    },
+
     role: {
       type: String,
       enum: [

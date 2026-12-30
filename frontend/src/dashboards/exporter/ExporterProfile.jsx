@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { API_URL } from "../../config/api";
 import { DS } from "../../styles/ds";
 import { validateFields, focusFirstInvalidField, handleEnterNextField } from "../../utils/formValidation";
+import ProfilePhotoUploader from "../../components/ProfilePhotoUploader";
+import { syncStoredUser } from "../../utils/profileUtils";
 import {
   User,
   Globe,
@@ -141,7 +143,7 @@ const EXTRA_STYLES = `
 
 export default function ExporterProfile() {
   const navigate = useNavigate();
-  const user = JSON.parse(localStorage.getItem("agroconnect_user") || "{}");
+  const [user, setUser] = useState(() => JSON.parse(localStorage.getItem("agroconnect_user") || "{}"));
 
   const formRef = useRef(null);
   const [form, setForm] = useState({
@@ -226,7 +228,8 @@ export default function ExporterProfile() {
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.message || "Update failed");
-      localStorage.setItem("agroconnect_user", JSON.stringify(d.user));
+      const merged = syncStoredUser(d.user);
+      setUser(merged);
       setSuccess("Profile updated successfully!");
     } catch (e) { setError(e.message); }
     finally { setSaving(false); }
@@ -237,8 +240,6 @@ export default function ExporterProfile() {
     localStorage.removeItem("agroconnect_user");
     navigate("/login", { replace: true });
   };
-
-  const initials = (user.name || "E").split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
 
   return (
     <>
@@ -262,22 +263,20 @@ export default function ExporterProfile() {
 
           {/* Avatar row */}
           <div style={{
-            display: "flex", alignItems: "center", gap: 20, marginBottom: 28,
+            display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 20, marginBottom: 28,
             padding: "20px 24px",
             background: "#ffffff",
             borderRadius: 16,
-            border: `1px solid rgba(245,158,11,0.15)`,
+            border: `1px solid rgba(245,158,11,0.18)`,
           }}>
-            <div
-              className="pf-avatar"
-              style={{
-                background: `linear-gradient(135deg, ${AMBER_DARK}, ${AMBER})`,
-                boxShadow: `0 8px 28px rgba(245,158,11,0.35)`,
-              }}
-            >
-              {initials}
-            </div>
-            <div>
+            <ProfilePhotoUploader
+              user={user}
+              accentColor="#d97706"
+              size={84}
+              onUploaded={(merged, text) => { setUser(merged); setError(""); setSuccess(text); }}
+              onError={(errText) => setError(errText)}
+            />
+            <div style={{ textAlign: "right", marginLeft: "auto" }}>
               <div style={{ fontFamily: "'Space Grotesk',sans-serif", fontSize: 22, fontWeight: 800, color: "#0f172a" }}>
                 {user.name || "Exporter"}
               </div>
@@ -286,7 +285,7 @@ export default function ExporterProfile() {
                 marginTop: 8, display: "inline-flex", alignItems: "center", gap: 6,
                 padding: "4px 12px", borderRadius: 20, fontSize: 12, fontWeight: 700,
                 background: "rgba(245,158,11,0.08)",
-                color: AMBER_LIGHT,
+                color: AMBER_DARK,
                 border: `1px solid rgba(245,158,11,0.25)`,
               }}>
                 <Globe size={13} color="#d97706" /> {user.role?.charAt(0).toUpperCase() + user.role?.slice(1) || "Exporter"}

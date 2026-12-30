@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { NavLink, Outlet, useNavigate, useLocation, Link } from "react-router-dom";
+import UserAvatarBadge from "../components/UserAvatarBadge";
 import {
   LayoutDashboard, Search, Package, Heart, ShoppingCart, Archive,
   MessageSquare, Bell, Bot, User, ShoppingBag,
@@ -51,7 +52,6 @@ export default function UserLayout() {
     return () => { window.removeEventListener("ac_cart_update", update); window.removeEventListener("storage", update); };
   }, []);
 
-  const initials = (user.name || "U").split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
   const currentPage = nav.find(n => location.pathname.startsWith(n.path))?.name || "Buyer Portal";
 
   return (
@@ -284,7 +284,7 @@ export default function UserLayout() {
 
           <div className="ul-foot">
             <div className="ul-user">
-              <div className="ul-avatar">{initials}</div>
+              <UserAvatarBadge user={user} fallbackLetter="U" className="ul-avatar" />
               {!collapsed && (
                 <div style={{ overflow: "hidden", flex: 1 }}>
                   <div className="ul-user-name">{user.name || "Buyer"}</div>
@@ -341,7 +341,14 @@ export default function UserLayout() {
                   <span style={{ position: "absolute", top: -5, right: -5, width: 18, height: 18, borderRadius: "50%", background: "#0284c7", color: "#ffffff", fontSize: 10, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{cartCount}</span>
                 )}
               </Link>
-              <div className="ul-topbar-avatar" title={user.name} onClick={() => navigate("/user/profile")} style={{ cursor: "pointer" }}>{initials}</div>
+              <UserAvatarBadge
+                user={user}
+                fallbackLetter="U"
+                className="ul-topbar-avatar"
+                title={user.name}
+                onClick={() => navigate("/user/profile")}
+                style={{ cursor: "pointer" }}
+              />
             </div>
           </header>
 
